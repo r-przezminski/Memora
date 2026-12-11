@@ -189,3 +189,21 @@ Notatka jest blokowana na czas edycji (`FOR UPDATE`). Szablonu nie można zmieni
   - `POST /study/answer` (`logId` UUIDv7 od klienta, `reviewedAt` ISO z offsetem);
   - `POST /study/undo`, `GET /cards/:id/preview`.
 - `userId` i kontekst dnia pochodzą wyłącznie z sesji. Fuzz FSRS ustawia `FSRS_FUZZ` (domyślnie włączony, w testach e2e wyłączony).
+
+**D-59: rate limiting w Redisie** (etap 1e, wdrożone; doprecyzowuje D-45).
+
+- **Algorytm:** okno stałe (`RATE_LIMIT_WINDOW_SEC`, domyślnie 60 s), atomowo jednym skryptem Lua (`INCR` + `PEXPIRE`).
+- **Koszyki:**
+  - `auth`: na adres IP, tylko POST tras Better Auth; 10 na okno;
+  - `api`: na użytkownika, wszystkie trasy z sesją; 300 na okno;
+  - `answers`: na użytkownika, `POST /study/answer`, osobno od `api`; 120 na okno.
+    Healthcheck i trasy publiczne nie mają limitu na użytkownika.
+- **Odpowiedź:** 429 `RATE_LIMITED` (Problem Details) z `Retry-After` i nagłówkami `RateLimit-Limit/Remaining/Reset`.
+- **Fail-open:** gdy Redis jest niedostępny, żądania przechodzą (ostrzeżenie w logu, healthcheck → 503), bo awaria Redisa nie może zablokować użytkowników.
+- **Proxy:** `TRUST_PROXY` (domyślnie `false`): bez zaufanego proxy `X-Forwarded-For` jest ignorowany, więc nie da się nim obejść limitu (test). Za reverse proxy trzeba ustawić liczbę zaufanych proxy.
+
+_Rewizja:_ okno przesuwne, jeśli skoki na granicach okien okażą się problemem.
+
+**D-60: limity liczby rekordów** (etap 1e, wdrożone). Zasoby 50 tys., notatki 200 tys., foldery 10 tys., tagi 10 tys., zapisane filtry 500 (konfigurowalne `QUOTA_*`). Liczone są żywe rekordy zapytaniem ograniczonym `LIMIT quota`, przed wstawieniem i bez blokady: równoległe żądania mogą przekroczyć limit o kilka rekordów. To ochrona przed nadużyciem, nie limit rozliczeniowy. Przekroczenie → 422 `QUOTA_EXCEEDED`; usunięcie (miękkie) zwalnia miejsce.
+
+**D-61: Markdown i tekst: stan wdrożenia D-43.** Serwer przechowuje Markdown i źródła diagramów surowo, usuwa tylko znaki sterujące (D-57) i pilnuje limitów długości (Markdown 1 mln znaków, body JSON 1 MB). Sanityzacja HTML/SVG jest obowiązkiem klienta przy renderowaniu (faza 4: Markdown z wyłączonym HTML + DOMPurify; faza 6: Mermaid `securityLevel: 'strict'`). Serwer niczego nie renderuje do HTML, więc nie ma po jego stronie ścieżki XSS.

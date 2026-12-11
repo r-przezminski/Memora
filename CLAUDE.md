@@ -117,4 +117,9 @@ Faza 1, etap 1d (zapytania i nauka): **zamknięty** (stan na 2026-12-11):
 
 - ✅ `POST /api/v1/cards/query`, `/resources/query` (filtr albo zapisany filtr, kursor, licznik z limitem), `GET /study/counts`, `GET /study/batch`, `POST /study/cram`, `POST /study/answer`, `POST /study/undo`, `GET /cards/:id/preview` (D-58).
 - ✅ Testy e2e: 9 (cały `test:db`: 135/135): paginacja i licznik, zapisane filtry, błędy filtra i kursora, pełny cykl nauki (licznik → paczka → podgląd → odpowiedź → duplikat → cofnięcie → 409), walidacja odpowiedzi, cram, limity przy filtrze, izolacja (cudza karta, log i podgląd → 404).
-- ⏳ Etapy 1e (limity, rate limiting) i 1f (pełna macierz izolacji generowana z tras, scenariusz end-to-end): nie rozpoczęte.
+
+Faza 1, etap 1e (limity): **zamknięty** (stan na 2026-12-11):
+
+- ✅ Rate limiting w Redisie (D-59): auth na IP (POST), API i odpowiedzi na użytkownika, 429 z `Retry-After`, fail-open przy awarii Redisa, `TRUST_PROXY`. Limity liczby rekordów (D-60). Decyzja o Markdownie (D-61).
+- ✅ Testy e2e: 5 (cały `test:db`: 140/140), m.in. limit auth odporny na podrobiony `X-Forwarded-For`, osobne koszyki per użytkownik, healthcheck bez limitu, fail-open, limity rekordów dla wszystkich typów.
+- ⏳ Etap 1f (pełna macierz izolacji generowana z tras, scenariusz end-to-end): nie rozpoczęty.
