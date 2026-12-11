@@ -17,10 +17,11 @@
     "@angular/forms": "^22.3.0",
     "@angular/platform-browser": "^22.3.0",
     "@angular/router": "^22.3.0",
+    "@memora/filters": "workspace:*",
+    "@memora/scheduling": "workspace:*",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0",
-    "@memora/filters": "workspace:*",
-    "@memora/scheduling": "workspace:*"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@angular/build": "^22.3.1",
