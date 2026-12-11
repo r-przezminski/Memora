@@ -63,10 +63,9 @@ export type IrCondition =
       readonly cond: 'between';
       readonly value: readonly [DateValue, DateValue];
     })
-  | (CondBase & {
-      readonly type: 'number' | 'date' | 'string';
-      readonly cond: 'isNull' | 'isNotNull';
-    })
+  | (CondBase & { readonly type: 'number'; readonly cond: 'isNull' | 'isNotNull' })
+  | (CondBase & { readonly type: 'date'; readonly cond: 'isNull' | 'isNotNull' })
+  | (CondBase & { readonly type: 'string'; readonly cond: 'isNull' | 'isNotNull' })
   | (CondBase & {
       readonly type: 'text';
       readonly cond: 'contains' | 'notContains';

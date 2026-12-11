@@ -13,6 +13,8 @@ export interface TestDb {
   transaction<T>(fn: (tx: Pick<TestDb, 'query'>) => Promise<T>): Promise<T>;
   /** Osobne połączenie (testy współbieżności); niedostępne na PGlite. */
   connect?(): Promise<pg.PoolClient>;
+  /** Pula pg dla Kysely (kod aplikacji); niedostępna na PGlite. */
+  readonly pool?: pg.Pool;
   close(): Promise<void>;
 }
 
@@ -57,6 +59,7 @@ export async function openTestDb(): Promise<TestDb> {
       }
     },
     connect: () => pool.connect(),
+    pool,
     async close(): Promise<void> {
       await pool.end();
       const cleanup = new pg.Client({ ...info, database: 'postgres' });

@@ -20,7 +20,8 @@
     "db:status": "dbmate --migrations-dir db status",
     "test:db:pglite": "pnpm run build:packages && TEST_DB_BACKEND=pglite pnpm --filter @memora/api run test:db",
     "db:freeze-migrations": "node scripts/check-migrations.mjs --freeze",
-    "db:check-migrations": "node scripts/check-migrations.mjs"
+    "db:check-migrations": "node scripts/check-migrations.mjs",
+    "db:codegen": "pnpm --filter @memora/api run db:codegen"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

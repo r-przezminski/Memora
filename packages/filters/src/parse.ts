@@ -244,11 +244,14 @@ function parseCondition(
     cond === 'isRoot'
   ) {
     if (value !== undefined) v.issue(valuePath, `operator "${cond}" takes no value`);
+    const nullCond = cond as 'isNull' | 'isNotNull';
     switch (def.type) {
       case 'number':
+        return { ...base, type: 'number', cond: nullCond };
       case 'date':
+        return { ...base, type: 'date', cond: nullCond };
       case 'string':
-        return { ...base, type: def.type, cond: cond as 'isNull' | 'isNotNull' };
+        return { ...base, type: 'string', cond: nullCond };
       case 'tags':
         return { ...base, type: 'tags', cond: cond as 'isEmpty' | 'isNotEmpty' };
       case 'folder':
