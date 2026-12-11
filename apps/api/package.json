@@ -28,6 +28,7 @@
     "@types/pg": "^8.23.1",
     "kysely-codegen": "^0.20.0",
     "pg": "^8.23.1",
-    "testcontainers": "^12.2.2"
+    "testcontainers": "^12.2.2",
+    "uuid": "^14.0.3"
   }
 }
