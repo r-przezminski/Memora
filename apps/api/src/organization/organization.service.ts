@@ -19,6 +19,31 @@ export type SavedFilterRow = Selectable<SavedFilters>;
 
 export type FolderContentPolicy = 'delete' | 'moveToRoot';
 
+export interface NativeFolder {
+  readonly id: string;
+  readonly parentId: string | null;
+  readonly name: string;
+  readonly position: number;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+export interface NativeTag {
+  readonly id: string;
+  readonly name: string;
+  readonly color: string | null;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+export interface NativeSavedFilter {
+  readonly id: string;
+  readonly target: 'card' | 'resource';
+  readonly name: string;
+  readonly definition: Record<string, unknown>;
+  readonly position: number;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
 @Injectable()
 export class OrganizationService {
   constructor(
@@ -70,6 +95,195 @@ export class OrganizationService {
       found.has(id) ? [] : [{ path, message: `tag ${id} does not exist` }],
     );
     if (issues.length > 0) throw invalidReference(issues);
+  }
+
+  // ---------------------------------------------------------------------------
+  // API publiczne dla importu
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Zwraca id folderów dla ścieżek (np. ["Bio", "Komórka"]) pod folderem `rootId` (null = korzeń),
+   * tworząc brakujące poziomy. Dopasowanie po nazwie bez względu na wielkość liter, jak unikalność.
+   * Klucz mapy: ścieżka połączona znakiem \u0000.
+   */
+  async ensureFolderPaths(
+    trx: Transaction<DB>,
+    userId: string,
+    rootId: string | null,
+    paths: readonly (readonly string[])[],
+  ): Promise<{ ids: Map<string, string | null>; created: number }> {
+    const ids = new Map<string, string | null>([['', rootId]]);
+    let created = 0;
+    const sorted = [...new Set(paths.map((p) => p.join('\u0000')))]
+      .map((k) => (k === '' ? [] : k.split('\u0000')))
+      .sort((a, b) => a.length - b.length);
+    for (const path of sorted) {
+      let parent = rootId;
+      for (let depth = 1; depth <= path.length; depth++) {
+        const key = path.slice(0, depth).join('\u0000');
+        const cached = ids.get(key);
+        if (cached !== undefined) {
+          parent = cached;
+          continue;
+        }
+        const name = path[depth - 1] ?? '';
+        let q = trx
+          .selectFrom('folders')
+          .select('id')
+          .where('user_id', '=', userId)
+          .where('deleted_at', 'is', null)
+          .where(sql<boolean>`lower(name) = lower(${name})`);
+        q = parent === null ? q.where('parent_id', 'is', null) : q.where('parent_id', '=', parent);
+        const existing = await q.executeTakeFirst();
+        let id = existing?.id;
+        if (!id) {
+          id = newId();
+          await trx
+            .insertInto('folders')
+            .values({ user_id: userId, id, parent_id: parent, name })
+            .execute();
+          created++;
+        }
+        ids.set(key, id);
+        parent = id;
+      }
+    }
+    return { ids, created };
+  }
+
+  /** Zwraca id tagów dla nazw (klucz: nazwa małymi literami), tworząc brakujące. */
+  async ensureTags(
+    trx: Transaction<DB>,
+    userId: string,
+    names: readonly string[],
+  ): Promise<{ ids: Map<string, string>; created: number }> {
+    const ids = new Map<string, string>();
+    const unique = [...new Map(names.map((n) => [n.toLowerCase(), n])).values()];
+    if (unique.length === 0) return { ids, created: 0 };
+    const existing = await trx
+      .selectFrom('tags')
+      .select(['id', 'name'])
+      .where('user_id', '=', userId)
+      .where('deleted_at', 'is', null)
+      .where(sql<boolean>`lower(name) = ANY(${unique.map((n) => n.toLowerCase())}::text[])`)
+      .execute();
+    for (const t of existing) ids.set(t.name.toLowerCase(), t.id);
+    const missing = unique.filter((n) => !ids.has(n.toLowerCase()));
+    if (missing.length > 0) {
+      const rows = missing.map((name) => ({ user_id: userId, id: newId(), name }));
+      await trx.insertInto('tags').values(rows).execute();
+      for (const r of rows) ids.set(r.name.toLowerCase(), r.id);
+    }
+    return { ids, created: missing.length };
+  }
+
+  /**
+   * Odtwarza foldery, tagi i zapisane filtry z eksportu natywnego (te same id i czasy).
+   * Rekordy o id już istniejącym u użytkownika są pomijane; foldery wstawiane rodzicami naprzód.
+   */
+  async insertNative(
+    trx: Transaction<DB>,
+    userId: string,
+    data: {
+      folders: readonly NativeFolder[];
+      tags: readonly NativeTag[];
+      savedFilters: readonly NativeSavedFilter[];
+    },
+  ): Promise<{ folders: number; tags: number; savedFilters: number; skipped: number }> {
+    const existing = async (table: 'folders' | 'tags' | 'saved_filters', list: readonly string[]) =>
+      new Set(
+        list.length === 0
+          ? []
+          : (
+              await trx
+                .selectFrom(table)
+                .select('id')
+                .where('user_id', '=', userId)
+                .where('id', 'in', [...list])
+                .execute()
+            ).map((r) => r.id),
+      );
+    const exFolders = await existing(
+      'folders',
+      data.folders.map((f) => f.id),
+    );
+    const exTags = await existing(
+      'tags',
+      data.tags.map((t) => t.id),
+    );
+    const exFilters = await existing(
+      'saved_filters',
+      data.savedFilters.map((f) => f.id),
+    );
+    let skipped = exFolders.size + exTags.size + exFilters.size;
+
+    // Topologicznie: rodzic przed dzieckiem (trigger domknięcia wymaga istniejącego rodzica).
+    const pending = data.folders.filter((f) => !exFolders.has(f.id));
+    const placed = new Set<string>(exFolders);
+    let inserted = 0;
+    while (pending.length > 0) {
+      const ready = pending.filter((f) => f.parentId === null || placed.has(f.parentId));
+      if (ready.length === 0) {
+        skipped += pending.length; // osierocone (rodzic pominięty) – nie zgadujemy
+        break;
+      }
+      await trx
+        .insertInto('folders')
+        .values(
+          ready.map((f) => ({
+            user_id: userId,
+            id: f.id,
+            parent_id: f.parentId,
+            name: f.name,
+            position: f.position,
+            created_at: f.createdAt,
+            updated_at: f.updatedAt,
+          })),
+        )
+        .execute();
+      for (const f of ready) {
+        placed.add(f.id);
+        pending.splice(pending.indexOf(f), 1);
+      }
+      inserted += ready.length;
+    }
+
+    const tags = data.tags.filter((t) => !exTags.has(t.id));
+    if (tags.length > 0) {
+      await trx
+        .insertInto('tags')
+        .values(
+          tags.map((t) => ({
+            user_id: userId,
+            id: t.id,
+            name: t.name,
+            color: t.color,
+            created_at: t.createdAt,
+            updated_at: t.updatedAt,
+          })),
+        )
+        .execute();
+    }
+    const filters = data.savedFilters.filter((f) => !exFilters.has(f.id));
+    if (filters.length > 0) {
+      await trx
+        .insertInto('saved_filters')
+        .values(
+          filters.map((f) => ({
+            user_id: userId,
+            id: f.id,
+            target: f.target,
+            name: f.name,
+            version: Number(f.definition['v'] ?? 1),
+            definition: JSON.stringify(f.definition),
+            position: f.position,
+            created_at: f.createdAt,
+            updated_at: f.updatedAt,
+          })),
+        )
+        .execute();
+    }
+    return { folders: inserted, tags: tags.length, savedFilters: filters.length, skipped };
   }
 
   // ---------------------------------------------------------------------------

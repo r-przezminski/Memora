@@ -10,9 +10,10 @@ import {
   type SchedulingState,
 } from '@memora/scheduling';
 import { createFsrsScheduler } from '@memora/scheduling/fsrs';
-import { sql, type RawBuilder, type SqlBool } from 'kysely';
+import { sql, type RawBuilder, type SqlBool, type Transaction } from 'kysely';
 import { z } from 'zod';
 import type { Database } from '../db/database.js';
+import type { DB } from '../db/schema.js';
 import { compileNode, createCompileState, type FilterContext } from '../filters/compile.js';
 import { loadStudyContext, type StudyContext } from './study-context.js';
 import { StudyError } from './study-errors.js';
@@ -65,6 +66,28 @@ export interface AnswerResult {
 }
 
 export type CramOrder = 'random' | 'due' | 'lapses';
+
+export interface NativeReviewLog {
+  readonly id: string;
+  readonly cardId: string;
+  readonly rating: number;
+  readonly reviewedAt: string;
+  readonly receivedAt: string;
+  readonly durationMs: number | null;
+  readonly mode: 'scheduled' | 'cram';
+  readonly affectsSchedule: boolean;
+  readonly stateBefore: string;
+  readonly dueBefore: string;
+  readonly stabilityBefore: number;
+  readonly difficultyBefore: number;
+  readonly scheduledDaysBefore: number;
+  readonly learningStepsBefore: number;
+  readonly repsBefore: number;
+  readonly lapsesBefore: number;
+  readonly lastReviewBefore: string | null;
+  readonly buriedSiblings: readonly string[];
+  readonly buriedUntilSet: string | null;
+}
 
 export interface StudyServiceOptions {
   /** Fuzz FSRS na serwerze (domyślnie włączony). Testy wyłączają go dla determinizmu. */
@@ -575,6 +598,61 @@ export class StudyService {
       scheduledDays: s.scheduledDays,
     });
     return { 1: pick(preview[1]), 2: pick(preview[2]), 3: pick(preview[3]), 4: pick(preview[4]) };
+  }
+
+  // -------------------------------------------------------------------------
+  // Import natywny (historia powtórek)
+  // -------------------------------------------------------------------------
+
+  /** Odtwarza logi powtórek (bez unieważnionych – eksport ich nie zawiera); pomija istniejące id. */
+  async insertNativeLogs(
+    trx: Transaction<DB>,
+    userId: string,
+    logs: readonly NativeReviewLog[],
+  ): Promise<number> {
+    if (logs.length === 0) return 0;
+    const existing = new Set<string>();
+    for (let i = 0; i < logs.length; i += 1000) {
+      const ids = logs.slice(i, i + 1000).map((l) => l.id);
+      for (const r of await trx
+        .selectFrom('review_logs')
+        .select('id')
+        .where('user_id', '=', userId)
+        .where('id', 'in', ids)
+        .execute())
+        existing.add(r.id);
+    }
+    const rows = logs.filter((l) => !existing.has(l.id));
+    for (let i = 0; i < rows.length; i += 2000) {
+      await trx
+        .insertInto('review_logs')
+        .values(
+          rows.slice(i, i + 2000).map((l) => ({
+            user_id: userId,
+            id: l.id,
+            card_id: l.cardId,
+            rating: l.rating,
+            reviewed_at: l.reviewedAt,
+            received_at: l.receivedAt,
+            duration_ms: l.durationMs,
+            mode: l.mode,
+            affects_schedule: l.affectsSchedule,
+            state_before: l.stateBefore,
+            due_before: l.dueBefore,
+            stability_before: l.stabilityBefore,
+            difficulty_before: l.difficultyBefore,
+            scheduled_days_before: l.scheduledDaysBefore,
+            learning_steps_before: l.learningStepsBefore,
+            reps_before: l.repsBefore,
+            lapses_before: l.lapsesBefore,
+            last_review_before: l.lastReviewBefore,
+            buried_siblings: [...l.buriedSiblings],
+            buried_until_set: l.buriedSiblings.length > 0 ? l.buriedUntilSet : null,
+          })),
+        )
+        .execute();
+    }
+    return rows.length;
   }
 
   // -------------------------------------------------------------------------

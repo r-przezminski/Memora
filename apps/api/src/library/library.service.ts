@@ -33,6 +33,20 @@ export interface ResourceInput {
 
 export type ResourcePatch = Partial<Omit<ResourceInput, 'id' | 'type'>>;
 
+export interface NativeResource {
+  readonly id: string;
+  readonly type: string;
+  readonly title: string;
+  readonly description: string | null;
+  readonly folderId: string | null;
+  readonly url: string | null;
+  readonly bodyMd: string;
+  readonly metadata: Record<string, unknown>;
+  readonly tagIds: readonly string[];
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
 @Injectable()
 export class LibraryService implements OnModuleInit {
   constructor(
@@ -178,6 +192,61 @@ export class LibraryService implements OnModuleInit {
       .where('deleted_at', 'is', null)
       .executeTakeFirst();
     if (res.numUpdatedRows === 0n) throw notFound('Resource');
+  }
+
+  /**
+   * Odtwarza zasoby z eksportu natywnego (te same id i czasy) z tagami. Zasoby typu plik/film z
+   * plikiem nie są odtwarzane (eksport zawiera tylko referencję, bez bajtów) – zwracane jako pominięte.
+   */
+  async insertNative(
+    trx: Transaction<DB>,
+    userId: string,
+    resources: readonly NativeResource[],
+  ): Promise<{ inserted: Set<string>; skipped: number }> {
+    const ids = resources.map((r) => r.id);
+    const existing = new Set(
+      ids.length === 0
+        ? []
+        : (
+            await trx
+              .selectFrom('resources')
+              .select('id')
+              .where('user_id', '=', userId)
+              .where('id', 'in', ids)
+              .execute()
+          ).map((r) => r.id),
+    );
+    const rows = resources.filter((r) => !existing.has(r.id) && r.type !== 'file');
+    if (rows.length > 0) {
+      await trx
+        .insertInto('resources')
+        .values(
+          rows.map((r) => ({
+            user_id: userId,
+            id: r.id,
+            type: r.type,
+            title: r.title,
+            description: r.description,
+            folder_id: r.folderId,
+            url: r.url,
+            url_normalized: r.url ? normalizeUrl(r.url) : null,
+            body_md: r.bodyMd,
+            metadata: JSON.stringify(r.metadata),
+            created_at: r.createdAt,
+            updated_at: r.updatedAt,
+          })),
+        )
+        .execute();
+      const links = rows.flatMap((r) =>
+        [...new Set(r.tagIds)].map((tagId) => ({
+          user_id: userId,
+          resource_id: r.id,
+          tag_id: tagId,
+        })),
+      );
+      if (links.length > 0) await trx.insertInto('resource_tags').values(links).execute();
+    }
+    return { inserted: new Set(rows.map((r) => r.id)), skipped: resources.length - rows.length };
   }
 
   private async tagIds(

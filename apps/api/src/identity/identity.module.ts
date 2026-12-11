@@ -7,6 +7,7 @@ import { MAILER, type Mailer } from '../mail/mailer.js';
 import { AUTH, createAuth } from './auth.js';
 import { MeController } from './me.controller.js';
 import { SessionGuard } from './session.guard.js';
+import { SettingsService } from './settings.service.js';
 
 // Moduł identity: Better Auth (trasy /api/auth/* montowane w createApp), globalny guard sesji,
 // profil i ustawienia użytkownika.
@@ -19,8 +20,9 @@ import { SessionGuard } from './session.guard.js';
       useFactory: (env: Env, db: Database, mailer: Mailer) => createAuth(env, db, mailer),
     },
     { provide: APP_GUARD, useClass: SessionGuard },
+    SettingsService,
   ],
   controllers: [MeController],
-  exports: [AUTH],
+  exports: [AUTH, SettingsService],
 })
 export class IdentityModule {}

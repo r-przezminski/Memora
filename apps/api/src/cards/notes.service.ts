@@ -1,6 +1,7 @@
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import {
   cardOrdinals,
+  dedupeKey,
   validateNoteFields,
   type NoteFields,
   type NoteTemplate,
@@ -40,6 +41,59 @@ export interface NoteInput {
 }
 
 export type NotePatch = Partial<Omit<NoteInput, 'id' | 'template'>>;
+
+/** Notatka z importu tekstowego (pola zwalidowane, folder i tagi już rozwiązane na id). */
+export interface ImportNoteRow {
+  readonly template: NoteTemplate;
+  readonly fields: NoteFields;
+  readonly folderId: string | null;
+  readonly tagIds: readonly string[];
+  readonly externalId: string | null;
+}
+
+export interface ImportMatches {
+  readonly byExternal: Map<string, { id: string; live: boolean; template: string }>;
+  readonly byDedupe: Map<string, { id: string; template: string }>;
+}
+
+/** Notatka z eksportu natywnego (zob. import-export/native-format.ts). */
+export interface NativeNoteRow {
+  readonly id: string;
+  readonly template: NoteTemplate;
+  readonly fields: Record<string, string>;
+  readonly folderId: string | null;
+  readonly tagIds: readonly string[];
+  readonly sourceResourceId: string | null;
+  readonly sourceAnchor: Record<string, unknown> | null;
+  readonly sourceReveal: 'after_answer' | 'always';
+  readonly externalId: string | null;
+  readonly dedupeKey: string | null;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+  readonly cards: readonly {
+    readonly id: string;
+    readonly ord: number;
+    readonly state: string;
+    readonly due: string;
+    readonly stability: number;
+    readonly difficulty: number;
+    readonly scheduledDays: number;
+    readonly learningSteps: number;
+    readonly reps: number;
+    readonly lapses: number;
+    readonly lastReviewAt: string | null;
+    readonly suspendedAt: string | null;
+    readonly buriedUntil: string | null;
+    readonly createdAt: string;
+    readonly updatedAt: string;
+  }[];
+}
+
+export function chunks<T>(items: readonly T[], size: number): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size));
+  return out;
+}
 
 /** Pola po walidacji szablonu i usunięciu znaków sterujących (D-43). */
 function cleanFields(template: NoteTemplate, fields: Record<string, unknown>): NoteFields {
@@ -140,6 +194,7 @@ export class NotesService implements OnModuleInit {
           source_resource_id: input.sourceResourceId ?? null,
           source_anchor: input.sourceAnchor ? JSON.stringify(input.sourceAnchor) : null,
           source_reveal: input.sourceReveal ?? 'after_answer',
+          dedupe_key: dedupeKey(input.template, fields),
         })
         .execute();
       await this.syncCards(trx, userId, id, cardOrdinals(input.template, fields));
@@ -165,7 +220,9 @@ export class NotesService implements OnModuleInit {
       const template = current.template as NoteTemplate;
       const fields = patch.fields !== undefined ? cleanFields(template, patch.fields) : undefined;
       const set = {
-        ...(fields !== undefined ? { fields: JSON.stringify(fields) } : {}),
+        ...(fields !== undefined
+          ? { fields: JSON.stringify(fields), dedupe_key: dedupeKey(template, fields) }
+          : {}),
         ...(patch.folderId !== undefined ? { folder_id: patch.folderId } : {}),
         ...(patch.sourceResourceId !== undefined
           ? { source_resource_id: patch.sourceResourceId }
@@ -190,6 +247,194 @@ export class NotesService implements OnModuleInit {
       if (patch.tagIds !== undefined) await this.setTags(trx, userId, id, patch.tagIds);
     });
     return this.get(userId, id);
+  }
+
+  // ---------------------------------------------------------------------------
+  // API publiczne dla importu (moduł import-export nie pisze do tabel tego modułu)
+  // ---------------------------------------------------------------------------
+
+  /** Istniejące notatki pasujące do importu: po external_id (także usunięte, bo klucz jest unikalny) i po dedupe_key (żywe). */
+  async findImportMatches(
+    db: Database | Transaction<DB>,
+    userId: string,
+    dedupeKeys: readonly string[],
+    externalIds: readonly string[],
+  ): Promise<ImportMatches> {
+    const byExternal = new Map<string, { id: string; live: boolean; template: string }>();
+    const byDedupe = new Map<string, { id: string; template: string }>();
+    for (const chunk of chunks([...new Set(externalIds)], 1000)) {
+      const rows = await db
+        .selectFrom('notes')
+        .select(['id', 'external_id', 'deleted_at', 'template'])
+        .where('user_id', '=', userId)
+        .where('external_id', 'in', chunk)
+        .execute();
+      for (const r of rows)
+        if (r.external_id)
+          byExternal.set(r.external_id, {
+            id: r.id,
+            live: r.deleted_at === null,
+            template: r.template,
+          });
+    }
+    for (const chunk of chunks([...new Set(dedupeKeys)], 1000)) {
+      const rows = await db
+        .selectFrom('notes')
+        .select(['id', 'dedupe_key', 'template'])
+        .where('user_id', '=', userId)
+        .where('dedupe_key', 'in', chunk)
+        .where('deleted_at', 'is', null)
+        .orderBy('id')
+        .execute();
+      for (const r of rows)
+        if (r.dedupe_key && !byDedupe.has(r.dedupe_key))
+          byDedupe.set(r.dedupe_key, { id: r.id, template: r.template });
+    }
+    return { byExternal, byDedupe };
+  }
+
+  /** Wstawia partię nowych notatek z kartami (stan "new") i tagami. Pola muszą być już zwalidowane. */
+  async insertImported(
+    trx: Transaction<DB>,
+    userId: string,
+    rows: readonly ImportNoteRow[],
+  ): Promise<void> {
+    if (rows.length === 0) return;
+    const withIds = rows.map((r) => ({ ...r, id: newId() }));
+    await trx
+      .insertInto('notes')
+      .values(
+        withIds.map((r) => ({
+          user_id: userId,
+          id: r.id,
+          template: r.template,
+          fields: JSON.stringify(r.fields),
+          folder_id: r.folderId,
+          external_id: r.externalId,
+          dedupe_key: dedupeKey(r.template, r.fields),
+        })),
+      )
+      .execute();
+    const cards = withIds.flatMap((r) =>
+      cardOrdinals(r.template, r.fields).map((ord) => ({
+        user_id: userId,
+        id: newId(),
+        note_id: r.id,
+        ord,
+      })),
+    );
+    for (const chunk of chunks(cards, 2000)) await trx.insertInto('cards').values(chunk).execute();
+    const links = withIds.flatMap((r) =>
+      [...new Set(r.tagIds)].map((tagId) => ({ user_id: userId, note_id: r.id, tag_id: tagId })),
+    );
+    for (const chunk of chunks(links, 2000))
+      await trx.insertInto('note_tags').values(chunk).execute();
+  }
+
+  /** Aktualizuje istniejącą notatkę danymi z importu (pola, folder, tagi); karty synchronizowane jak przy edycji. */
+  async updateImported(
+    trx: Transaction<DB>,
+    userId: string,
+    noteId: string,
+    row: ImportNoteRow,
+  ): Promise<void> {
+    await trx
+      .updateTable('notes')
+      .set({
+        fields: JSON.stringify(row.fields),
+        folder_id: row.folderId,
+        dedupe_key: dedupeKey(row.template, row.fields),
+      })
+      .where('user_id', '=', userId)
+      .where('id', '=', noteId)
+      .execute();
+    await this.syncCards(trx, userId, noteId, cardOrdinals(row.template, row.fields));
+    await this.setTags(trx, userId, noteId, row.tagIds);
+  }
+
+  /** Odtwarza notatki z eksportu natywnego: te same id, czasy i pełny stan kart. */
+  async insertNative(
+    trx: Transaction<DB>,
+    userId: string,
+    notes: readonly NativeNoteRow[],
+  ): Promise<void> {
+    if (notes.length === 0) return;
+    await trx
+      .insertInto('notes')
+      .values(
+        notes.map((n) => ({
+          user_id: userId,
+          id: n.id,
+          template: n.template,
+          fields: JSON.stringify(n.fields),
+          folder_id: n.folderId,
+          source_resource_id: n.sourceResourceId,
+          source_anchor:
+            n.sourceResourceId && n.sourceAnchor ? JSON.stringify(n.sourceAnchor) : null,
+          source_reveal: n.sourceReveal,
+          external_id: n.externalId,
+          dedupe_key: n.dedupeKey,
+          created_at: n.createdAt,
+          updated_at: n.updatedAt,
+        })),
+      )
+      .execute();
+    const cards = notes.flatMap((n) =>
+      n.cards.map((c) => ({
+        user_id: userId,
+        id: c.id,
+        note_id: n.id,
+        ord: c.ord,
+        state: c.state,
+        due: c.due,
+        stability: c.stability,
+        difficulty: c.difficulty,
+        scheduled_days: c.scheduledDays,
+        learning_steps: c.learningSteps,
+        reps: c.reps,
+        lapses: c.lapses,
+        last_review_at: c.lastReviewAt,
+        suspended_at: c.suspendedAt,
+        buried_until: c.buriedUntil,
+        created_at: c.createdAt,
+        updated_at: c.updatedAt,
+      })),
+    );
+    for (const chunk of chunks(cards, 2000)) await trx.insertInto('cards').values(chunk).execute();
+    const links = notes.flatMap((n) =>
+      [...new Set(n.tagIds)].map((tagId) => ({ user_id: userId, note_id: n.id, tag_id: tagId })),
+    );
+    for (const chunk of chunks(links, 2000))
+      await trx.insertInto('note_tags').values(chunk).execute();
+  }
+
+  /** Id notatek i kart, które już istnieją u użytkownika (także usunięte) – do pominięcia w imporcie natywnym. */
+  async existingIds(
+    db: Database | Transaction<DB>,
+    userId: string,
+    noteIds: readonly string[],
+    cardIds: readonly string[],
+  ): Promise<Set<string>> {
+    const found = new Set<string>();
+    for (const chunk of chunks([...noteIds], 1000)) {
+      for (const r of await db
+        .selectFrom('notes')
+        .select('id')
+        .where('user_id', '=', userId)
+        .where('id', 'in', chunk)
+        .execute())
+        found.add(r.id);
+    }
+    for (const chunk of chunks([...cardIds], 1000)) {
+      for (const r of await db
+        .selectFrom('cards')
+        .select('id')
+        .where('user_id', '=', userId)
+        .where('id', 'in', chunk)
+        .execute())
+        found.add(r.id);
+    }
+    return found;
   }
 
   async remove(userId: string, id: string): Promise<void> {
