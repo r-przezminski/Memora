@@ -84,8 +84,8 @@ Faza 0, etap 0c (powtórki): **zamknięty** (stan na 2026-12-11):
 - ✅ 21 testów na PostgreSQL 17 (`test/db/study.spec.ts`), m.in. limity z unieważnionymi logami i oknem dnia, filtr bez omijania limitów, idempotencja, równoległe odpowiedzi (ten sam logId; różne logId na tej samej karcie; ten sam logId na dwóch kartach), cram, stale, ucięcie przyszłego czasu, rodzeństwo i jego przywracanie, cofanie (najnowsza/nie najnowsza/ponowne), podgląd, izolacja. Test „lost update” sprawdzony mutacyjnie: bez `FOR UPDATE` pada 3/3. Cały `test:db` (90 testów) przeszedł 3 razy pod rząd.
 - ✅ Bundle web: 221 kB (po przejściu paczek na `zod/mini`; wcześniej 629 kB).
 
-Faza 0, etap 0d (wydajność): **pomiary wykonane** (stan na 2026-12-11):
+Faza 0, etap 0d (wydajność): **zamknięty** (stan na 2026-12-11). **Faza 0 zamknięta**: na czystym klonie przechodzą `install`, `typecheck`, `lint`, `test`, `build` i `test:db`.
 
 - ✅ `pnpm test:perf`: deterministyczny seed (2 użytkowników × ok. 100 tys. kart, 30 tys. notatek, 310 folderów, 100 tagów, 3 tys. zasobów, ok. 200 tys. logów), `EXPLAIN (ANALYZE, BUFFERS)` zapytań przechwyconych z prawdziwego kodu. Analiza: `docs/perf/phase0.md`; wyniki i plany (generowane): `docs/perf/phase0-results.md`, `docs/perf/phase0-plans.md`.
-- ⚠️ Jedyne zapytanie ≥ 100 ms: filtr `tags hasAll` (ok. 145 ms). Propozycje P1 (przepisanie hasAll: 0,7 ms) i P2 (indeks `cards (user_id, due, id)`: 55 → 0,1 ms) zmierzone eksperymentalnie, **NIEwprowadzone**, czekają na decyzję właściciela.
+- ✅ Po P1 (hasAll przez `GROUP BY … HAVING`, D-36) i P2 (indeks `cards_due_idx`, migracja 008, D-37) żadne zapytanie aplikacji nie przekracza 100 ms (najwolniejsze: sort zasobów po `cardCount`, ok. 48 ms; sort `lapses`, ok. 35 ms). Migracje 001–008 zamrożone.
 - Pomiary: ciepły cache, bez obciążenia współbieżnego, domyślna konfiguracja PG, laptop (i7-1165G7).

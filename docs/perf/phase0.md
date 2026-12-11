@@ -1,6 +1,6 @@
 # Faza 0d: wydajność zapytań (analiza)
 
-Stan na 2026-12-11. Surowe wyniki są w [phase0-results.md](phase0-results.md), a pełne plany `EXPLAIN (ANALYZE, BUFFERS)` w [phase0-plans.md](phase0-plans.md). Oba pliki generuje `pnpm test:perf`.
+Stan na 2026-12-11, **po wprowadzeniu P1 i P2** (zgoda właściciela, 2026-12-11). Surowe wyniki są w [phase0-results.md](phase0-results.md), a pełne plany `EXPLAIN (ANALYZE, BUFFERS)` w [phase0-plans.md](phase0-plans.md). Oba pliki generuje `pnpm test:perf`.
 
 ## Metoda
 
@@ -33,9 +33,11 @@ Stan na 2026-12-11. Surowe wyniki są w [phase0-results.md](phase0-results.md), 
 
 Wyszukiwanie tekstu korzysta z indeksów trigramowych. Fraza trafia jako parametr, ale `f_norm` jest `IMMUTABLE`, więc w planie dla konkretnej wartości wzorzec jest stałą i indeks GIN działa (rzadkie słowo: 1 ms).
 
-## Zapytania ≥ 100 ms i propozycje (NIE wprowadzone, czekają na decyzję)
+## Zapytania ≥ 100 ms i poprawki
 
-### P1. `tags hasAll`: 144 ms → 0,4–0,7 ms (wysoki priorytet)
+Po P1 i P2 żadne zapytanie aplikacji nie przekracza 100 ms.
+
+### P1. `tags hasAll`: 144 ms → 0,5 ms (WPROWADZONE, D-36)
 
 **Przyczyna:** obecna postać ze specyfikacji, skorelowane `(SELECT count(*) … WHERE note_id = n.id AND tag_id = ANY(…)) = N`, liczy podzapytanie dla każdej notatki użytkownika (30 tys. wywołań, 310 tys. buforów). Przy sortowaniu po `created_at` planner przechodzi wszystkie karty indeksem i dopiero dla nich sprawdza warunek.
 
@@ -47,15 +49,15 @@ Wyszukiwanie tekstu korzysta z indeksów trigramowych. Fraza trafia jako paramet
 | B: `(n.user_id, n.id) IN (SELECT t.user_id, t.note_id FROM note_tags t WHERE t.user_id = $u AND t.tag_id = ANY($tags) GROUP BY 1, 2 HAVING count(*) = N)` |   0,7 ms |     468 |
 | C: osobny `EXISTS` na każdy tag                                                                                                                           |   0,4 ms |     654 |
 
-**Rekomendacja: wariant B.** Zachowuje semantykę ze specyfikacji (`count(*) = N`), a jego koszt nie zależy od liczby tagów w filtrze; C przy liście 500 tagów dałby 500 klauzul `EXISTS`. Izolację zapewnia krotka `(user_id, note_id)` (podzapytanie filtrowane po `user_id`, a dopasowanie obejmuje `user_id` wiersza zewnętrznego). To zmiana w kompilatorze (`compile.ts`), nie w modelu danych, ale odchodzi od dosłownego zapisu „hasAll przez count(*) = N” z pkt 5, więc wymaga Twojej zgody.
+**Wprowadzony wariant B** (`compile.ts`, test izolacji w `filters.spec.ts`). Po zmianie, na prawdziwym kodzie: lista 152 → 0,5 ms, licznik 83 → 0,5 ms. Zachowuje semantykę ze specyfikacji (`count(*) = N`), a jego koszt nie zależy od liczby tagów w filtrze; C przy liście 500 tagów dałby 500 klauzul `EXISTS`. Izolację zapewnia krotka `(user_id, note_id)` (podzapytanie filtrowane po `user_id`, a dopasowanie obejmuje `user_id` wiersza zewnętrznego). To zmiana w kompilatorze, nie w modelu danych.
 
-### P2. Indeks `cards (user_id, due, id) WHERE deleted_at IS NULL`: 32–55 ms → 0,1 ms (średni priorytet)
+### P2. Indeks `cards (user_id, due, id) WHERE deleted_at IS NULL`: 55 ms → 0,2 ms (WPROWADZONE, D-37)
 
 **Przyczyna:** lista kart sortowana po `due` bez zawężającego filtra (np. widok „wszystkie karty wg terminu”) nie ma indeksu. Indeks kolejki `cards_review_queue_idx` jest częściowy (bez nowych i zawieszonych), więc Postgres sortuje wszystkie ok. 100 tys. kart użytkownika (top-N heapsort; w eksperymencie z zapisem na dysk tymczasowy).
 
 **Eksperyment:** z tymczasowym indeksem `(user_id, due, id) WHERE deleted_at IS NULL` czas spada z 32,2 ms do 0,1 ms (125 buforów). Paginacja kursorem dalej korzysta z indeksu, bo tiebreak `id` jest w indeksie.
 
-**Rekomendacja:** migracja `008` z tym indeksem. To zmiana schematu, więc wymaga zgody. Koszt: dodatkowy indeks na najczęściej aktualizowanej tabeli (każda odpowiedź zmienia `due`, ok. 3 MB na 100 tys. kart).
+**Wprowadzone:** migracja `008_cards_due_index.sql` (zastosowana na dev i zamrożona). Lista kart sortowana po `due`: 55 → 0,2 ms. Koszt: dodatkowy indeks na najczęściej aktualizowanej tabeli (każda odpowiedź zmienia `due`, ok. 3 MB na 100 tys. kart).
 
 ### P3. Licznik kart w nauce: 16 ms (niski priorytet, opcjonalnie)
 

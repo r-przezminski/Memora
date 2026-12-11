@@ -90,3 +90,7 @@ Format: **D-xx: decyzja**: uzasadnienie; kiedy rewidować. Odstępstwa od niezmi
 ## Faza 0, etap 0d (wydajność)
 
 **D-35: metoda pomiarów wydajności.** `pnpm test:perf` (osobny projekt Vitest, poza `test`/`test:db`) uruchamia deterministyczny seed w czystym SQL na PostgreSQL 17 (Testcontainers) i mierzy zapytania przechwycone loggerem Kysely z prawdziwego kodu, z `EXPLAIN (ANALYZE, BUFFERS)`. Eksperymenty z alternatywami (inne SQL, tymczasowe indeksy) są wykonywane na tej samej bazie tymczasowej i cofane: niczego nie zmieniają w modelu. Próg zgłaszania: 100 ms. _Rewizja:_ faza 7 (1 mln kart, zimny cache, obciążenie współbieżne).
+
+**D-36: `tags hasAll` jako `(user_id, owner_id) IN (SELECT … GROUP BY … HAVING count(*) = N)`** (P1, zgoda właściciela 2026-12-11). Zastępuje skorelowane `(SELECT count(*) …) = N` z pkt 5 specyfikacji: semantyka ta sama, ale licznik jest wyliczany raz dla wszystkich właścicieli, a nie osobno dla każdego wiersza (100 tys. kart: 152 → 0,5 ms). Podzapytanie filtruje po `user_id` kontekstu, a krotka obejmuje `user_id` wiersza zewnętrznego, więc izolacja jest zachowana (testy w `filters.spec.ts`).
+
+**D-37: indeks `cards_due_idx (user_id, due, id) WHERE deleted_at IS NULL`** (P2, migracja 008, zgoda właściciela 2026-12-11). Listy kart sortowane po terminie bez zawężającego filtra: 55 → 0,2 ms. Koszt: dodatkowy indeks aktualizowany przy każdej odpowiedzi (`answerCard` 3,8 → 4,0 ms, w granicach szumu). _Produkcja:_ podobne indeksy na dużych tabelach tworzyć `CONCURRENTLY` w migracji bez transakcji.

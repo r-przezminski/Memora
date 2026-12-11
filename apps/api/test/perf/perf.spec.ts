@@ -379,7 +379,7 @@ describe.skipIf(!onPostgres)('performance (100k cards)', () => {
       { explain: false },
     );
   });
-  it('experiments for slow queries (measured on a throwaway DB, NOT applied to the model)', async () => {
+  it('experiments for slow queries (alternatives measured on a throwaway DB)', async () => {
     const run = async (name: string, sql: string, params: unknown[]) => {
       await db.query(sql, params); // rozgrzanie
       const r = await explain({ sql, params, ms: 0 });
@@ -391,14 +391,14 @@ describe.skipIf(!onPostgres)('performance (100k cards)', () => {
     const tail = 'ORDER BY c.created_at DESC, c.id ASC LIMIT 51';
     const tags = [ids.tag1, ids.tag2];
 
-    // hasAll: obecnie skorelowane count(*) = N (wynik w tabeli głównej). Alternatywy:
+    // hasAll: wariant B jest od P1 w kompilatorze (wynik w tabeli głównej); A i C dla porównania.
     await run(
-      'hasAll – A: obecna postać (skorelowane count(*) = N)',
+      'hasAll – A: poprzednia postać (skorelowane count(*) = N), do porównania',
       `${select} AND (SELECT count(*) FROM note_tags t WHERE t.user_id = n.user_id AND t.note_id = n.id AND t.tag_id = ANY($2::uuid[])) = 2 ${tail}`,
       [ctx.userId, tags],
     );
     await run(
-      'hasAll – B: (user_id, note_id) IN (… GROUP BY … HAVING count(*) = N)',
+      'hasAll – B: (user_id, note_id) IN (… GROUP BY … HAVING count(*) = N) – wprowadzona (P1)',
       `${select} AND (n.user_id, n.id) IN (SELECT t.user_id, t.note_id FROM note_tags t
          WHERE t.user_id = $1 AND t.tag_id = ANY($2::uuid[]) GROUP BY t.user_id, t.note_id HAVING count(*) = 2) ${tail}`,
       [ctx.userId, tags],
@@ -410,18 +410,8 @@ describe.skipIf(!onPostgres)('performance (100k cards)', () => {
       [ctx.userId, ids.tag1, ids.tag2],
     );
 
-    // Sort po due bez filtra: dziś pełne sortowanie; z indeksem (user_id, due, id) WHERE deleted_at IS NULL:
-    const dueSql = `${select} ORDER BY c.due ASC, c.id ASC LIMIT 51`;
-    await run('sort due – bez dodatkowego indeksu', dueSql, [ctx.userId]);
-    await db.query(
-      'CREATE INDEX perf_exp_cards_due_idx ON cards (user_id, due, id) WHERE deleted_at IS NULL',
-    );
-    await db.query('ANALYZE cards');
-    await run('sort due – z indeksem (user_id, due, id) WHERE deleted_at IS NULL', dueSql, [
-      ctx.userId,
-    ]);
-    await db.query('DROP INDEX perf_exp_cards_due_idx');
-    await db.query('ANALYZE cards');
+    // P2 (indeks cards_due_idx) jest już w schemacie (migracja 008): wynik w tabeli głównej
+    // („listCards: bez filtra, sort due asc”).
   });
 });
 
@@ -451,7 +441,7 @@ function writeReport(): void {
   }
   lines.push(
     '',
-    '## Eksperymenty (baza tymczasowa, zmiany NIE są wprowadzone do modelu)',
+    '## Eksperymenty (warianty porównawcze na bazie tymczasowej)',
     '',
     '| Wariant | Execution | Bufory |',
     '|---|---:|---|',
