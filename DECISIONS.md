@@ -1,0 +1,44 @@
+# Rejestr decyzji
+
+Format: **D-xx: decyzja**: uzasadnienie; kiedy rewidować. Odstępstwa od niezmienników (CLAUDE.md) wymagają zgody właściciela i wpisu tutaj.
+
+## Faza 0
+
+**D-01: monorepo na pnpm workspaces, bez Nx.** Zgodnie ze specyfikacją; Nx dopiero na wyraźne życzenie. pnpm 10.34 przez corepack, a dodatkowo jako devDependency w root (zagnieżdżone `pnpm` w skryptach). Systemowy corepack 0.24 nie uruchamia pnpm 12 (zmieniony układ paczki). _Rewizja:_ po aktualizacji Node/corepack można przejść na pnpm 12.
+
+**D-02: TypeScript przypięty do ~6.0.** Angular 22 (`@angular/compiler-cli`, `@angular/build`) i Nest CLI 12 wymagają `>=6.0 <6.1`, typescript-eslint `<6.1`. TS 7 (natywny kompilator) nie jest jeszcze wspierany. _Rewizja:_ gdy Angular i Nest dopuszczą TS 7.
+
+**D-03: paczki współdzielone budowane tsup do `dist/` (ESM, `platform: neutral`), nie surowy TS.** Sprawdzone w fazie 0: Nest 12 (ESM, `tsc` + Node) z eksportem wskazującym `src/index.ts` kompiluje się, ale w runtime kończy się `ERR_UNKNOWN_FILE_EXTENSION ".ts"` (ten Node jest dodatkowo zbudowany bez obsługi TypeScriptu). Z `dist/` API startuje i importuje `@memora/scheduling` → `@memora/filters`. Koszt: krok `build:packages` (dołączony do `typecheck`/`test`) i `tsup --watch` w devie. Angular zweryfikujemy po aktualizacji Node (patrz „Stan weryfikacji” w CLAUDE.md). _Rewizja:_ jeśli Angular będzie wymagał surowego TS (np. dla HMR).
+
+**D-04: migracje: dbmate, pliki `db/NNN_nazwa.sql` z sekcjami `-- migrate:up/down`.** Czysty SQL, niezależny od Node. Niezmiennik 11 pilnowany sumami SHA-256 w `db/migrations.lock.json` (`pnpm db:freeze-migrations` zamraża pliki przy pierwszym zastosowaniu na prawdziwym środowisku; `pnpm test` sprawdza blokadę). Bez zrzutu `schema.sql` (`--no-dump-schema`), bo wymaga lokalnego `pg_dump`. _Rewizja:_ gdy zrzut schematu będzie potrzebny (np. do przeglądów), robić go z kontenera.
+
+**D-05: pusty dokument i diagram dozwolone (szkic).** `resources.body_md NOT NULL DEFAULT ''` bez wymogu niepustej treści: UI z autozapisem tworzy zasób, zanim pojawi się treść. _Rewizja:_ jeśli puste szkice zaczną zaśmiecać bibliotekę (wtedy np. filtr domyślny albo `status = draft`).
+
+**D-06: `stability` i `difficulty` jako `double precision`.** To wartości zmiennoprzecinkowe FSRS; `numeric` wracałby z `pg` jako string i wymagał konwersji. `desired_retention` również `double precision`.
+
+**D-07: indeks wyszukiwania ma limity długości.** `resources.search_text` zawiera pierwsze 20 000 znaków `body_md` (zgodnie ze specyfikacją); `resource_extracts.search_text` pierwsze 100 000 znaków wyciągu. _Rewizja:_ faza 3 (realne PDF-y) i faza 7 (ocena Meilisearch/Typesense).
+
+**D-08: testy: Vitest wszędzie; testy SQL na PostgreSQL 17 przez Testcontainers.** Global setup uruchamia jeden kontener, migruje prawdziwym dbmate bazę-szablon, a każdy plik testów dostaje klon (`CREATE DATABASE … TEMPLATE`). Dodatkowo `TEST_DB_BACKEND=pglite` uruchamia te same testy na PGlite (Postgres w WASM, obecnie wersja 19, jedno połączenie). **To tylko podgląd, nie weryfikacja.** Testy współbieżności są tam pomijane.
+
+**D-09: strefy czasowe w paczkach przez `@date-fns/tz`.** Działa w przeglądarce i Node, obsługuje IANA i DST. Zastosowanie w `resolveDay` (etap 0b).
+
+**D-10: kolumny tabel łączących nazwane konkretnie.** `resource_tags(user_id, resource_id, tag_id)` i `note_tags(user_id, note_id, tag_id)` zamiast ogólnego `owner_id` ze specyfikacji; semantyka (PK, indeks odwrotny) bez zmian.
+
+**D-11: `users` bez soft delete.** Usunięcie konta (RODO) jest twarde; wszystkie dane użytkownika usuwa kaskada `ON DELETE CASCADE` po `user_id` (logi powtórek też, bo trigger blokuje tylko UPDATE).
+
+**D-12: `review_logs.id` bez wartości domyślnej.** Identyfikator odpowiedzi musi pochodzić od klienta (idempotencja `answerCard`), więc awaryjny `gen_random_uuid()` z niezmiennika 2 byłby tu błędem. Pozostałe tabele mają fallback zgodnie z niezmiennikiem 2.
+
+**D-13: `notes.source_reveal` (`after_answer` | `always`, domyślnie `after_answer`).** Ustawienie per notatka z pkt 6 specyfikacji („link do źródła po odsłonięciu odpowiedzi, z możliwością ustawienia per notatka”).
+
+**D-14: drzewo folderów.**
+
+- Domknięcie obejmuje też foldery usunięte miękko (struktura się nie zmienia; zapytania filtrują po `folders.deleted_at`).
+- Zmiany struktury jednego użytkownika serializuje blokada doradcza transakcji (`f_lock_folder_tree`).
+- Folder nie może powstać ani zostać przeniesiony lub przywrócony pod usuniętym rodzicem.
+- Błędy triggerów zgłaszamy jako `check_violation` z nazwą „ograniczenia” (`folders_no_cycle`, `folders_parent_alive`, `*_immutable_keys`, `review_logs_append_only`), żeby API mapowało je jak zwykłe CHECK-i.
+
+**D-15: `user_id` i `id` niezmienne.** Trigger `trg_immutable_keys` na każdej tabeli użytkownika: dodatkowa ochrona izolacji (przeniesienie wiersza do innego konta jest zawsze błędem).
+
+**D-16: kotwica źródła a usunięcie zasobu.** Twarde usunięcie zasobu zeruje `notes.source_resource_id` (FK `ON DELETE SET NULL (source_resource_id)`), a trigger czyści wtedy `source_anchor`. Kotwica podana bez źródła jest odrzucana (`notes_source_anchor_requires_source`).
+
+**D-17: Nest 12 jako ESM, tymczasowo platforma Express.** Wybór Express/Fastify w fazie 1.

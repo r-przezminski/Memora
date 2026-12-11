@@ -1,0 +1,69 @@
+# Memora: kontekst dla Claude Code
+
+Osobista baza wiedzy z fiszkami i powtórkami FSRS, od początku wielo-użytkownikowa. Główna przewaga: fiszka (notatka) jest powiązana ze źródłem (zasób + kotwica). Pełna specyfikacja: `memora-prompt-claude-code.md` (plik właściciela, nieśledzony w git; nie formatować). Decyzje: `DECISIONS.md`.
+
+## Zasady pracy
+
+- Plan przed kodem; każda faza wymaga akceptacji właściciela. Odstępstwa od niezmienników tylko za zgodą i z wpisem w `DECISIONS.md`.
+- Weryfikuj, nie zakładaj: w raportach podawaj, co uruchomiono i z jakim wynikiem.
+- Testy SQL na prawdziwym PostgreSQL 17. Mocki tylko dla czystych funkcji.
+- Małe commity po angielsku; zmiana schematu = nowa migracja.
+- Komentarze i dokumentacja po polsku; identyfikatory, błędy API i commity po angielsku. TS `strict`, bez `any`.
+
+## Stack i struktura
+
+pnpm workspaces (bez Nx) · TypeScript 6.0 · NestJS 12 (ESM) · Angular 22 (zoneless, signals) · PostgreSQL 17 · Kysely · Redis/BullMQ · MinIO · Mailpit · zod · ts-fsrs · Vitest · dbmate.
+
+```
+apps/api          NestJS + Kysely (test/db: testy na prawdziwej bazie)
+apps/web          Angular (jeszcze nie utworzony, patrz „Stan weryfikacji”)
+apps/worker       procesor kolejek BullMQ
+packages/filters      rejestr pól, AST, walidacja (zod), daty (resolveDay); neutralny (przeglądarka + Node)
+packages/scheduling   typy, applyAnswer, kolejka, adapter FSRS; neutralny
+db/NNN_*.sql          migracje dbmate (-- migrate:up / -- migrate:down)
+scripts/              narzędzia repo (check-migrations)
+```
+
+Zależności tylko w dół (apps → packages); `web` nie importuje z `api`. Paczki budowane tsup do `dist/` (D-03). ESLint pilnuje granic i zakazu API Node w paczkach.
+
+## Niezmienniki (twarde)
+
+1. Izolacja: PK `(user_id, id)`, złożone FK, każde (pod)zapytanie skorelowane po `user_id`; `user_id`/`id` niezmienne (trigger).
+2. ID = UUIDv7 z aplikacji; `gen_random_uuid()` tylko fallback (`review_logs.id` bez fallbacku, D-12).
+3. Soft delete (`deleted_at`) dla encji synchronizowalnych; `created_at`, `updated_at` (trigger).
+4. `review_logs` tylko INSERT; cofnięcie = `review_voids`; liczniki, statystyki i optymalizator pomijają unieważnione logi.
+5. „Dzisiaj” wyłącznie przez `resolveDay`/`resolveRelative` (strefa + `day_start_hour`, domyślnie 4).
+6. SQL z filtrów: kolumny tylko ze stałych map, wartości tylko jako parametry.
+7. Rejestr pól filtra = jedyne źródło prawdy (UI, walidacja, mapa SQL wymuszana typami).
+8. Folder i tagi na notatce; „folder karty” tylko w `cardFolderId`.
+9. FSRS tylko za interfejsem `Scheduler`; serwer jest źródłem prawdy harmonogramu.
+10. `search_text` normalizowane `f_norm` (triggerem); fraza zapytania tą samą funkcją.
+11. Zastosowanej migracji nie edytujemy (blokada sum w `db/migrations.lock.json`).
+12. Bezpieczeństwo: SSRF, limity, sanityzacja, presigned URL, rate limiting, RODO.
+
+## Komendy
+
+Wymagania: Node `^22.22.3 || ^24.15` (Angular 22), Docker z compose, pnpm przez `corepack pnpm …` (lub `corepack enable`).
+
+```
+corepack pnpm install
+docker compose up -d                 # postgres:17, redis, minio (+ bucket), mailpit
+corepack pnpm db:migrate             # dbmate; DATABASE_URL z .env (lokalnie z ?sslmode=disable)
+corepack pnpm typecheck              # build paczek + tsc we wszystkich projektach
+corepack pnpm lint
+corepack pnpm test                   # check migracji + testy jednostkowe (w tym smoke migracji na PGlite)
+corepack pnpm test:db                # testy SQL na PostgreSQL 17 (Testcontainers, wymaga Dockera)
+corepack pnpm test:db:pglite         # te same testy na PGlite: tylko podgląd, NIE weryfikacja
+corepack pnpm db:freeze-migrations   # zamrożenie migracji po zastosowaniu na prawdziwym środowisku
+```
+
+## Stan weryfikacji (aktualizuj po każdej zmianie)
+
+Faza 0, etap 0a (stan na 2026-12-11):
+
+- ✅ `typecheck`, `lint`, `test` (unit: smoke migracji up/down/up na PGlite) przechodzą.
+- ✅ API (Nest 12, ESM) buduje się, startuje i importuje paczki z `dist/`; `/health` odpowiada.
+- ⚠️ Testy schematu (`test/db`: izolacja, unikalności, CHECK-i, append-only, domknięcie folderów, kaskady, wyszukiwanie): przechodzą **tylko na PGlite**. **Nie uruchomiono ich na PostgreSQL 17**, bo na maszynie nie ma Dockera. Test współbieżnych przeniesień folderów jest na PGlite pomijany.
+- ❌ `apps/web` nie istnieje: Angular CLI 22 odmawia pracy na Node 22.22.1 (wymaga ≥ 22.22.3).
+- ⏳ Migracje niezamrożone (nie zastosowano ich jeszcze na prawdziwym środowisku).
+- ⏳ Etapy 0b (filtry), 0c (powtórki), 0d (wydajność): nie rozpoczęte.
