@@ -46,3 +46,23 @@ Format: **D-xx: decyzja**: uzasadnienie; kiedy rewidować. Odstępstwa od niezmi
 **D-18: MinIO z obrazów Chainguard (`chainguard/minio:latest`).** Oficjalne obrazy `minio/minio` i `minio/mc` nie są już dostępne (Docker Hub i quay.io, także starsze tagi; sprawdzone 2026-12-11). Build Chainguard to ten sam serwer MinIO (zawiera też `mc`, używane do healthchecku i utworzenia bucketu). Ograniczenie: darmowo tylko tag `latest`, bez przypinania wersji. _Rewizja:_ przed hostingiem produkcyjnym (decyzja o S3: zarządzany S3/R2 albo alternatywa typu RustFS/SeaweedFS); kod ma używać wyłącznie API S3, bez funkcji specyficznych dla MinIO.
 
 **D-19: Node 24 LTS jako środowisko deweloperskie (przez nvm).** Angular 22 wymaga Node `^22.22.3 || ^24.15`; systemowy Node z apt (22.22.1) jest za stary. Pole `engines` w root `package.json` to dokumentuje. _Rewizja:_ przy kolejnym LTS.
+
+## Faza 0, etap 0b (filtry)
+
+**D-20: domyślne sortowanie list: `createdAt desc`, zawsze z tiebreakiem `id asc`.** Sortować można tylko po polach date/number NOT NULL z rejestru (także wyliczanych, np. `cardCount`; jego koszt zmierzymy w 0d).
+
+**D-21: logika dwuwartościowa w kompilatorze.** Każdy warunek zwraca TRUE/FALSE, nigdy NULL. Dla pól nullable: warunki pozytywne `x IS NOT NULL AND …`, negatywne (`neq`, `notIn`, `notContains`) `x IS NULL OR …`. Dzięki temu `NOT` działa intuicyjnie (np. NOT „przegląd przed dziś” obejmuje karty nigdy nieprzeglądane). Zamiast `coalesce` jawne `IS NULL`, bo nie blokuje indeksów.
+
+**D-22: kursor keyset.** `base64url(JSON {s, k, id})`: `s` to podpis sortowania (`target|pole:kierunek|…`; inny sort → `InvalidCursorError`), `k` to wartości kluczy jako tekst (timestamptz jako ISO UTC z mikrosekundami przez `to_char`, liczby przez `::text`, czyli dokładnie dla float8), `id` to tiebreak. Każda wartość jest walidowana regexem typu i trafia do SQL wyłącznie jako parametr z rzutowaniem. Bez HMAC: kursor nie daje dostępu do niczego poza tym, co i tak zwraca filtr użytkownika.
+
+**D-23: semantyka pól wyliczanych.**
+
+- `createdAt` i `updatedAt` filtra kart dotyczą karty, nie notatki.
+- `hasSource` i relacja `source` wymagają żywego (nieusuniętego) zasobu.
+- `cardCount` liczy żywe karty żywych notatek wskazujących zasób.
+- `hasDueCards` oznacza karty niezawieszone, `state <> 'new'`, z terminem przed końcem dzisiejszego dnia logicznego; odłożone (buried) też się liczą.
+- `buried` oznacza `buried_until > teraz`.
+
+**D-24: typowanie Kysely w kompilatorze filtrów.** Zapytania bazowe list i liczników są w pełni typowane (`Kysely<DB>` z `kysely-codegen`). Wyjątek: warunki filtra są budowane jako `RawBuilder` (`sql` + `sql.ref`/`sql.id`), bo aliasy zakresów (zagnieżdżone relacje, `EXISTS`) powstają dynamicznie, a typy Kysely nie wyrażają dynamicznych aliasów. Bezpieczeństwo zapewnia konstrukcja: identyfikatory wyłącznie z map w `sql-fields.ts` i z licznika aliasów, wartości wyłącznie jako parametry; zgodność map z rejestrem wymusza typ `SqlFieldMap` (test `@ts-expect-error`).
+
+**D-25: zakres wyszukiwania tekstu.** Karty przeszukują `notes.search_text`; zasoby `resources.search_text` oraz `resource_extracts.search_text` (OR). Wzorzec: `LIKE '%' || f_norm(escaped) || '%'`, przy czym escapowanie `\ % _` odbywa się przed `f_norm`.

@@ -55,6 +55,7 @@ corepack pnpm test                   # check migracji + testy jednostkowe (w tym
 corepack pnpm test:db                # testy SQL na PostgreSQL 17 (Testcontainers, wymaga Dockera)
 corepack pnpm test:db:pglite         # te same testy na PGlite: tylko podgląd, NIE weryfikacja
 corepack pnpm db:freeze-migrations   # zamrożenie migracji po zastosowaniu na prawdziwym środowisku
+corepack pnpm db:codegen             # typy Kysely (apps/api/src/db/schema.ts) z bazy z .env
 ```
 
 ## Stan weryfikacji (aktualizuj po każdej zmianie)
@@ -68,4 +69,10 @@ Faza 0, etap 0a: **zamknięty** (stan na 2026-12-11):
 - ✅ `docker compose up -d --wait`: postgres, redis, minio, mailpit healthy; `minio-init` tworzy prywatny bucket. `pnpm db:migrate` zastosował 7 migracji na bazie z compose → migracje **zamrożone** (`db/migrations.lock.json`).
 - ✅ `apps/web` (Angular 22.3, zoneless): `ng build` i `ng test` (Vitest, 2/2) przechodzą; bundle bez zone.js; import `@memora/scheduling` → `@memora/filters` z `dist/` trafia do bundla przeglądarkowego.
 - ✅ Pełny przebieg na Node 24.24.0: `typecheck` (5 projektów), `lint`, `test`, `build`, `test:db` (PG 17, 47/47).
-- ⏳ Etapy 0b (filtry), 0c (powtórki), 0d (wydajność): nie rozpoczęte.
+
+Faza 0, etap 0b (filtry): **zamknięty** (stan na 2026-12-11):
+
+- ✅ `packages/filters`: rejestr pól, AST/IR, `parseFilter` (limity, ścieżki problemów, klucze prototypu), `resolveDay`/`resolveRelative` (DST: doby 23 h i 25 h). 31 testów jednostkowych.
+- ✅ `apps/api/src/filters`: kompilator IR → SQL (Kysely `sql`), `listCards`/`listResources` (keyset, kursor z podpisem sortowania i wartościami jako tekst), `countByFilter` (cap). Typy bazy: `src/db/schema.ts` z `kysely-codegen` (`pnpm db:codegen`).
+- ✅ Testy na PostgreSQL 17 (22 w `test/db/filters.spec.ts`): każdy typ pola i operator, NULL/NOT, OR, relacje w obie strony (też zagnieżdżone), folder z podfolderami, `hasAll`, daty względne w strefie, keyset (250 kart z remisami i różnicami 1 µs; limity 1/7/50, sort wielokluczowy z mieszanymi kierunkami), odrzucanie zmanipulowanych kursorów, `countByFilter` z capem, izolacja użytkowników. Test typów: mapa SQL bez pola z rejestru się nie kompiluje.
+- ⏳ Etapy 0c (powtórki) i 0d (wydajność, `EXPLAIN ANALYZE` na 100 tys. kart): nie rozpoczęte. Wydajności filtrów jeszcze NIE mierzono.
