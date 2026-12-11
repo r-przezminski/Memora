@@ -1,0 +1,8 @@
+dist
+coverage
+pnpm-lock.yaml
+db/schema.sql
+memora-prompt-claude-code.md
+.nx
+.angular
+.data

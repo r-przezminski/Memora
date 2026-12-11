@@ -1,0 +1,13 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+# pozostałości po wcześniejszej próbie (Nx/Angular cache, klaster PG16) – do usunięcia ręcznie
+.nx/
+.angular/
+.data/
+# artefakty testów i benchmarków
+tmp/

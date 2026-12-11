@@ -1,0 +1,13 @@
+packages:
+  - apps/*
+  - packages/*
+
+# pnpm 10 domyślnie blokuje skrypty instalacyjne; dopuszczamy tylko te, które ich potrzebują.
+onlyBuiltDependencies:
+  - esbuild
+  - lmdb
+  - msgpackr-extract
+  - '@parcel/watcher'
+  - cpu-features
+  - ssh2
+  - protobufjs

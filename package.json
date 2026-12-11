@@ -1,0 +1,36 @@
+{
+  "name": "memora",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.34.10",
+  "engines": {
+    "node": "^22.22.3 || ^24.15.0 || >=26.0.0"
+  },
+  "scripts": {
+    "build:packages": "pnpm --filter \"./packages/*\" run build",
+    "build": "pnpm run build:packages && pnpm --filter \"./apps/*\" run build",
+    "typecheck": "pnpm run build:packages && pnpm -r --parallel run typecheck",
+    "test": "pnpm run build:packages && pnpm -r run test",
+    "test:db": "pnpm run build:packages && pnpm --filter @memora/api run test:db",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "db:migrate": "dbmate --migrations-dir db --no-dump-schema --wait up",
+    "db:rollback": "dbmate --migrations-dir db --no-dump-schema rollback",
+    "db:status": "dbmate --migrations-dir db status",
+    "db:check-migrations": "node scripts/check-migrations.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.20.8",
+    "dbmate": "^2.39.0",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
+    "pnpm": "10.34.10",
+    "prettier": "^3.10.2",
+    "tsup": "^9.0.0",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^5.1.2"
+  }
+}
