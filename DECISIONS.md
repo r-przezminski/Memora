@@ -289,3 +289,12 @@ Odpowiedzi właściciela na pytania planu fazy 2 (2026-12-12): zgoda na wszystki
   - **Anki:** nagłówki jak w imporcie, bez neutralizacji formuł (to nie arkusz).
   - **Markdown:** nagłówki z nazwą folderu, `::`/`:::` dla jednej linii, `?`/`??` dla wieloliniowych, tagi `#tag` (spacje → `_`). Pole `extra` notatek cloze nie ma odpowiednika w składni Obsidian SR i jest pomijane (raport `extrasDropped`).
 - **Do zrobienia później:** sprzątanie starych plików eksportu w S3 (retencja) – faza 7.
+
+**D-69: HTTP importu i eksportu** (etap 2e, wdrożone).
+
+- **Import:** `POST /imports/uploads` (presigned POST, plik idzie z przeglądarki prosto do S3), `POST /imports` (z `idempotencyKey`), `GET /imports`, `GET /imports/{id}` (podgląd albo postęp i wynik w `report`), `PATCH /imports/{id}/options` (ponowne parsowanie bez uploadu), `POST /imports/{id}/confirm`, `POST /imports/{id}/cancel`.
+- **Eksport:** `POST /exports`, `GET /exports`, `GET /exports/{id}`, `GET /exports/{id}/download` (presigned GET, 409 przed zakończeniem).
+- Klient odpytuje stan (polling); powiadomienia push poza zakresem fazy 2.
+- Limity: ogólny limit API na użytkownika (D-59) plus limity zadań (D-66, D-68) i rozmiaru pliku w polityce presigned POST.
+- **Izolacja:** wszystkie 12 tras w macierzy; migawka A obejmuje `files`, `import_jobs`, `export_jobs`. Eksport B z filtrem na id A daje pusty plik. `POST /imports/uploads` jest oznaczony jako niezależny od danych innych (tworzy plik pod prefiksem wywołującego).
+- **Akceptacja (test e2e, 50 tys. wierszy CSV przez HTTP i worker):** w trakcie importu A użytkownik B dostaje odpowiedź API w ok. 21 ms i przeprowadza własny import do końca, zanim A skończy. Wynik zapisu A = plan z podglądu (create, skip, karty, tagi); liczba notatek i kart w bazie zgodna.

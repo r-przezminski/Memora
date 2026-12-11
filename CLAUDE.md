@@ -158,4 +158,15 @@ Faza 2, etap 2d (eksport): **zamknięty** (stan na 2026-12-12):
 
 - ✅ `ExportService` (D-68): natywny JSON (strumieniowo, µs, tylko żywe dane, logi bez unieważnionych) oraz CSV/TSV/Markdown/Anki z opcjonalnym filtrem kart; zapis strumieniowy do S3 z sha256; pobranie presigned GET. Import CSV obsługuje kolumnę `template` i zdejmuje prefiks ochronny `'`.
 - ✅ Testy e2e eksportu: 5 (cały `test:db`: 211/211), w tym **round-trip natywny na czystym koncie: identyczny stan wszystkich tabel domenowych**, CSV z filtrem i idempotentnym ponownym importem, TSV/Markdown/Anki parsowane z powrotem (strony po 10), reguły API i izolacja.
-- ⏳ Etap 2e (endpointy HTTP z limitami, akceptacja: 50 tys. wierszy bez blokowania innych użytkowników, raport podglądu = zapis): nie rozpoczęty.
+
+Faza 2, etap 2e (HTTP, akceptacja): **zamknięty**. **Faza 2 zamknięta** (stan na 2026-12-12):
+
+- ✅ `/api/v1/imports` (7 tras) i `/api/v1/exports` (4 trasy) z `@Endpoint` i OpenAPI (D-69); macierz izolacji obejmuje wszystkie (cały `isolation.spec.ts`: 61/61), migawka A także z `files`, `import_jobs`, `export_jobs`.
+- ✅ Akceptacja fazy 2: round-trip natywny na czystym koncie daje identyczny stan (2d); ponowny import nie dubluje (2c, 2d); **50 tys. wierszy przez HTTP i worker nie blokuje innych** (API B ok. 21 ms, import B kończy się przed A); raport podglądu = zapis.
+- ✅ Czysty klon: `install --frozen-lockfile`, `typecheck`, `lint`, `test`, `build`, `test:db` **223/223**.
+
+Niezweryfikowane lub otwarte po fazie 2:
+
+- retencja i sprzątanie plików importu/eksportu w S3 (faza 7);
+- import/eksport plików zasobów (`file`) – tylko metadane;
+- obciążenie wielu dużych importów naraz (test akceptacyjny: jeden duży + jeden mały).
