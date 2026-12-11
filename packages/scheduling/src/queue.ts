@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from 'zod/mini';
 
 // Ustawienia nauki (user_settings.preferences.study) i układanie kolejki sesji – czyste funkcje.
 
@@ -20,14 +20,12 @@ export const DEFAULT_STUDY_PREFERENCES: StudyPreferences = {
   newCardOrder: 'mix',
 };
 
-/** Ścisły schemat do walidacji zapisu (API ustawień). */
-export const studyPreferencesSchema = z
-  .object({
-    learnAheadMinutes: z.number().int().min(0).max(120),
-    burySiblings: z.boolean(),
-    newCardOrder: z.enum(NEW_CARD_ORDERS),
-  })
-  .strict();
+/** Ścisły schemat do walidacji zapisu (API ustawień). zod/mini: API funkcyjne, dobrze się tree-shake'uje. */
+export const studyPreferencesSchema = z.strictObject({
+  learnAheadMinutes: z.int().check(z.minimum(0), z.maximum(120)),
+  burySiblings: z.boolean(),
+  newCardOrder: z.enum(NEW_CARD_ORDERS),
+});
 
 /**
  * Odczyt tolerancyjny: brakujące lub błędne pola zastępujemy domyślnymi, żeby uszkodzone

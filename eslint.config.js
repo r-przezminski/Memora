@@ -35,6 +35,11 @@ export default tseslint.config(
       'no-restricted-imports': [
         'error',
         {
+          // Bundle przeglądarki: pełne API zod (~420 kB) nie daje się przyciąć; w paczkach
+          // tylko `import * as z from 'zod/mini'`.
+          paths: [
+            { name: 'zod', message: "Użyj `import * as z from 'zod/mini'` (rozmiar bundla)." },
+          ],
           patterns: [
             {
               group: ['node:*', 'pg', 'pg-*', 'kysely', 'fs', 'path', 'crypto', 'buffer'],
@@ -48,6 +53,14 @@ export default tseslint.config(
         },
       ],
       'no-restricted-globals': ['error', 'Buffer', 'process', '__dirname', 'require'],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            "ImportDeclaration[source.value='zod/mini'] > ImportSpecifier[imported.name='z']",
+          message: "Użyj `import * as z from 'zod/mini'` (import { z } blokuje tree-shaking).",
+        },
+      ],
     },
   },
   {

@@ -86,10 +86,9 @@ describe('FSRS adapter (contract)', () => {
 
   it('does not mutate the input card', () => {
     const card = reviewCard();
-    const copy = structuredClone(card);
     fsrs.next(card, 1, NOW);
     fsrs.preview(card, NOW);
-    expect(card).toEqual(copy);
+    expect(card).toEqual(reviewCard()); // fabryka jest deterministyczna
   });
 
   it('results survive a millisecond-precision round trip (as stored in Postgres)', () => {

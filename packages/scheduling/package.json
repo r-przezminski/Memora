@@ -8,6 +8,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./fsrs": {
+      "types": "./dist/fsrs.d.ts",
+      "default": "./dist/fsrs.js"
     }
   },
   "files": [
