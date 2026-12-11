@@ -12,7 +12,7 @@ Osobista baza wiedzy z fiszkami i powtórkami FSRS, od początku wielo-użytkown
 
 ## Stack i struktura
 
-pnpm workspaces (bez Nx) · TypeScript 6.0 · NestJS 12 (ESM) · Angular 22 (zoneless, signals) · PostgreSQL 17 · Kysely · Redis/BullMQ · MinIO · Mailpit · zod · ts-fsrs · Vitest · dbmate.
+pnpm workspaces (bez Nx) · Node 24 · TypeScript 6.0 · NestJS 12 (ESM) · Angular 22 (zoneless, signals) · PostgreSQL 17 · Kysely · Redis/BullMQ · MinIO · Mailpit · zod · ts-fsrs · Vitest · dbmate.
 
 ```
 apps/api          NestJS + Kysely (test/db: testy na prawdziwej bazie)
@@ -75,4 +75,11 @@ Faza 0, etap 0b (filtry): **zamknięty** (stan na 2026-12-11):
 - ✅ `packages/filters`: rejestr pól, AST/IR, `parseFilter` (limity, ścieżki problemów, klucze prototypu), `resolveDay`/`resolveRelative` (DST: doby 23 h i 25 h). 31 testów jednostkowych.
 - ✅ `apps/api/src/filters`: kompilator IR → SQL (Kysely `sql`), `listCards`/`listResources` (keyset, kursor z podpisem sortowania i wartościami jako tekst), `countByFilter` (cap). Typy bazy: `src/db/schema.ts` z `kysely-codegen` (`pnpm db:codegen`).
 - ✅ Testy na PostgreSQL 17 (22 w `test/db/filters.spec.ts`): każdy typ pola i operator, NULL/NOT, OR, relacje w obie strony (też zagnieżdżone), folder z podfolderami, `hasAll`, daty względne w strefie, keyset (250 kart z remisami i różnicami 1 µs; limity 1/7/50, sort wielokluczowy z mieszanymi kierunkami), odrzucanie zmanipulowanych kursorów, `countByFilter` z capem, izolacja użytkowników. Test typów: mapa SQL bez pola z rejestru się nie kompiluje.
-- ⏳ Etapy 0c (powtórki) i 0d (wydajność, `EXPLAIN ANALYZE` na 100 tys. kart): nie rozpoczęte. Wydajności filtrów jeszcze NIE mierzono.
+
+Faza 0, etap 0c (powtórki): **zamknięty** (stan na 2026-12-11):
+
+- ✅ `packages/scheduling`: typy, interfejs `Scheduler`, adapter ts-fsrs (FSRS-6, osobny punkt wejścia `@memora/scheduling/fsrs`), `applyAnswer` (cram, przyszły czas, stale), `orderQueue` (mix/after/before), preferencje nauki. 17 testów, w tym kontraktowe FSRS.
+- ✅ `apps/api/src/scheduling/StudyService`: `getStudyCounts`, `getStudyBatch` (limity globalne, opcjonalny filtr kart), `getCramBatch`, `answerCard` (transakcja, `FOR UPDATE`, idempotencja po logId v7, rodzeństwo), `undoReview` (najnowsza aktywna, migawka, rodzeństwo), `previewCard`; błędy `StudyError` z mapą HTTP.
+- ✅ 21 testów na PostgreSQL 17 (`test/db/study.spec.ts`), m.in. limity z unieważnionymi logami i oknem dnia, filtr bez omijania limitów, idempotencja, równoległe odpowiedzi (ten sam logId; różne logId na tej samej karcie; ten sam logId na dwóch kartach), cram, stale, ucięcie przyszłego czasu, rodzeństwo i jego przywracanie, cofanie (najnowsza/nie najnowsza/ponowne), podgląd, izolacja. Test „lost update” sprawdzony mutacyjnie: bez `FOR UPDATE` pada 3/3. Cały `test:db` (90 testów) przeszedł 3 razy pod rząd.
+- ✅ Bundle web: 221 kB (po przejściu paczek na `zod/mini`; wcześniej 629 kB).
+- ⏳ Etap 0d (wydajność, `EXPLAIN ANALYZE` na 100 tys. kart): nie rozpoczęty. Wydajności filtrów i kolejki jeszcze NIE mierzono.

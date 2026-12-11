@@ -66,3 +66,23 @@ Format: **D-xx: decyzja**: uzasadnienie; kiedy rewidować. Odstępstwa od niezmi
 **D-24: typowanie Kysely w kompilatorze filtrów.** Zapytania bazowe list i liczników są w pełni typowane (`Kysely<DB>` z `kysely-codegen`). Wyjątek: warunki filtra są budowane jako `RawBuilder` (`sql` + `sql.ref`/`sql.id`), bo aliasy zakresów (zagnieżdżone relacje, `EXISTS`) powstają dynamicznie, a typy Kysely nie wyrażają dynamicznych aliasów. Bezpieczeństwo zapewnia konstrukcja: identyfikatory wyłącznie z map w `sql-fields.ts` i z licznika aliasów, wartości wyłącznie jako parametry; zgodność map z rejestrem wymusza typ `SqlFieldMap` (test `@ts-expect-error`).
 
 **D-25: zakres wyszukiwania tekstu.** Karty przeszukują `notes.search_text`; zasoby `resources.search_text` oraz `resource_extracts.search_text` (OR). Wzorzec: `LIKE '%' || f_norm(escaped) || '%'`, przy czym escapowanie `\ % _` odbywa się przed `f_norm`.
+
+## Faza 0, etap 0c (powtórki)
+
+**D-26: FSRS-6 (jawnie), nie FSRS-7.** ts-fsrs 6 domyślnie używa FSRS-7, który wymaga dodatkowego stanu karty (`stabilityFast`) i liczy ułamkowe `scheduledDays`. Schemat ze specyfikacji (stability, difficulty, całkowite `scheduled_days`) odpowiada FSRS-6. Kontrakty sprawdzone testami: nowa + Good → learning za 10 min; review + Again → relearning, `lapses+1`; `preview` = `next` bez fuzz. Kroki: learning `1m, 10m`, relearning `10m`, maks. interwał 36 500 dni (na razie stałe). _Rewizja:_ przejście na FSRS-7 = migracja (`stability_fast`, ułamkowe dni) + nowy adapter; reszta systemu zna tylko interfejs `Scheduler`. ts-fsrs 6 wymaga Node ≥ 24.
+
+**D-27: odpowiedź „stale” nie liczy się do limitów.** Odpowiedź starsza lub równa ostatniej powtórce karty trafia do logu z `affects_schedule = false`: nie zmienia harmonogramu i nie zużywa limitu dziennego.
+
+**D-28: „najnowsza odpowiedź” do cofania = ostatnio zapisana.** `review_logs.received_at` ustawiamy na `clock_timestamp()` po zablokowaniu karty, więc kolejność odpowiada kolejności zapisu, także przy równoległych żądaniach. Logi cram i stale też są na tym stosie: żeby cofnąć wcześniejszą odpowiedź, trzeba najpierw cofnąć późniejsze. Cofnięcie logu, który nie zmienił harmonogramu, tylko go unieważnia.
+
+**D-29: odkładanie rodzeństwa.** Odkładamy tylko karty tej samej notatki w stanie `new` lub `review`, niezawieszone i jeszcze nieodłożone na dłużej; termin to koniec dnia logicznego odpowiedzi. Cofnięcie zdejmuje odłożenie tylko tam, gdzie `buried_until` jest nadal równe ustawionemu przez ten log.
+
+**D-30: cram.** Pomija zawieszone, obejmuje odłożone; kolejność `random` (domyślnie), `due` albo `lapses`; odpowiedzi z `mode = 'cram'` i `affects_schedule = false`.
+
+**D-31: idempotencja `answerCard`.** `logId` musi być UUIDv7 (walidacja). Najpierw blokada karty (`FOR UPDATE OF c`), potem sprawdzenie logu: ponowienie czekające na blokadę widzi zapisany log i dostaje `duplicate: true` z aktualnym stanem. Ten sam `logId` dla innej karty daje `INVALID_INPUT` (także w wyścigu, przez naruszenie PK `review_logs_pkey`).
+
+**D-32: limity dzienne.** „Nowe zrobione dziś” to logi z `state_before = 'new'`, a „powtórki” to `state_before = 'review'`; odpowiedzi w nauce i ponownej nauce nie zużywają limitu. Okno: dzień logiczny według `reviewed_at`; logi z `review_voids` pomijane.
+
+**D-33: fuzz FSRS na serwerze włączony domyślnie** (`StudyService({ enableFuzz })`); testy go wyłączają. Podgląd przy włączonym fuzz może się minimalnie różnić od faktycznego terminu (etykiety przycisków są przybliżeniem).
+
+**D-34: paczki współdzielone używają `zod/mini` (`import * as z`), a adapter FSRS jest osobnym punktem wejścia.** Pełne API zod dodawało ok. 420 kB do bundla przeglądarki, bo nie daje się przyciąć przy tree-shakingu. Pilnuje tego ESLint. API (serwer) może używać pełnego `zod`.
