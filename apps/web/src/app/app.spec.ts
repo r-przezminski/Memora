@@ -19,7 +19,7 @@ describe('App', () => {
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('h1')?.textContent).toContain('Memora');
-    // Import z @memora/scheduling → @memora/filters działa w bundlu przeglądarkowym.
-    expect(compiled.querySelector('p')?.textContent).toContain('Filter AST v1');
+    // Importy z @memora/filters i @memora/scheduling (z ts-fsrs) działają w bundlu przeglądarkowym.
+    expect(compiled.querySelector('p')?.textContent).toContain('Filter AST v1, 4 ratings');
   });
 });

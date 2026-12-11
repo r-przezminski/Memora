@@ -1,6 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { SCHEDULING_PACKAGE } from '@memora/scheduling';
+import { FILTER_AST_VERSION } from '@memora/filters';
+import { RATINGS } from '@memora/scheduling';
 
 // Szkielet powłoki aplikacji. Właściwy layout, rejestr modułów i trasy powstaną w fazie 4.
 @Component({
@@ -11,5 +12,6 @@ import { SCHEDULING_PACKAGE } from '@memora/scheduling';
 })
 export class App {
   protected readonly title = signal('Memora');
-  protected readonly filterAstVersion = SCHEDULING_PACKAGE.filterAstVersion;
+  protected readonly filterAstVersion = FILTER_AST_VERSION;
+  protected readonly ratingCount = RATINGS.length;
 }
