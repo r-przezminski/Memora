@@ -87,27 +87,23 @@ describe.skipIf(!e2eAvailable)('POST /cards/query and /resources/query', () => {
     const all = ok<{ items: unknown[] }>(await b.post('/api/v1/cards/query').send({}));
     expect(all.items).toHaveLength(1); // B widzi tylko swoją kartę
     const bWithATag = ok<{ items: unknown[] }>(
-      await b
-        .post('/api/v1/cards/query')
-        .send({
-          filter: { v: 1, target: 'card', where: { field: 'tags', cond: 'hasAny', value: [tagA] } },
-        }),
+      await b.post('/api/v1/cards/query').send({
+        filter: { v: 1, target: 'card', where: { field: 'tags', cond: 'hasAny', value: [tagA] } },
+      }),
     );
     expect(bWithATag.items).toHaveLength(0);
   });
 
   it('works with saved filters; target and references are checked', async () => {
     const saved = ok<{ id: string }>(
-      await a
-        .post('/api/v1/saved-filters')
-        .send({
-          name: 'Egzamin',
-          definition: {
-            v: 1,
-            target: 'card',
-            where: { field: 'tags', cond: 'hasAll', value: [tagA] },
-          },
-        }),
+      await a.post('/api/v1/saved-filters').send({
+        name: 'Egzamin',
+        definition: {
+          v: 1,
+          target: 'card',
+          where: { field: 'tags', cond: 'hasAll', value: [tagA] },
+        },
+      }),
       201,
     );
     expect(
@@ -161,15 +157,13 @@ describe.skipIf(!e2eAvailable)('POST /cards/query and /resources/query', () => {
       .post('/api/v1/resources')
       .send({ type: 'diagram', title: 'Cykl Krebsa B', bodyMd: 'graph TD; A-->B' });
     const res = ok<{ items: { title: string }[] }>(
-      await a
-        .post('/api/v1/resources/query')
-        .send({
-          filter: {
-            v: 1,
-            target: 'resource',
-            where: { field: 'type', cond: 'in', value: ['diagram'] },
-          },
-        }),
+      await a.post('/api/v1/resources/query').send({
+        filter: {
+          v: 1,
+          target: 'resource',
+          where: { field: 'type', cond: 'in', value: ['diagram'] },
+        },
+      }),
     );
     expect(res.items.map((r) => r.title)).toEqual(['Cykl Krebsa']);
   });
@@ -245,40 +239,34 @@ describe.skipIf(!e2eAvailable)('study API', () => {
 
   it('cram from a filter does not change the schedule', async () => {
     const cram = ok<{ id: string }[]>(
-      await a
-        .post('/api/v1/study/cram')
-        .send({
-          filter: { v: 1, target: 'card', where: { field: 'tags', cond: 'hasAny', value: [tagA] } },
-          order: 'due',
-        }),
+      await a.post('/api/v1/study/cram').send({
+        filter: { v: 1, target: 'card', where: { field: 'tags', cond: 'hasAny', value: [tagA] } },
+        order: 'due',
+      }),
     );
     expect(cram).toHaveLength(4);
     const res = ok<{ affectsSchedule: boolean; card: { state: string } }>(
-      await a
-        .post('/api/v1/study/answer')
-        .send({
-          cardId: cram[0]?.id,
-          logId: uuidv7(),
-          rating: 1,
-          reviewedAt: new Date().toISOString(),
-          mode: 'cram',
-        }),
+      await a.post('/api/v1/study/answer').send({
+        cardId: cram[0]?.id,
+        logId: uuidv7(),
+        rating: 1,
+        reviewedAt: new Date().toISOString(),
+        mode: 'cram',
+      }),
     );
     expect(res).toMatchObject({ affectsSchedule: false, card: { state: 'new' } });
   });
 
   it('study batch honours a saved filter but keeps global limits', async () => {
     const saved = ok<{ id: string }>(
-      await a
-        .post('/api/v1/saved-filters')
-        .send({
-          name: 'Nauka egzamin',
-          definition: {
-            v: 1,
-            target: 'card',
-            where: { field: 'tags', cond: 'hasAny', value: [tagA] },
-          },
-        }),
+      await a.post('/api/v1/saved-filters').send({
+        name: 'Nauka egzamin',
+        definition: {
+          v: 1,
+          target: 'card',
+          where: { field: 'tags', cond: 'hasAny', value: [tagA] },
+        },
+      }),
       201,
     );
     await a.patch('/api/v1/me/settings').send({ newPerDay: 2 });

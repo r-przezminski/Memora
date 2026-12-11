@@ -24,6 +24,11 @@ export interface EndpointSpec {
   readonly errors?: readonly number[];
   /** false = endpoint publiczny (bez sesji). Domyślnie wymagana sesja (etap 1b). */
   readonly auth?: boolean;
+  /**
+   * Koszyk limitu na użytkownika (D-59): domyślnie 'api' dla tras z sesją; 'answers' dla odpowiedzi
+   * w nauce; false = bez limitu (np. healthcheck). Trasy publiczne nie mają limitu na użytkownika.
+   */
+  readonly rateLimit?: 'api' | 'answers' | false;
 }
 
 export const Endpoint = (spec: EndpointSpec): MethodDecorator =>

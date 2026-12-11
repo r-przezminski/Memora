@@ -3,6 +3,7 @@ import { parseFilter, type FilterIR } from '@memora/filters';
 import { sql, type Selectable, type Transaction } from 'kysely';
 import { invalidReference, newId, notFound } from '../common/api.js';
 import { FolderContentRegistry } from '../common/folder-content.js';
+import { QuotaService } from '../common/quota.js';
 import type { Database } from '../db/database.js';
 import type { DB, Folders, SavedFilters, Tags } from '../db/schema.js';
 import { ApiError } from '../http/problem.js';
@@ -23,6 +24,7 @@ export class OrganizationService {
   constructor(
     @Inject(DATABASE) private readonly db: Database,
     private readonly folderContent: FolderContentRegistry,
+    private readonly quota: QuotaService,
   ) {}
 
   // ---------------------------------------------------------------------------
@@ -108,6 +110,7 @@ export class OrganizationService {
     },
   ): Promise<FolderRow> {
     await this.assertFolderOwned(userId, input.parentId, 'body.parentId');
+    await this.quota.assertCanCreate(userId, 'folders');
     return this.db
       .insertInto('folders')
       .values({
@@ -204,10 +207,11 @@ export class OrganizationService {
       .execute();
   }
 
-  createTag(
+  async createTag(
     userId: string,
     input: { id?: string | undefined; name: string; color?: string | null | undefined },
   ): Promise<TagRow> {
+    await this.quota.assertCanCreate(userId, 'tags');
     return this.db
       .insertInto('tags')
       .values({
@@ -287,7 +291,7 @@ export class OrganizationService {
     return parseFilter((await this.getSavedFilter(userId, id)).definition);
   }
 
-  createSavedFilter(
+  async createSavedFilter(
     userId: string,
     input: {
       id?: string | undefined;
@@ -297,6 +301,7 @@ export class OrganizationService {
     },
   ): Promise<SavedFilterRow> {
     const ir = parseFilter(input.definition); // FilterValidationError → 400 INVALID_FILTER
+    await this.quota.assertCanCreate(userId, 'savedFilters');
     return this.db
       .insertInto('saved_filters')
       .values({

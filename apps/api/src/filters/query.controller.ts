@@ -33,11 +33,9 @@ type QueryBody = z.infer<typeof queryBody>;
 const countSchema = z
   .object({
     count: z.int(),
-    capped: z
-      .boolean()
-      .meta({
-        description: `true = more than ${DEFAULT_COUNT_CAP} (show "${DEFAULT_COUNT_CAP}+")`,
-      }),
+    capped: z.boolean().meta({
+      description: `true = more than ${DEFAULT_COUNT_CAP} (show "${DEFAULT_COUNT_CAP}+")`,
+    }),
   })
   .meta({ id: 'CappedCount' });
 

@@ -43,6 +43,34 @@ export const envSchema = z.object({
   SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(1025),
   MAIL_FROM: z.string().min(3).default('Memora <no-reply@memora.local>'),
 
+  // Rate limiting w Redisie (D-45, D-59): okno stałe, limity na okno.
+  RATE_LIMIT_WINDOW_SEC: z.coerce.number().int().min(1).max(3600).default(60),
+  /** Trasy auth zmieniające stan (logowanie, rejestracja, reset hasła): na adres IP. */
+  RATE_LIMIT_AUTH: z.coerce.number().int().min(1).default(10),
+  /** Pozostałe trasy API: na użytkownika. */
+  RATE_LIMIT_API: z.coerce.number().int().min(1).default(300),
+  /** Odpowiedzi w nauce (POST /study/answer): na użytkownika. */
+  RATE_LIMIT_ANSWERS: z.coerce.number().int().min(1).default(120),
+  /** Prefiks kluczy w Redisie (izolacja środowisk i testów). */
+  RATE_LIMIT_PREFIX: z
+    .string()
+    .regex(/^[a-z0-9:_-]{1,40}$/)
+    .default('rl'),
+  /** Express "trust proxy": false (domyślnie), liczba zaufanych proxy albo lista adresów/podsieci. */
+  TRUST_PROXY: z
+    .string()
+    .default('false')
+    .transform((v): boolean | number | string =>
+      v === 'false' ? false : v === 'true' ? true : /^\d+$/.test(v) ? Number(v) : v,
+    ),
+
+  // Limity liczby rekordów na użytkownika (D-45).
+  QUOTA_RESOURCES: z.coerce.number().int().min(1).default(50_000),
+  QUOTA_NOTES: z.coerce.number().int().min(1).default(200_000),
+  QUOTA_FOLDERS: z.coerce.number().int().min(1).default(10_000),
+  QUOTA_TAGS: z.coerce.number().int().min(1).default(10_000),
+  QUOTA_SAVED_FILTERS: z.coerce.number().int().min(1).default(500),
+
   /** Limit rozmiaru ciała żądania JSON (format body-parsera, np. "1mb"). */
   BODY_LIMIT: z
     .string()

@@ -2,6 +2,7 @@ import { type DynamicModule, Global, Module, type Type } from '@nestjs/common';
 import { DiscoveryModule } from '@nestjs/core';
 import { LoggerModule } from 'nestjs-pino';
 import { CardsModule } from './cards/cards.module.js';
+import { QuotaModule } from './common/quota.js';
 import { ENV, type Env } from './config/env.js';
 import { FiltersModule } from './filters/filters.module.js';
 import { HealthController } from './health/health.controller.js';
@@ -11,6 +12,7 @@ import { InfraModule } from './infra/infra.module.js';
 import { LibraryModule } from './library/library.module.js';
 import { MailModule } from './mail/mailer.js';
 import { OrganizationModule } from './organization/organization.module.js';
+import { RateLimitModule } from './ratelimit/ratelimit.module.js';
 import { SchedulingModule } from './scheduling/scheduling.module.js';
 
 // Moduł główny. Moduły domenowe (identity, library, organization, cards, scheduling, filters…)
@@ -39,6 +41,8 @@ export class AppModule {
         DiscoveryModule,
         InfraModule,
         MailModule,
+        RateLimitModule,
+        QuotaModule,
         IdentityModule,
         OrganizationModule,
         LibraryModule,

@@ -8,6 +8,7 @@ import {
 import { sql, type Selectable, type Transaction } from 'kysely';
 import { invalidReference, newId, notFound, stripControlChars } from '../common/api.js';
 import { FolderContentRegistry } from '../common/folder-content.js';
+import { QuotaService } from '../common/quota.js';
 import type { Database } from '../db/database.js';
 import type { Cards, DB, Notes } from '../db/schema.js';
 import { ApiError } from '../http/problem.js';
@@ -63,6 +64,7 @@ export class NotesService implements OnModuleInit {
     private readonly org: OrganizationService,
     private readonly library: LibraryService,
     private readonly folderContent: FolderContentRegistry,
+    private readonly quota: QuotaService,
   ) {}
 
   onModuleInit(): void {
@@ -124,6 +126,7 @@ export class NotesService implements OnModuleInit {
   async create(userId: string, input: NoteInput): Promise<NoteWithCards> {
     const fields = cleanFields(input.template, input.fields);
     await this.checkReferences(userId, input, null);
+    await this.quota.assertCanCreate(userId, 'notes');
     const id = input.id ?? newId();
     await this.db.transaction().execute(async (trx) => {
       await trx

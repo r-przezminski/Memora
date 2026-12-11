@@ -2,6 +2,7 @@ import { Logger } from '@nestjs/common';
 import type { NextFunction, Request, Response } from 'express';
 import type { Env } from '../config/env.js';
 import { PROBLEM_CONTENT_TYPE, type ProblemDetails } from '../http/problem.js';
+import { type RateLimiter, setRateHeaders } from '../ratelimit/rate-limiter.js';
 import { AUTH_BASE_PATH, isAllowedAuthRoute, type Auth } from './auth.js';
 
 // Middleware Expressa dla tras Better Auth (/api/auth/*). Zamontowany PRZED parserem JSON Nesta,
@@ -46,9 +47,11 @@ function sendProblem(
           ? 'Forbidden'
           : status === 404
             ? 'Not Found'
-            : status >= 500
-              ? 'Internal Server Error'
-              : 'Bad Request',
+            : status === 429
+              ? 'Too Many Requests'
+              : status >= 500
+                ? 'Internal Server Error'
+                : 'Bad Request',
     status,
     code,
     detail,
@@ -58,7 +61,7 @@ function sendProblem(
   res.status(status).type(PROBLEM_CONTENT_TYPE).send(JSON.stringify(problem));
 }
 
-export function authMiddleware(auth: Auth, env: Env) {
+export function authMiddleware(auth: Auth, env: Env, limiter: RateLimiter) {
   const limit = bodyLimitBytes(env.BODY_LIMIT);
   const prefix = `${AUTH_BASE_PATH}/`;
 
@@ -71,6 +74,21 @@ export function authMiddleware(auth: Auth, env: Env) {
       return sendProblem(res, req, 404, 'NOT_FOUND', 'Resource not found');
     }
     try {
+      // Limit na adres IP dla tras zmieniających stan (logowanie, rejestracja, reset hasła…).
+      // req.ip uwzględnia TRUST_PROXY; bez zaufanego proxy to adres połączenia.
+      if (req.method === 'POST') {
+        const decision = await limiter.consume('auth', req.ip ?? 'unknown');
+        setRateHeaders(res, decision);
+        if (!decision.allowed) {
+          return sendProblem(
+            res,
+            req,
+            429,
+            'RATE_LIMITED',
+            `Too many requests, retry in ${decision.resetSec} s`,
+          );
+        }
+      }
       const hasBody = req.method !== 'GET' && req.method !== 'HEAD';
       const body = hasBody ? await readBody(req, limit) : null;
       if (hasBody && body === null)

@@ -45,6 +45,7 @@ export class HealthController {
   @Endpoint({
     summary: 'Liveness and dependency check',
     auth: false,
+    rateLimit: false,
     response: healthSchema,
     errors: [503],
     tags: ['Health'],

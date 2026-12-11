@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { Type } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import supertest from 'supertest';
@@ -39,6 +40,12 @@ export async function createTestApp(
     AUTH_SECRET: 'test-secret-0123456789abcdef-0123456789',
     MAIL_TRANSPORT: 'memory',
     FSRS_FUZZ: 'false',
+    // Testy z wielu plików biegną równolegle z jednego IP na wspólnym Redisie: wysokie limity
+    // i unikalny prefiks kluczy (testy limitów nadpisują to przez options.env).
+    RATE_LIMIT_AUTH: '100000',
+    RATE_LIMIT_API: '100000',
+    RATE_LIMIT_ANSWERS: '100000',
+    RATE_LIMIT_PREFIX: `t${randomUUID().slice(0, 8)}`,
     ...options.env,
   });
   const app = await createApp(

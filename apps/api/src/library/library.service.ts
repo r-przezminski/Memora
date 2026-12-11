@@ -2,6 +2,7 @@ import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import { sql, type Selectable, type Transaction } from 'kysely';
 import { invalidReference, newId, notFound } from '../common/api.js';
 import { FolderContentRegistry } from '../common/folder-content.js';
+import { QuotaService } from '../common/quota.js';
 import type { Database } from '../db/database.js';
 import type { DB, Resources } from '../db/schema.js';
 import { ApiError } from '../http/problem.js';
@@ -38,6 +39,7 @@ export class LibraryService implements OnModuleInit {
     @Inject(DATABASE) private readonly db: Database,
     private readonly org: OrganizationService,
     private readonly folderContent: FolderContentRegistry,
+    private readonly quota: QuotaService,
   ) {}
 
   onModuleInit(): void {
@@ -99,6 +101,7 @@ export class LibraryService implements OnModuleInit {
   async create(userId: string, input: ResourceInput): Promise<ResourceWithTags> {
     await this.org.assertFolderOwned(userId, input.folderId, 'body.folderId');
     await this.org.assertTagsOwned(userId, input.tagIds ?? [], 'body.tagIds');
+    await this.quota.assertCanCreate(userId, 'resources');
     const id = input.id ?? newId();
     await this.db.transaction().execute(async (trx) => {
       await trx
