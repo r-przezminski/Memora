@@ -15,9 +15,9 @@ Osobista baza wiedzy z fiszkami i powtórkami FSRS, od początku wielo-użytkown
 pnpm workspaces (bez Nx) · Node 24 · TypeScript 6.0 · NestJS 12 (ESM) · Angular 22 (zoneless, signals) · PostgreSQL 17 · Kysely · Redis/BullMQ · MinIO · Mailpit · zod · ts-fsrs · Vitest · dbmate.
 
 ```
-apps/api          NestJS + Kysely (test/db, test/e2e: testy na prawdziwej bazie i Redisie; openapi.json w repo)
+apps/api          NestJS + Kysely; dist/main.js = API, dist/worker.js = worker kolejek BullMQ (D-64)
+                  (test/db, test/e2e: Postgres 17 + Redis + MinIO z Testcontainers; openapi.json w repo)
 apps/web          Angular 22 (zoneless, standalone; na razie szkielet)
-apps/worker       procesor kolejek BullMQ
 packages/filters      rejestr pól, AST, walidacja (zod), daty (resolveDay); neutralny (przeglądarka + Node)
 packages/scheduling   typy, applyAnswer, kolejka, adapter FSRS (osobny punkt wejścia /fsrs); neutralny
 packages/notes        szablony notatek, walidacja pól, parser cloze, wyznaczanie kart; neutralny (D-44)
@@ -59,7 +59,8 @@ corepack pnpm db:freeze-migrations   # zamrożenie migracji po zastosowaniu na p
 corepack pnpm db:codegen             # typy Kysely (apps/api/src/db/schema.ts) z bazy z .env
 corepack pnpm test:perf              # pomiary wydajności (seed ok. 25 s + EXPLAIN), generuje docs/perf/phase0-*.md
 corepack pnpm --filter @memora/api openapi:generate   # odśwież apps/api/openapi.json (test pilnuje aktualności)
-corepack pnpm --filter @memora/api start:dev          # build + start API z ../../.env (wymaga REDIS_URL i DATABASE_URL)
+corepack pnpm --filter @memora/api start:dev          # build + start API z ../../.env
+corepack pnpm --filter @memora/api start:worker:dev   # build + start workera kolejek z ../../.env
 ```
 
 ## Stan weryfikacji (aktualizuj po każdej zmianie)
@@ -134,5 +135,12 @@ Niezweryfikowane lub otwarte po fazie 1:
 
 - obciążenie współbieżne API i rate limitera (testy są funkcjonalne);
 - wysyłka przez SMTP: tylko ręczny smoke z Mailpitem;
-- lokalny `.env` właściciela wciąż wymaga uzupełnienia (`REDIS_URL`, `AUTH_SECRET`; wzorzec `.env.example`);
 - obrazy Docker dla api, web i worker: nie istnieją (aplikacje uruchamiamy na hoście).
+
+Lokalny `.env` (2026-12-12): odtworzony z `.env.example` z losowym `AUTH_SECRET` (stary w `.env.bak`); API i dbmate działają z nim bez dodatkowych zmiennych.
+
+Faza 2, etap 2a (storage, kolejki): **zamknięty** (stan na 2026-12-12):
+
+- ✅ `StorageService` (D-62): presigned POST z polityką (klucz, typ, rozmiar), presigned GET (attachment), odczyt i zapis strumieniowy. `JobsService` (D-64): kolejki `import`/`export`, wyłączność per użytkownik, worker `dist/worker.js`. Migracja 010 `export_jobs` (zastosowana na dev, zamrożona; 10 migracji).
+- ✅ Testy e2e 2a: 4 (cały `test:db`: 195/195; MinIO w Testcontainers z obrazem Chainguard). Smoke: `dist/worker.js` startuje z `.env`.
+- ⏳ Etapy 2b (parsery), 2c (import), 2d (eksport), 2e (endpointy, akceptacja): nie rozpoczęte.

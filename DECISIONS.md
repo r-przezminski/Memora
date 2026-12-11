@@ -207,3 +207,36 @@ _Rewizja:_ okno przesuwne, jeśli skoki na granicach okien okażą się probleme
 **D-60: limity liczby rekordów** (etap 1e, wdrożone). Zasoby 50 tys., notatki 200 tys., foldery 10 tys., tagi 10 tys., zapisane filtry 500 (konfigurowalne `QUOTA_*`). Liczone są żywe rekordy zapytaniem ograniczonym `LIMIT quota`, przed wstawieniem i bez blokady: równoległe żądania mogą przekroczyć limit o kilka rekordów. To ochrona przed nadużyciem, nie limit rozliczeniowy. Przekroczenie → 422 `QUOTA_EXCEEDED`; usunięcie (miękkie) zwalnia miejsce.
 
 **D-61: Markdown i tekst: stan wdrożenia D-43.** Serwer przechowuje Markdown i źródła diagramów surowo, usuwa tylko znaki sterujące (D-57) i pilnuje limitów długości (Markdown 1 mln znaków, body JSON 1 MB). Sanityzacja HTML/SVG jest obowiązkiem klienta przy renderowaniu (faza 4: Markdown z wyłączonym HTML + DOMPurify; faza 6: Mermaid `securityLevel: 'strict'`). Serwer niczego nie renderuje do HTML, więc nie ma po jego stronie ścieżki XSS.
+
+## Faza 2 (import i eksport)
+
+Odpowiedzi właściciela na pytania planu fazy 2 (2026-12-12): zgoda na wszystkie rekomendacje.
+
+**D-62: magazyn plików S3/MinIO** (etap 2a, wdrożone; minimalny wycinek fazy 3).
+
+- Bucket prywatny; przeglądarka dostaje tylko krótkotrwałe presigned URL (`PRESIGN_TTL_SEC`, domyślnie 300 s).
+- **Upload:** presigned **POST** z warunkami polityki: dokładny klucz, typ zawartości, `content-length-range`. Klient nie wgra więcej, niż pozwala limit, ani pod inny klucz (testy: 400 i 403).
+- **Pobieranie:** presigned GET z `Content-Disposition: attachment` (nazwa pliku oczyszczona do `[A-Za-z0-9._-]`).
+- **Klucze:** wyłącznie przez `StorageService.keyFor` (`<user_id>/<kategoria>/<id>`); prefiks `user_id` wymusza też CHECK w `files`.
+- `S3_PUBLIC_ENDPOINT` na wypadek innego adresu MinIO dla przeglądarki niż dla API.
+- Sprawdzanie typu MIME po zawartości (magic bytes) i ekstrakcja tekstu: faza 3.
+
+**D-63: import i eksport: ustalenia** (pytania 1–4 i 7 planu fazy 2).
+
+- **Markdown** (składnia Obsidian Spaced Repetition):
+  - `Przód :: Tył` → basic; `Przód ::: Tył` → basic_reverse;
+  - wieloliniowo: linia `?` (`??` dla reverse) oddziela strony;
+  - akapit z `{{cN::…}}` → cloze;
+  - `#tag` → tagi; notatki oddzielone pustą linią; nagłówki ignorowane.
+    Eksport Markdown używa tej samej składni.
+- **Duplikaty:** `dedupe_key` = szablon + znormalizowane pole główne. Domyślnie _pomiń_; do wyboru _zaktualizuj_ albo _utwórz mimo to_.
+- **Eksport natywny JSON:** pełne dane konta (foldery, tagi, zasoby z treścią, notatki, karty ze stanem FSRS, logi bez unieważnionych, zapisane filtry, ustawienia, `formatVersion`). Pliki tylko jako referencje (metadane, bez bajtów); pełny backup z plikami w fazie 7.
+- **Anki „Notes in Plain Text”:** nagłówki `#separator`, `#html`, `#tags column`, `#deck column`. HTML uproszczony do tekstu i Markdown (`<br>` → nowa linia, `<b>`/`<i>` → Markdown, encje dekodowane, reszta tagów usunięta).
+- **Limity:** plik importu do 20 MB i 50 tys. wierszy; zapis partiami po 1000 notatek (osobne transakcje); najwyżej 3 zadania jednego użytkownika w kolejce, aktywne jedno. Eksport CSV/TSV/Markdown zapisywany do S3 strumieniowo. Tabela `export_jobs` (migracja 010).
+
+**D-64: kolejki i worker** (etap 2a, wdrożone).
+
+- **Worker:** to ten sam kod co API, z innym punktem wejścia: `apps/api/dist/worker.js` (Nest bez HTTP, `RUN_WORKERS=true`). Pakiet `apps/worker` usunięty. Proces API tylko dodaje zadania; testy e2e uruchamiają workery w tym samym procesie.
+- **Kolejki:** BullMQ, osobna kolejka na typ (`import`, `export`), `jobId` = id rekordu zadania (podwójne dodanie jest ignorowane), 3 próby z wykładniczym odstępem.
+- **Wyłączność per użytkownik:** blokada w Redisie (SET NX + odnawianie, zwalniana tylko przez właściciela). Zadanie użytkownika, który ma już aktywne zadanie, wraca do kolejki z opóźnieniem (`DelayedError`) i nie zajmuje slotu. Inni użytkownicy działają równolegle (`QUEUE_CONCURRENCY`, domyślnie 4). Test: maks. 1 aktywne zadanie na użytkownika, inny użytkownik nie czeka.
+- **Klucze Redisa:** kolejki i blokady używają prefiksu `RATE_LIMIT_PREFIX`, co izoluje testy i środowiska.
