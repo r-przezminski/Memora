@@ -15,6 +15,8 @@ export interface TestDb {
   connect?(): Promise<pg.PoolClient>;
   /** Pula pg dla Kysely (kod aplikacji); niedostępna na PGlite. */
   readonly pool?: pg.Pool;
+  /** Connection string bazy testowej (aplikacja e2e); niedostępny na PGlite. */
+  readonly url?: string;
   close(): Promise<void>;
 }
 
@@ -60,6 +62,7 @@ export async function openTestDb(): Promise<TestDb> {
     },
     connect: () => pool.connect(),
     pool,
+    url: `postgres://${encodeURIComponent(info.user)}:${encodeURIComponent(info.password)}@${info.host}:${info.port}/${dbName}?sslmode=disable`,
     async close(): Promise<void> {
       await pool.end();
       const cleanup = new pg.Client({ ...info, database: 'postgres' });

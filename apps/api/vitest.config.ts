@@ -12,7 +12,7 @@ export default defineConfig({
         extends: true,
         test: {
           name: 'db',
-          include: ['test/db/**/*.spec.ts'],
+          include: ['test/db/**/*.spec.ts', 'test/e2e/**/*.spec.ts'],
           globalSetup: ['test/db/global-setup.ts'],
           testTimeout: 60_000,
           hookTimeout: 180_000,

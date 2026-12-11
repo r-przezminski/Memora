@@ -22,6 +22,8 @@ export interface PgTemplateInfo {
 declare module 'vitest' {
   export interface ProvidedContext {
     pgTemplate: PgTemplateInfo | null;
+    /** Redis dla testów e2e (rate limiting, healthcheck); null na PGlite. */
+    redisUrl: string | null;
   }
 }
 
@@ -33,10 +35,16 @@ export default async function setup(
 ): Promise<(() => Promise<void>) | undefined> {
   if (process.env['TEST_DB_BACKEND'] === 'pglite') {
     project.provide('pgTemplate', null);
+    project.provide('redisUrl', null);
     return undefined;
   }
 
   const { PostgreSqlContainer } = await import('@testcontainers/postgresql');
+  const { RedisContainer } = await import('@testcontainers/redis');
+  const redis = await new RedisContainer(
+    process.env['TEST_REDIS_IMAGE'] ?? 'redis:7.4-alpine',
+  ).start();
+  project.provide('redisUrl', redis.getConnectionUrl());
   const container = await new PostgreSqlContainer(process.env['TEST_PG_IMAGE'] ?? 'postgres:17')
     .withDatabase(TEMPLATE_DB)
     .withUsername('memora')
@@ -61,6 +69,6 @@ export default async function setup(
   });
 
   return async () => {
-    await container.stop();
+    await Promise.all([container.stop(), redis.stop()]);
   };
 }

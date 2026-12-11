@@ -1,10 +1,11 @@
-import 'reflect-metadata';
-import { NestFactory } from '@nestjs/core';
-import { AppModule } from './app.module.js';
+import { createApp } from './app.js';
+import { loadEnv } from './config/env.js';
 
 async function bootstrap(): Promise<void> {
-  const app = await NestFactory.create(AppModule);
-  await app.listen(Number(process.env['PORT'] ?? 3000));
+  const env = loadEnv();
+  const app = await createApp(env);
+  app.enableShutdownHooks();
+  await app.listen(env.PORT);
 }
 
 void bootstrap();
