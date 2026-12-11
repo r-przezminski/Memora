@@ -143,4 +143,9 @@ Faza 2, etap 2a (storage, kolejki): **zamknięty** (stan na 2026-12-12):
 
 - ✅ `StorageService` (D-62): presigned POST z polityką (klucz, typ, rozmiar), presigned GET (attachment), odczyt i zapis strumieniowy. `JobsService` (D-64): kolejki `import`/`export`, wyłączność per użytkownik, worker `dist/worker.js`. Migracja 010 `export_jobs` (zastosowana na dev, zamrożona; 10 migracji).
 - ✅ Testy e2e 2a: 4 (cały `test:db`: 195/195; MinIO w Testcontainers z obrazem Chainguard). Smoke: `dist/worker.js` startuje z `.env`.
-- ⏳ Etapy 2b (parsery), 2c (import), 2d (eksport), 2e (endpointy, akceptacja): nie rozpoczęte.
+
+Faza 2, etap 2b (parsery): **zamknięty** (stan na 2026-12-12):
+
+- ✅ `apps/api/src/import-export`: dekodowanie (BOM, UTF-16, cp1250), CSV/TSV (RFC 4180, autodetekcja separatora, limity, zapis z ochroną przed injection), mapowanie kolumn, Anki, Markdown (Obsidian SR), format natywny v1; `dedupeKey` w `@memora/notes` (D-65).
+- ✅ Testy jednostkowe: 17 (api unit: 26/26; notes: 9/9). Bez zmian w bazie.
+- ⏳ Etapy 2c (import), 2d (eksport), 2e (endpointy, akceptacja): nie rozpoczęte.
