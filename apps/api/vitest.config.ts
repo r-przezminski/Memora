@@ -18,6 +18,17 @@ export default defineConfig({
           hookTimeout: 180_000,
         },
       },
+      {
+        // Pomiary wydajności (etap 0d): osobno, bo seed trwa i obciąża maszynę. pnpm test:perf
+        extends: true,
+        test: {
+          name: 'perf',
+          include: ['test/perf/**/*.spec.ts'],
+          globalSetup: ['test/db/global-setup.ts'],
+          testTimeout: 600_000,
+          hookTimeout: 1_800_000,
+        },
+      },
     ],
   },
 });

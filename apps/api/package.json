@@ -9,7 +9,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run --project unit --passWithNoTests",
     "test:db": "vitest run --project db",
-    "db:codegen": "kysely-codegen --dialect postgres --env-file ../../.env --out-file src/db/schema.ts --exclude-pattern public.schema_migrations && prettier --write src/db/schema.ts"
+    "db:codegen": "kysely-codegen --dialect postgres --env-file ../../.env --out-file src/db/schema.ts --exclude-pattern public.schema_migrations && prettier --write src/db/schema.ts",
+    "test:perf": "vitest run --project perf"
   },
   "dependencies": {
     "@memora/filters": "workspace:*",

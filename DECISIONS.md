@@ -86,3 +86,7 @@ Format: **D-xx: decyzja**: uzasadnienie; kiedy rewidować. Odstępstwa od niezmi
 **D-33: fuzz FSRS na serwerze włączony domyślnie** (`StudyService({ enableFuzz })`); testy go wyłączają. Podgląd przy włączonym fuzz może się minimalnie różnić od faktycznego terminu (etykiety przycisków są przybliżeniem).
 
 **D-34: paczki współdzielone używają `zod/mini` (`import * as z`), a adapter FSRS jest osobnym punktem wejścia.** Pełne API zod dodawało ok. 420 kB do bundla przeglądarki, bo nie daje się przyciąć przy tree-shakingu. Pilnuje tego ESLint. API (serwer) może używać pełnego `zod`.
+
+## Faza 0, etap 0d (wydajność)
+
+**D-35: metoda pomiarów wydajności.** `pnpm test:perf` (osobny projekt Vitest, poza `test`/`test:db`) uruchamia deterministyczny seed w czystym SQL na PostgreSQL 17 (Testcontainers) i mierzy zapytania przechwycone loggerem Kysely z prawdziwego kodu, z `EXPLAIN (ANALYZE, BUFFERS)`. Eksperymenty z alternatywami (inne SQL, tymczasowe indeksy) są wykonywane na tej samej bazie tymczasowej i cofane: niczego nie zmieniają w modelu. Próg zgłaszania: 100 ms. _Rewizja:_ faza 7 (1 mln kart, zimny cache, obciążenie współbieżne).

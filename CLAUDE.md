@@ -56,6 +56,7 @@ corepack pnpm test:db                # testy SQL na PostgreSQL 17 (Testcontainer
 corepack pnpm test:db:pglite         # te same testy na PGlite: tylko podgląd, NIE weryfikacja
 corepack pnpm db:freeze-migrations   # zamrożenie migracji po zastosowaniu na prawdziwym środowisku
 corepack pnpm db:codegen             # typy Kysely (apps/api/src/db/schema.ts) z bazy z .env
+corepack pnpm test:perf              # pomiary wydajności (seed ok. 25 s + EXPLAIN), generuje docs/perf/phase0-*.md
 ```
 
 ## Stan weryfikacji (aktualizuj po każdej zmianie)
@@ -82,4 +83,9 @@ Faza 0, etap 0c (powtórki): **zamknięty** (stan na 2026-12-11):
 - ✅ `apps/api/src/scheduling/StudyService`: `getStudyCounts`, `getStudyBatch` (limity globalne, opcjonalny filtr kart), `getCramBatch`, `answerCard` (transakcja, `FOR UPDATE`, idempotencja po logId v7, rodzeństwo), `undoReview` (najnowsza aktywna, migawka, rodzeństwo), `previewCard`; błędy `StudyError` z mapą HTTP.
 - ✅ 21 testów na PostgreSQL 17 (`test/db/study.spec.ts`), m.in. limity z unieważnionymi logami i oknem dnia, filtr bez omijania limitów, idempotencja, równoległe odpowiedzi (ten sam logId; różne logId na tej samej karcie; ten sam logId na dwóch kartach), cram, stale, ucięcie przyszłego czasu, rodzeństwo i jego przywracanie, cofanie (najnowsza/nie najnowsza/ponowne), podgląd, izolacja. Test „lost update” sprawdzony mutacyjnie: bez `FOR UPDATE` pada 3/3. Cały `test:db` (90 testów) przeszedł 3 razy pod rząd.
 - ✅ Bundle web: 221 kB (po przejściu paczek na `zod/mini`; wcześniej 629 kB).
-- ⏳ Etap 0d (wydajność, `EXPLAIN ANALYZE` na 100 tys. kart): nie rozpoczęty. Wydajności filtrów i kolejki jeszcze NIE mierzono.
+
+Faza 0, etap 0d (wydajność): **pomiary wykonane** (stan na 2026-12-11):
+
+- ✅ `pnpm test:perf`: deterministyczny seed (2 użytkowników × ok. 100 tys. kart, 30 tys. notatek, 310 folderów, 100 tagów, 3 tys. zasobów, ok. 200 tys. logów), `EXPLAIN (ANALYZE, BUFFERS)` zapytań przechwyconych z prawdziwego kodu. Analiza: `docs/perf/phase0.md`; wyniki i plany (generowane): `docs/perf/phase0-results.md`, `docs/perf/phase0-plans.md`.
+- ⚠️ Jedyne zapytanie ≥ 100 ms: filtr `tags hasAll` (ok. 145 ms). Propozycje P1 (przepisanie hasAll: 0,7 ms) i P2 (indeks `cards (user_id, due, id)`: 55 → 0,1 ms) zmierzone eksperymentalnie, **NIEwprowadzone**, czekają na decyzję właściciela.
+- Pomiary: ciepły cache, bez obciążenia współbieżnego, domyślna konfiguracja PG, laptop (i7-1165G7).
