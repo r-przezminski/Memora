@@ -94,3 +94,46 @@ Format: **D-xx: decyzja**: uzasadnienie; kiedy rewidować. Odstępstwa od niezmi
 **D-36: `tags hasAll` jako `(user_id, owner_id) IN (SELECT … GROUP BY … HAVING count(*) = N)`** (P1, zgoda właściciela 2026-12-11). Zastępuje skorelowane `(SELECT count(*) …) = N` z pkt 5 specyfikacji: semantyka ta sama, ale licznik jest wyliczany raz dla wszystkich właścicieli, a nie osobno dla każdego wiersza (100 tys. kart: 152 → 0,5 ms). Podzapytanie filtruje po `user_id` kontekstu, a krotka obejmuje `user_id` wiersza zewnętrznego, więc izolacja jest zachowana (testy w `filters.spec.ts`).
 
 **D-37: indeks `cards_due_idx (user_id, due, id) WHERE deleted_at IS NULL`** (P2, migracja 008, zgoda właściciela 2026-12-11). Listy kart sortowane po terminie bez zawężającego filtra: 55 → 0,2 ms. Koszt: dodatkowy indeks aktualizowany przy każdej odpowiedzi (`answerCard` 3,8 → 4,0 ms, w granicach szumu). _Produkcja:_ podobne indeksy na dużych tabelach tworzyć `CONCURRENTLY` w migracji bez transakcji.
+
+## Faza 1 (backend)
+
+Decyzje zaakceptowane przez właściciela 2026-12-11 (pytania 1–11 planu fazy 1). Kolumna „etap” mówi, gdzie są wdrażane.
+
+**D-38: auth: Better Auth** (etap 1b). Biblioteka w procesie API, na naszym Postgresie (adapter Kysely). Obejmuje: e-mail i hasło, wymaganą weryfikację maila, reset hasła (Mailpit w devie), sesje w ciasteczku `httpOnly`. Tabele `auth_*` tworzy migracja dbmate (nie narzędzie Better Auth), a `users.id` = id użytkownika Better Auth (UUIDv7). _Rewizja:_ gdyby potrzebne było SSO lub OIDC dla wielu aplikacji (wtedy Keycloak lub Zitadel).
+
+**D-39: błędy API: RFC 9457 Problem Details** (etap 1a, wdrożone). `application/problem+json` z polami `type: about:blank`, `title`, `status`, `code` (stały identyfikator), `detail`, `instance`, `requestId` i opcjonalnie `issues: {path, message}[]`. Mapowanie w `http/problem.filter.ts`:
+
+- `StudyError` → jego kod HTTP;
+- `FilterValidationError` → 400 `INVALID_FILTER`;
+- `InvalidCursorError` → 400 `INVALID_CURSOR`;
+- błędy walidacji zod → 400 `INVALID_INPUT`;
+- body-parser → 400 `INVALID_JSON` albo 413 `PAYLOAD_TOO_LARGE`;
+- błędy Postgresa: 23505 → 409 `CONFLICT`, 23503 → 422 `INVALID_REFERENCE`, 23514 → 422 `CONSTRAINT_VIOLATION`;
+- znane ograniczenia z własnymi kodami (np. `folders_no_cycle` → 409 `FOLDER_CYCLE`, unikalne nazwy → 409 `NAME_TAKEN`);
+- pozostałe → 500 `INTERNAL` bez szczegółów (pełny błąd tylko w logu).
+
+Nazwy innych ograniczeń nie wyciekają w odpowiedzi.
+
+**D-40: walidacja i OpenAPI z tych samych schematów zod, bez `nestjs-zod`** (etap 1a, wdrożone). `nestjs-zod` nie wspiera Nest 12. Dekorator `@Endpoint({ body, query, params, response, … })` jest jedynym źródłem: parametry `@ValidBody`/`@ValidQuery`/`@ValidParams` walidują według niego, a generator buduje OpenAPI 3.1 (`z.toJSONSchema`; nazwane schematy przeniesione do `components.schemas`). `apps/api/openapi.json` jest w repo, a test pilnuje, że jest aktualny, że każda trasa ma `@Endpoint` i że wszystkie `$ref` się rozwiązują. Klient: typy przez `openapi-typescript` (faza 4).
+
+**D-41: Express (nie Fastify), prefiks `/api`, wersjonowanie URI `/api/v1/…`; healthcheck bez wersji: `/api/health`** (etap 1a, wdrożone). Domyka D-17. Parsery body rejestrujemy sami (`bodyParser: false`): limit `BODY_LIMIT` (domyślnie 1 MB), a w 1b handler auth przed parserem JSON. Identyfikator żądania nadaje pierwszy middleware (przed parserem), więc jest też w błędach parsowania; pino używa tego samego (`x-request-id` od proxy przyjmowany tylko w bezpiecznym formacie).
+
+**D-42: usuwanie folderu wymaga jawnego `contents=delete|moveToRoot`** (etap 1c). Bez wartości domyślnej, bo niejawne kasowanie zawartości byłoby niebezpieczne.
+
+**D-43: Markdown przechowywany surowo, sanityzacja przy wyświetlaniu** (etap 1e/faza 4). Serwer nie renderuje Markdownu; sprawdza tylko limity długości i niedozwolone znaki sterujące. Klient renderuje z wyłączonym HTML i przepuszcza wynik przez DOMPurify.
+
+**D-44: pola notatek i składnia cloze** (etap 1c).
+
+- `basic` i `basic_reverse`: `{front, back}`; `cloze`: `{text, extra?}`.
+- Luki: `{{cN::odpowiedź}}` i `{{cN::odpowiedź::podpowiedź}}`; ta sama liczba N to jedna karta; N z zakresu 1–999.
+- Parser i generowanie kart są w nowej neutralnej paczce `@memora/notes` (web potrzebuje tej samej logiki do podglądu). To trzecia paczka poza dwiema ze specyfikacji.
+
+**D-45: limity startowe** (etap 1e):
+
+- body JSON 1 MB;
+- 50 tys. zasobów i 200 tys. notatek na użytkownika;
+- rate limit: auth 10/min na IP, API 300/min na użytkownika, odpowiedzi w nauce 120/min.
+
+Wszystkie wartości są w konfiguracji walidowanej zod. Magazyn liczników: własna implementacja w Redisie (adapter `@nest-lab/throttler-storage-redis` nie wspiera Nest 12).
+
+**D-46: logi strukturalne przez `nestjs-pino`** (etap 1a, wdrożone). JSON na stdout, `requestId` w każdym wpisie (od 1b także `userId`); nagłówki `authorization`, `cookie` i `set-cookie` są maskowane.

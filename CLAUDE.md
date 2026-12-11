@@ -15,7 +15,7 @@ Osobista baza wiedzy z fiszkami i powtórkami FSRS, od początku wielo-użytkown
 pnpm workspaces (bez Nx) · Node 24 · TypeScript 6.0 · NestJS 12 (ESM) · Angular 22 (zoneless, signals) · PostgreSQL 17 · Kysely · Redis/BullMQ · MinIO · Mailpit · zod · ts-fsrs · Vitest · dbmate.
 
 ```
-apps/api          NestJS + Kysely (test/db: testy na prawdziwej bazie)
+apps/api          NestJS + Kysely (test/db, test/e2e: testy na prawdziwej bazie i Redisie; openapi.json w repo)
 apps/web          Angular 22 (zoneless, standalone; na razie szkielet)
 apps/worker       procesor kolejek BullMQ
 packages/filters      rejestr pól, AST, walidacja (zod), daty (resolveDay); neutralny (przeglądarka + Node)
@@ -57,6 +57,8 @@ corepack pnpm test:db:pglite         # te same testy na PGlite: tylko podgląd, 
 corepack pnpm db:freeze-migrations   # zamrożenie migracji po zastosowaniu na prawdziwym środowisku
 corepack pnpm db:codegen             # typy Kysely (apps/api/src/db/schema.ts) z bazy z .env
 corepack pnpm test:perf              # pomiary wydajności (seed ok. 25 s + EXPLAIN), generuje docs/perf/phase0-*.md
+corepack pnpm --filter @memora/api openapi:generate   # odśwież apps/api/openapi.json (test pilnuje aktualności)
+corepack pnpm --filter @memora/api start:dev          # build + start API z ../../.env (wymaga REDIS_URL i DATABASE_URL)
 ```
 
 ## Stan weryfikacji (aktualizuj po każdej zmianie)
@@ -89,3 +91,11 @@ Faza 0, etap 0d (wydajność): **zamknięty** (stan na 2026-12-11). **Faza 0 zam
 - ✅ `pnpm test:perf`: deterministyczny seed (2 użytkowników × ok. 100 tys. kart, 30 tys. notatek, 310 folderów, 100 tagów, 3 tys. zasobów, ok. 200 tys. logów), `EXPLAIN (ANALYZE, BUFFERS)` zapytań przechwyconych z prawdziwego kodu. Analiza: `docs/perf/phase0.md`; wyniki i plany (generowane): `docs/perf/phase0-results.md`, `docs/perf/phase0-plans.md`.
 - ✅ Po P1 (hasAll przez `GROUP BY … HAVING`, D-36) i P2 (indeks `cards_due_idx`, migracja 008, D-37) żadne zapytanie aplikacji nie przekracza 100 ms (najwolniejsze: sort zasobów po `cardCount`, ok. 48 ms; sort `lapses`, ok. 35 ms). Migracje 001–008 zamrożone.
 - Pomiary: ciepły cache, bez obciążenia współbieżnego, domyślna konfiguracja PG, laptop (i7-1165G7).
+
+Faza 1, etap 1a (szkielet HTTP): **zamknięty** (stan na 2026-12-11):
+
+- ✅ `createApp` (wspólna fabryka dla `main.ts`, testów e2e i generatora OpenAPI): env walidowany zod, Kysely i Redis (leniwe połączenia), `nestjs-pino` z `requestId`, Problem Details (D-39), `@Endpoint` + walidacja zod + OpenAPI 3.1 (D-40), `/api/health` (baza + Redis, 503 przy awarii), prefiks `/api/v1` (D-41).
+- ✅ Testy: unit 9 (env, aktualność `openapi.json`, brak tras bez `@Endpoint`, rozwiązywalność `$ref`); e2e 11 na Postgresie 17 i Redisie z Testcontainers (health, `x-request-id`, 404, walidacja wejścia, zły JSON, 413, mapowanie błędów domenowych i Postgresa, 500 bez wycieku, 503 przy niedostępnym Redisie, generator OpenAPI). Cały `test:db`: 101/101.
+- ✅ Prawdziwy proces `dist/main.js` na stacku z docker compose: health 200, 404 jako `application/problem+json`, logi JSON.
+- ⚠️ Lokalny `.env` (z wcześniejszej próby) nie ma `REDIS_URL`, więc API nie wystartuje z nim („Invalid environment: REDIS_URL”). Wzorzec: `.env.example`.
+- ⏳ Etapy 1b–1f: nie rozpoczęte.
