@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cardOrdinals, cardSides, parseCloze, validateNoteFields } from './notes.js';
+import { cardOrdinals, cardSides, dedupeKey, parseCloze, validateNoteFields } from './notes.js';
 
 describe('parseCloze', () => {
   it('parses answers and hints, keeps order', () => {
@@ -81,5 +81,16 @@ describe('cardSides', () => {
       back: 'Kolor żółci to zielony.\n\nWątroba',
     });
     expect(cardSides('cloze', fields, 1).front).toBe('Kolor żółci to [kolor].');
+  });
+});
+
+describe('dedupeKey', () => {
+  it('ignores case, diacritics (also ł) and whitespace; depends on template and primary field only', () => {
+    const a = dedupeKey('basic', { front: '  Żółć   i WĄTROBA ', back: 'x' });
+    expect(a).toBe('basic:zolc i watroba');
+    expect(dedupeKey('basic', { front: 'zolc i watroba', back: 'inna odpowiedź' })).toBe(a);
+    expect(dedupeKey('basic_reverse', { front: 'zolc i watroba', back: '' })).not.toBe(a);
+    expect(dedupeKey('cloze', { text: 'Kolor {{c1::ŁĄKI}}' })).toBe('cloze:kolor {{c1::laki}}');
+    expect(dedupeKey('basic', { front: 'x'.repeat(400), back: '' })).toHaveLength(255);
   });
 });

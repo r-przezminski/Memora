@@ -148,3 +148,29 @@ export function cardSides(template: NoteTemplate, fields: NoteFields, ord: numbe
   const answers = f.text.replace(CLOZE_RE, (_m, _num: string, answer: string) => answer);
   return { front, back: f.extra && f.extra.trim() !== '' ? `${answers}\n\n${f.extra}` : answers };
 }
+
+// ---------------------------------------------------------------------------
+// Wykrywanie duplikatów (D-63)
+// ---------------------------------------------------------------------------
+
+/** Normalizacja do porównań: bez diakrytyków (także ł/Ł), małe litery, zwinięte białe znaki. */
+export function normalizeForDedupe(s: string): string {
+  return s
+    .normalize('NFKD')
+    .replace(/\p{M}/gu, '')
+    .replace(/[łŁ]/g, 'l')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * Klucz duplikatu notatki: szablon + znormalizowane pole główne (przód albo tekst cloze).
+ * Ta sama treść z inną wielkością liter, diakrytykami czy spacjami daje ten sam klucz.
+ * Wynik ma najwyżej 255 znaków (limit kolumny notes.dedupe_key).
+ */
+export function dedupeKey(template: NoteTemplate, fields: NoteFields): string {
+  const primary =
+    template === 'cloze' ? (fields as ClozeFields).text : (fields as BasicFields).front;
+  return `${template}:${normalizeForDedupe(primary)}`.slice(0, 255);
+}
