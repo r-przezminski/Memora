@@ -312,3 +312,23 @@ describe('parseNative', () => {
     expect(parseNative(JSON.stringify(minimal()), 0)).toMatchObject({ ok: false });
   });
 });
+
+describe('parseTabular: round-trip helpers', () => {
+  const opts = (o: object) => tabularOptionsSchema.parse(o);
+
+  it('per-row template column and removal of the formula-protection prefix', () => {
+    const csv =
+      'template,front,back,text,extra,tags,folder,external_id\n' +
+      "basic,'=1+1,'-minus,,,a b,X::Y,memora:1\n" +
+      'basic_reverse,Q,A,,,,,memora:2\n' +
+      'cloze,,,Kolor {{c1::żółci}},Wątroba,,,memora:3\n' +
+      'weird,Q,A,,,,,\n';
+    const out = parseTabular(csv, opts({}), DEFAULT_CSV_LIMITS);
+    expect(out.notes.map((n) => [n.template, n.fields, n.externalId])).toEqual([
+      ['basic', { front: '=1+1', back: '-minus' }, 'memora:1'],
+      ['basic_reverse', { front: 'Q', back: 'A' }, 'memora:2'],
+      ['cloze', { text: 'Kolor {{c1::żółci}}', extra: 'Wątroba' }, 'memora:3'],
+    ]);
+    expect(out.errors).toEqual([{ row: 5, message: 'unknown template "weird"' }]);
+  });
+});

@@ -1,4 +1,4 @@
-import { NOTE_TEMPLATES } from '@memora/notes';
+import { NOTE_TEMPLATES, type NoteTemplate } from '@memora/notes';
 import { z } from 'zod';
 import { type CsvLimits, type Delimiter, detectDelimiter, parseDelimited } from './csv.js';
 import { NoteCollector, splitFolderPath, splitTags, type ParseOutcome } from './parsed.js';
@@ -23,6 +23,8 @@ export const tabularOptionsSchema = z.strictObject({
       tags: column.optional(),
       folder: column.optional(),
       externalId: column.optional(),
+      /** Szablon per wiersz (basic / basic_reverse / cloze, także nazwy typów Anki); brak = opcja `template`. */
+      template: column.optional(),
     })
     .default({}),
 });
@@ -37,6 +39,7 @@ const HEADER_GUESSES: Record<ColumnKey, RegExp> = {
   tags: /^(tags?|tagi)$/i,
   folder: /^(folder|deck|talia)$/i,
   externalId: /^(id|external[_ ]?id|guid)$/i,
+  template: /^(template|szablon|typ|notetype)$/i,
 };
 
 export interface TabularOutcome extends ParseOutcome {
@@ -87,32 +90,63 @@ export function parseTabular(
     mapping[key] = idx;
     used.add(idx);
   }
+  // Domyślne kolumny dla plików bez nagłówka (albo bez rozpoznanych nazw): 0 = przód/tekst, 1 = tył/extra.
   const cloze = options.template === 'cloze';
   const mainKey: ColumnKey = cloze ? 'text' : 'front';
   const secondKey: ColumnKey = cloze ? 'extra' : 'back';
-  mapping[mainKey] ??= 0;
-  if (mapping[secondKey] === undefined && !Object.values(mapping).includes(1))
+  if (mapping.front === undefined && mapping.text === undefined) {
+    if (used.has(0)) throw new MappingError(`no column mapped to "${mainKey}"`);
+    mapping[mainKey] = 0;
+    used.add(0);
+  }
+  if (mapping.back === undefined && mapping.extra === undefined && !used.has(1))
     mapping[secondKey] = 1;
 
   for (const record of records) {
     const cell = (key: ColumnKey): string | undefined => {
       const idx = mapping[key];
-      return idx === undefined ? undefined : record.cells[idx];
+      const value = idx === undefined ? undefined : record.cells[idx];
+      return value === undefined ? undefined : unneutralize(value);
     };
+    const fromColumn = templateOf(cell('template'));
+    const template = fromColumn === undefined ? options.template : fromColumn;
+    if (template === null) {
+      collector.error(record.line, `unknown template "${cell('template')}"`);
+      continue;
+    }
     collector.add(
       record.line,
-      options.template,
-      cloze
-        ? { text: cell('text'), extra: cell('extra') || undefined }
-        : { front: cell('front'), back: cell('back') },
+      template,
+      template === 'cloze'
+        ? {
+            text: cell('text') ?? cell('front'),
+            extra: (cell('extra') ?? cell('back')) || undefined,
+          }
+        : { front: cell('front') ?? cell('text'), back: cell('back') ?? cell('extra') },
       {
         tags: splitTags(cell('tags') ?? ''),
         folderPath: splitFolderPath(cell('folder') ?? ''),
-        externalId: cell('externalId') ?? null,
+        externalId: cell('externalId') || null,
       },
     );
   }
   return { ...collector.outcome(), delimiter, header, mapping };
+}
+
+/** Zdejmuje prefiks ochronny ' dodawany przy eksporcie przed = + - @ (neutralizeFormula). */
+function unneutralize(value: string): string {
+  return /^'[=+\-@\t\r]/.test(value) ? value.slice(1) : value;
+}
+
+/** Nazwa szablonu z kolumny: nasze nazwy albo nazwy typów Anki; undefined = brak, null = nieznana. */
+function templateOf(raw: string | undefined): NoteTemplate | null | undefined {
+  if (raw === undefined || raw.trim() === '') return undefined;
+  const t = raw.trim().toLowerCase();
+  if (t === 'basic' || t === 'basic_reverse' || t === 'cloze') return t;
+  if (t.includes('cloze')) return 'cloze';
+  if (t.includes('revers')) return 'basic_reverse';
+  if (t.startsWith('basic')) return 'basic';
+  return null;
 }
 
 /** Błędne mapowanie kolumn (np. nazwa spoza nagłówka) – błąd całego importu, nie wiersza. */
