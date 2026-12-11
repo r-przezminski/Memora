@@ -9,12 +9,10 @@ import { NotesService, type NoteWithCards } from './notes.service.js';
 // Notatki (/api/v1/notes): tworzenie generuje karty; edycja pól synchronizuje karty z zachowaniem
 // stanu FSRS. Listy kart z filtrem: POST /cards/query (etap 1d).
 
-const fields = z
-  .record(z.string(), z.string())
-  .meta({
-    description:
-      'basic/basic_reverse: {front, back}; cloze: {text, extra?} with {{cN::answer::hint?}}',
-  });
+const fields = z.record(z.string(), z.string()).meta({
+  description:
+    'basic/basic_reverse: {front, back}; cloze: {text, extra?} with {{cN::answer::hint?}}',
+});
 const anchor = z
   .record(z.string(), z.unknown())
   .refine((v) => JSON.stringify(v).length <= 2000, { message: 'anchor is too large' })

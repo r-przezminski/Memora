@@ -194,6 +194,7 @@ export interface CardListItem {
   template: string;
   folder_id: string | null;
   source_resource_id: string | null;
+  fields: unknown;
 }
 
 export async function listCards(
@@ -226,6 +227,7 @@ export async function listCards(
     'n.template',
     'n.folder_id',
     'n.source_resource_id',
+    'n.fields',
   ]);
   parts.forEach((p, i) => {
     query = query.select(sql<string>`${p.asText}`.as(`__k${i}`));

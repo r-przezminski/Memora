@@ -34,6 +34,9 @@ export const envSchema = z.object({
   /** Walidacja schematu bazy przez Better Auth przy pierwszym wywołaniu (wyłączana tylko w generatorze OpenAPI). */
   AUTH_VALIDATE_SCHEMA: bool.default(true),
 
+  /** Fuzz FSRS na serwerze (D-33). Testy e2e wyłączają go dla determinizmu. */
+  FSRS_FUZZ: bool.default(true),
+
   /** smtp = wysyłka (Mailpit w devie); memory = skrzynka w pamięci (testy). */
   MAIL_TRANSPORT: z.enum(['smtp', 'memory']).default('smtp'),
   SMTP_HOST: z.string().min(1).default('localhost'),

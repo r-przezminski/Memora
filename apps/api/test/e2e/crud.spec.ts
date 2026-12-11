@@ -202,12 +202,10 @@ describe.skipIf(!e2eAvailable)('saved filters', () => {
       409,
       'NAME_TAKEN',
     );
-    const bad = await a
-      .post('/api/v1/saved-filters')
-      .send({
-        name: 'Zły',
-        definition: { v: 1, target: 'card', where: { field: '__proto__', cond: 'in', value: [] } },
-      });
+    const bad = await a.post('/api/v1/saved-filters').send({
+      name: 'Zły',
+      definition: { v: 1, target: 'card', where: { field: '__proto__', cond: 'in', value: [] } },
+    });
     expectProblem(bad, 400, 'INVALID_FILTER');
     expect(bad.body.issues?.[0]?.path).toBe('where.field');
     expectProblem(
@@ -240,13 +238,11 @@ describe.skipIf(!e2eAvailable)('resources', () => {
     expect(doc.bodyMd).toBe('# Tytuł\n\ntekst');
 
     const link = ok<{ id: string; url: string; urlHost: string }>(
-      await a
-        .post('/api/v1/resources')
-        .send({
-          type: 'link',
-          title: 'Film',
-          url: 'https://WWW.YouTube.com/watch?v=1&utm_source=x#t',
-        }),
+      await a.post('/api/v1/resources').send({
+        type: 'link',
+        title: 'Film',
+        url: 'https://WWW.YouTube.com/watch?v=1&utm_source=x#t',
+      }),
       201,
     );
     expect(link.urlHost).toBe('youtube.com');
@@ -411,13 +407,11 @@ describe.skipIf(!e2eAvailable)('notes and cards', () => {
       'CONFLICT',
     );
     expectProblem(
-      await a
-        .post('/api/v1/notes')
-        .send({
-          id: '0190f5f6-0000-4000-8000-000000000001',
-          template: 'basic',
-          fields: { front: 'Q', back: 'A' },
-        }),
+      await a.post('/api/v1/notes').send({
+        id: '0190f5f6-0000-4000-8000-000000000001',
+        template: 'basic',
+        fields: { front: 'Q', back: 'A' },
+      }),
       400,
       'INVALID_INPUT',
     );

@@ -38,6 +38,7 @@ export async function createTestApp(
     REDIS_URL: redisUrl,
     AUTH_SECRET: 'test-secret-0123456789abcdef-0123456789',
     MAIL_TRANSPORT: 'memory',
+    FSRS_FUZZ: 'false',
     ...options.env,
   });
   const app = await createApp(
