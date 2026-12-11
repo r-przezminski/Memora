@@ -24,11 +24,28 @@ declare module 'vitest' {
     pgTemplate: PgTemplateInfo | null;
     /** Redis dla testów e2e (rate limiting, healthcheck); null na PGlite. */
     redisUrl: string | null;
+    /** MinIO (S3) dla testów e2e; null na PGlite. */
+    s3: { endpoint: string; accessKey: string; secretKey: string } | null;
   }
 }
 
 const DBMATE_BIN = resolve(import.meta.dirname, '../../../../node_modules/.bin/dbmate');
 const TEMPLATE_DB = 'memora_template';
+
+async function createBucket(
+  s3: { endpoint: string; accessKey: string; secretKey: string },
+  bucket: string,
+): Promise<void> {
+  const { CreateBucketCommand, S3Client } = await import('@aws-sdk/client-s3');
+  const client = new S3Client({
+    endpoint: s3.endpoint,
+    region: 'us-east-1',
+    forcePathStyle: true,
+    credentials: { accessKeyId: s3.accessKey, secretAccessKey: s3.secretKey },
+  });
+  await client.send(new CreateBucketCommand({ Bucket: bucket }));
+  client.destroy();
+}
 
 export default async function setup(
   project: TestProject,
@@ -36,6 +53,7 @@ export default async function setup(
   if (process.env['TEST_DB_BACKEND'] === 'pglite') {
     project.provide('pgTemplate', null);
     project.provide('redisUrl', null);
+    project.provide('s3', null);
     return undefined;
   }
 
@@ -45,6 +63,20 @@ export default async function setup(
     process.env['TEST_REDIS_IMAGE'] ?? 'redis:7.4-alpine',
   ).start();
   project.provide('redisUrl', redis.getConnectionUrl());
+  const { MinioContainer } = await import('@testcontainers/minio');
+  const minio = await new MinioContainer(
+    process.env['TEST_MINIO_IMAGE'] ?? 'chainguard/minio:latest',
+  )
+    .withUsername('memora')
+    .withPassword('memora-secret')
+    .start();
+  const s3 = {
+    endpoint: minio.getConnectionUrl(),
+    accessKey: 'memora',
+    secretKey: 'memora-secret',
+  };
+  project.provide('s3', s3);
+  await createBucket(s3, 'memora-test');
   const container = await new PostgreSqlContainer(process.env['TEST_PG_IMAGE'] ?? 'postgres:17')
     .withDatabase(TEMPLATE_DB)
     .withUsername('memora')
@@ -69,6 +101,6 @@ export default async function setup(
   });
 
   return async () => {
-    await Promise.all([container.stop(), redis.stop()]);
+    await Promise.all([container.stop(), redis.stop(), minio.stop()]);
   };
 }

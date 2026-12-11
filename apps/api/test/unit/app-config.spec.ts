@@ -9,6 +9,8 @@ describe('environment', () => {
     DATABASE_URL: 'postgres://u:p@localhost:5432/db',
     REDIS_URL: 'redis://localhost:6379',
     AUTH_SECRET: 'unit-test-secret-0123456789abcdef-0123',
+    S3_ACCESS_KEY: 'k',
+    S3_SECRET_KEY: 's',
   };
 
   it('applies defaults', () => {

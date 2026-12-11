@@ -17,6 +17,8 @@ export async function generateOpenApi(): Promise<OpenApiResult> {
     REDIS_URL: 'redis://localhost:1',
     AUTH_SECRET: 'openapi-generation-only-not-a-real-secret',
     AUTH_VALIDATE_SCHEMA: 'false',
+    S3_ACCESS_KEY: 'openapi',
+    S3_SECRET_KEY: 'openapi',
   });
   const app = await createApp(env);
   try {

@@ -12,7 +12,8 @@ import { openTestDb, type TestDb } from './test-db.js';
 // Prawdziwa aplikacja Nest (ta sama fabryka co main.ts) na sklonowanej bazie PostgreSQL 17
 // i Redisie z Testcontainers. Wymaga backendu postgres (na PGlite testy e2e są pomijane).
 
-export const e2eAvailable = inject('pgTemplate') !== null && inject('redisUrl') !== null;
+export const e2eAvailable =
+  inject('pgTemplate') !== null && inject('redisUrl') !== null && inject('s3') !== null;
 
 export interface TestApp {
   readonly app: NestExpressApplication;
@@ -27,11 +28,16 @@ export interface TestApp {
 }
 
 export async function createTestApp(
-  options: { extraControllers?: readonly Type[]; env?: Record<string, string> } = {},
+  options: {
+    extraControllers?: readonly Type[];
+    extraProviders?: readonly Type[];
+    env?: Record<string, string>;
+  } = {},
 ): Promise<TestApp> {
   const db = await openTestDb();
   const redisUrl = inject('redisUrl');
-  if (!db.url || !redisUrl) throw new Error('e2e tests require the postgres backend');
+  const s3 = inject('s3');
+  if (!db.url || !redisUrl || !s3) throw new Error('e2e tests require the postgres backend');
   const env = loadEnv({
     NODE_ENV: 'test',
     LOG_LEVEL: 'silent',
@@ -40,6 +46,11 @@ export async function createTestApp(
     AUTH_SECRET: 'test-secret-0123456789abcdef-0123456789',
     MAIL_TRANSPORT: 'memory',
     FSRS_FUZZ: 'false',
+    S3_ENDPOINT: s3.endpoint,
+    S3_ACCESS_KEY: s3.accessKey,
+    S3_SECRET_KEY: s3.secretKey,
+    S3_BUCKET: 'memora-test',
+    RUN_WORKERS: 'true',
     // Testy z wielu plików biegną równolegle z jednego IP na wspólnym Redisie: wysokie limity
     // i unikalny prefiks kluczy (testy limitów nadpisują to przez options.env).
     RATE_LIMIT_AUTH: '100000',
@@ -48,10 +59,10 @@ export async function createTestApp(
     RATE_LIMIT_PREFIX: `t${randomUUID().slice(0, 8)}`,
     ...options.env,
   });
-  const app = await createApp(
-    env,
-    options.extraControllers ? { extraControllers: options.extraControllers } : {},
-  );
+  const app = await createApp(env, {
+    ...(options.extraControllers ? { extraControllers: options.extraControllers } : {}),
+    ...(options.extraProviders ? { extraProviders: options.extraProviders } : {}),
+  });
   await app.init();
   const mailer = app.get<MemoryMailer>(MAILER);
   return {

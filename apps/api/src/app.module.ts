@@ -9,11 +9,13 @@ import { HealthController } from './health/health.controller.js';
 import { ensureRequestId } from './http/request-id.js';
 import { IdentityModule } from './identity/identity.module.js';
 import { InfraModule } from './infra/infra.module.js';
+import { JobsModule } from './jobs/jobs.module.js';
 import { LibraryModule } from './library/library.module.js';
 import { MailModule } from './mail/mailer.js';
 import { OrganizationModule } from './organization/organization.module.js';
 import { RateLimitModule } from './ratelimit/ratelimit.module.js';
 import { SchedulingModule } from './scheduling/scheduling.module.js';
+import { StorageModule } from './storage/storage.service.js';
 
 // Moduł główny. Moduły domenowe (identity, library, organization, cards, scheduling, filters…)
 // dochodzą w kolejnych etapach fazy 1 i komunikują się przez publiczne serwisy.
@@ -29,6 +31,8 @@ class ConfigModule {
 export interface AppModuleOptions {
   /** Dodatkowe kontrolery (tylko testy, np. sondy błędów). */
   readonly extraControllers?: readonly Type[];
+  /** Dodatkowe providery (tylko testy, np. sondy kolejek). */
+  readonly extraProviders?: readonly Type[];
 }
 
 @Module({})
@@ -43,6 +47,8 @@ export class AppModule {
         MailModule,
         RateLimitModule,
         QuotaModule,
+        StorageModule,
+        JobsModule,
         IdentityModule,
         OrganizationModule,
         LibraryModule,
@@ -74,6 +80,7 @@ export class AppModule {
         }),
       ],
       controllers: [HealthController, ...(options.extraControllers ?? [])],
+      providers: [...(options.extraProviders ?? [])],
     };
   }
 }

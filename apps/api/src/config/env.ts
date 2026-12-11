@@ -71,6 +71,35 @@ export const envSchema = z.object({
   QUOTA_TAGS: z.coerce.number().int().min(1).default(10_000),
   QUOTA_SAVED_FILTERS: z.coerce.number().int().min(1).default(500),
 
+  // S3 / MinIO (D-62): bucket prywatny, dostęp do plików wyłącznie przez krótkotrwałe presigned URL.
+  S3_ENDPOINT: z.url({ protocol: /^https?$/ }).default('http://localhost:9000'),
+  /** Adres S3 widziany przez przeglądarkę (gdy różni się od S3_ENDPOINT, np. w Dockerze). */
+  S3_PUBLIC_ENDPOINT: z.url({ protocol: /^https?$/ }).optional(),
+  S3_REGION: z.string().min(1).default('us-east-1'),
+  S3_BUCKET: z
+    .string()
+    .regex(/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/)
+    .default('memora-files'),
+  S3_ACCESS_KEY: z.string().min(1),
+  S3_SECRET_KEY: z.string().min(1),
+  /** Czas ważności presigned URL (sekundy). */
+  PRESIGN_TTL_SEC: z.coerce.number().int().min(30).max(3600).default(300),
+
+  // Import i eksport (D-63).
+  IMPORT_MAX_BYTES: z.coerce
+    .number()
+    .int()
+    .min(1024)
+    .default(20 * 1024 * 1024),
+  IMPORT_MAX_ROWS: z.coerce.number().int().min(1).default(50_000),
+  IMPORT_BATCH_SIZE: z.coerce.number().int().min(10).max(10_000).default(1000),
+  /** Ile zadań jednego użytkownika może czekać w kolejce (aktywne jest zawsze najwyżej jedno). */
+  IMPORT_MAX_PENDING: z.coerce.number().int().min(1).max(20).default(3),
+  /** true = ten proces uruchamia workery kolejek (dist/worker.js; testy e2e w tym samym procesie). */
+  RUN_WORKERS: bool.default(false),
+  /** Współbieżność workera (łącznie dla wszystkich użytkowników, na kolejkę). */
+  QUEUE_CONCURRENCY: z.coerce.number().int().min(1).max(32).default(4),
+
   /** Limit rozmiaru ciała żądania JSON (format body-parsera, np. "1mb"). */
   BODY_LIMIT: z
     .string()

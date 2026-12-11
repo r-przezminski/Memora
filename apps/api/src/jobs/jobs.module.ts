@@ -1,0 +1,136 @@
+import {
+  Global,
+  Inject,
+  Injectable,
+  Logger,
+  Module,
+  type OnApplicationBootstrap,
+  type OnApplicationShutdown,
+} from '@nestjs/common';
+import { DelayedError, type Job, Queue, Worker } from 'bullmq';
+import { randomUUID } from 'node:crypto';
+import { Redis } from 'ioredis';
+import { ENV, type Env } from '../config/env.js';
+
+// Kolejki zadań (BullMQ, D-64). Osobna kolejka na typ zadania (import, export). Każde zadanie
+// niesie userId; procesor dostaje wyłączność per użytkownik (blokada w Redisie), więc jeden
+// użytkownik ma najwyżej jedno aktywne zadanie danego typu, a pozostali użytkownicy nie czekają
+// (współbieżność workera > 1). Zadanie, którego użytkownik jest zajęty, wraca do kolejki z
+// opóźnieniem (DelayedError), nie blokując slotu workera.
+//
+// Proces API tylko dodaje zadania. Workery startują wyłącznie przy RUN_WORKERS=true
+// (proces dist/worker.js; testy e2e uruchamiają je w tym samym procesie).
+
+export const QUEUE_NAMES = ['import', 'export'] as const;
+export type QueueName = (typeof QUEUE_NAMES)[number];
+
+export interface UserJobData {
+  readonly userId: string;
+}
+
+export type JobHandler<T extends UserJobData> = (data: T, job: Job<T>) => Promise<void>;
+
+const LOCK_TTL_MS = 60_000;
+const BUSY_RETRY_MS = 1_000;
+
+// Zwolnienie blokady tylko przez jej właściciela (porównanie tokenu).
+const RELEASE = `if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) else return 0 end`;
+const EXTEND = `if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('PEXPIRE', KEYS[1], ARGV[2]) else return 0 end`;
+
+@Injectable()
+export class JobsService implements OnApplicationBootstrap, OnApplicationShutdown {
+  private readonly logger = new Logger('Jobs');
+  private readonly connection: Redis;
+  private readonly queues = new Map<QueueName, Queue>();
+  private readonly handlers = new Map<QueueName, JobHandler<UserJobData>>();
+  private readonly workers: Worker[] = [];
+
+  constructor(@Inject(ENV) private readonly env: Env) {
+    // BullMQ wymaga maxRetriesPerRequest: null dla połączeń blokujących (workery).
+    this.connection = new Redis(env.REDIS_URL, { maxRetriesPerRequest: null, lazyConnect: true });
+  }
+
+  private queue(name: QueueName): Queue {
+    let q = this.queues.get(name);
+    if (!q) {
+      q = new Queue(name, {
+        connection: this.connection,
+        prefix: `${this.env.RATE_LIMIT_PREFIX}:bull`,
+      });
+      this.queues.set(name, q);
+    }
+    return q;
+  }
+
+  /** Rejestracja procesora (moduły domenowe w onModuleInit). */
+  register<T extends UserJobData>(name: QueueName, handler: JobHandler<T>): void {
+    this.handlers.set(name, handler as JobHandler<UserJobData>);
+  }
+
+  /** Dodaje zadanie; jobId (np. id rekordu zadania) chroni przed podwójnym dodaniem. */
+  async enqueue<T extends UserJobData>(name: QueueName, jobId: string, data: T): Promise<void> {
+    await this.queue(name).add(name, data, {
+      jobId,
+      attempts: 3,
+      backoff: { type: 'exponential', delay: 2000 },
+      removeOnComplete: 1000,
+      removeOnFail: 5000,
+    });
+  }
+
+  onApplicationBootstrap(): void {
+    if (!this.env.RUN_WORKERS) return;
+    for (const [name, handler] of this.handlers) {
+      const worker = new Worker<UserJobData>(
+        name,
+        (job, token) => this.runExclusive(name, handler, job, token),
+        {
+          connection: this.connection,
+          prefix: `${this.env.RATE_LIMIT_PREFIX}:bull`,
+          concurrency: this.env.QUEUE_CONCURRENCY,
+        },
+      );
+      worker.on('failed', (job, err) =>
+        this.logger.warn({ err, queue: name, jobId: job?.id }, 'Job failed'),
+      );
+      this.workers.push(worker);
+    }
+    this.logger.log(`Workers started: ${[...this.handlers.keys()].join(', ') || 'none'}`);
+  }
+
+  async onApplicationShutdown(): Promise<void> {
+    await Promise.all(this.workers.map((w) => w.close()));
+    await Promise.all([...this.queues.values()].map((q) => q.close()));
+    if (this.connection.status !== 'end' && this.connection.status !== 'wait')
+      await this.connection.quit().catch(() => undefined);
+  }
+
+  private async runExclusive(
+    name: QueueName,
+    handler: JobHandler<UserJobData>,
+    job: Job<UserJobData>,
+    token?: string,
+  ): Promise<void> {
+    const key = `${this.env.RATE_LIMIT_PREFIX}:lock:${name}:${job.data.userId}`;
+    const owner = randomUUID();
+    const acquired = await this.connection.set(key, owner, 'PX', LOCK_TTL_MS, 'NX');
+    if (acquired !== 'OK') {
+      // Użytkownik ma już aktywne zadanie tego typu: wróć do kolejki później, nie zajmuj slotu.
+      await job.moveToDelayed(Date.now() + BUSY_RETRY_MS, token);
+      throw new DelayedError();
+    }
+    const renew = setInterval(() => {
+      void this.connection.eval(EXTEND, 1, key, owner, String(LOCK_TTL_MS)).catch(() => undefined);
+    }, LOCK_TTL_MS / 3);
+    try {
+      await handler(job.data, job);
+    } finally {
+      clearInterval(renew);
+      await this.connection.eval(RELEASE, 1, key, owner).catch(() => undefined);
+    }
+  }
+}
+
+@Global()
+@Module({ providers: [JobsService], exports: [JobsService] })
+export class JobsModule {}
