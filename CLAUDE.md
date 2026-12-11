@@ -148,4 +148,9 @@ Faza 2, etap 2b (parsery): **zamknięty** (stan na 2026-12-12):
 
 - ✅ `apps/api/src/import-export`: dekodowanie (BOM, UTF-16, cp1250), CSV/TSV (RFC 4180, autodetekcja separatora, limity, zapis z ochroną przed injection), mapowanie kolumn, Anki, Markdown (Obsidian SR), format natywny v1; `dedupeKey` w `@memora/notes` (D-65).
 - ✅ Testy jednostkowe: 17 (api unit: 26/26; notes: 9/9). Bez zmian w bazie.
-- ⏳ Etapy 2c (import), 2d (eksport), 2e (endpointy, akceptacja): nie rozpoczęte.
+
+Faza 2, etap 2c (import): **zamknięty** (stan na 2026-12-12):
+
+- ✅ `ImportService` (D-66, D-67): upload przez presigned POST, zadanie z idempotency key, parsowanie w workerze → podgląd (plan create/update/skip, błędy wierszy), zmiana opcji bez ponownego uploadu, zatwierdzenie, zapis partiami ze wznawianiem, anulowanie; import natywny z zachowaniem id, stanu FSRS (µs) i historii.
+- ✅ Testy e2e importu: 11 (cały `test:db`: 206/206): CSV z podglądem zgodnym z wynikiem, zmiana mapowania, ponowny import (skip/update/create), Anki z guid, Markdown do folderu, wznowienie po przerwanej partii bez duplikatów, błędy pliku, idempotencja i maszyna stanów, natywny import (i ponowny bez duplikatów), izolacja.
+- ⏳ Etapy 2d (eksport) i 2e (endpointy z limitami, akceptacja: round-trip, 50 tys. wierszy bez blokowania innych): nie rozpoczęte.

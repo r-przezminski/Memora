@@ -251,3 +251,27 @@ Odpowiedzi właściciela na pytania planu fazy 2 (2026-12-12): zgoda na wszystki
 - **Wspólne dla formatów tekstowych:** każda notatka przechodzi `validateNoteFields` (jak w API), błędy wierszy mają numer linii źródła (raportowane najwyżej 1000, liczone wszystkie). Tagi: spacje/przecinki, bez `#`, 1–100 znaków, najwyżej 50 na notatkę. Folder: `::` albo `/`, najwyżej 10 poziomów.
 - **Format natywny v1** (`native-format.ts`): `strictObject` wszędzie (nieznane klucze, także `__proto__`, są błędem), czasy ISO UTC z mikrosekundami, spójność odwołań w pliku (foldery, tagi, zasoby, karty logów, unikalne id i ord). Limit liczby notatek przekazuje wywołujący. Ograniczenie: rozmiar pliku `IMPORT_MAX_BYTES` (20 MB) obowiązuje też backup natywny; większe konta wymagają podniesienia limitu albo pełnego backupu z fazy 7.
 - **`dedupeKey`** (w `@memora/notes`): `szablon:` + pole główne bez diakrytyków (także ł), małymi literami, ze zwiniętymi spacjami; najwyżej 255 znaków.
+
+**D-66: przebieg importu** (etap 2c, wdrożone; `ImportService`).
+
+- **Stany:** `uploaded → parsing → preview_ready → confirmed → importing → done`, a także `failed` i `cancelled`. Przejścia odbywają się warunkowym `UPDATE … WHERE status IN (…)`, więc nieaktualne zadania kolejki niczego nie psują.
+  - Zmiana opcji (np. mapowania) jest możliwa w `preview_ready` i `failed`: ponowne parsowanie bez ponownego uploadu.
+  - Anulowanie: przed zapisem (w trakcie `importing` → 409).
+- **Plik:** presigned POST do `<user_id>/imports/<file_id>` (limit `IMPORT_MAX_BYTES`, dozwolone typy tekstowe i JSON). Przy parsowaniu worker liczy sha256 i oznacza plik jako gotowy. Plik w S3 jest niezmienny, więc podgląd i zapis parsują te same dane.
+- **Podgląd** (`report`, stage `preview`): wykryte kodowanie i separator, nagłówek i mapowanie, liczby notatek, błędów wierszy (do 1000) i pominiętych bloków, **plan** (create/update/skip z powodami, liczba kart), nowe tagi, liczba ścieżek folderów, próbka 5 notatek. Dla formatu natywnego: liczby encji i kolizje id.
+- **Plan zapisu** (`planImport`, czysta funkcja, ta sama w podglądzie i zapisie):
+  - `external_id` nigdy nie jest dublowany (przy „create” też jest pomijany);
+  - „update” zastępuje pola, folder i tagi istniejącej żywej notatki o tym samym szablonie (karty synchronizowane jak przy edycji, stan FSRS zachowany);
+  - powtórzenia w pliku są pomijane, poza „create” dla `dedupe_key`.
+    Wynik zapisu = suma planów partii; w teście zgadza się z podglądem.
+- **Zapis partiami** (`IMPORT_BATCH_SIZE`): każda partia w osobnej transakcji, a postęp (`report.progress`) i wynik są zapisywane w **tej samej** transakcji. Ponowiona próba (BullMQ) wznawia od ostatniej zatwierdzonej partii bez duplikatów (test). Foldery (ścieżki pod wybranym folderem docelowym) i tagi (po nazwie bez względu na wielkość liter) są tworzone w razie potrzeby.
+- **Limity:** limit notatek sprawdzany przed pierwszą partią (`QUOTA_EXCEEDED` → `failed`); do kolejki (`IMPORT_MAX_PENDING`) liczą się tylko zadania czekające na worker. Podgląd czeka na użytkownika i do limitu się nie liczy.
+- **Idempotencja:** ten sam `idempotency_key` → to samo zadanie; użyty dla innego pliku lub formatu → 409 `IDEMPOTENCY_KEY_REUSED`.
+- **Granice modułów:** import pisze do cudzych tabel wyłącznie przez publiczne metody (`NotesService.findImportMatches/insertImported/updateImported/insertNative`, `OrganizationService.ensureFolderPaths/ensureTags/insertNative`, `LibraryService.insertNative`, `StudyService.insertNativeLogs`, `SettingsService.restore`).
+- **`dedupe_key` ustawia także API** (tworzenie i edycja pól), więc import wykrywa duplikaty notatek utworzonych ręcznie.
+
+**D-67: import natywny (przywracanie)** (etap 2c, wdrożone).
+
+- Rekordy o id już istniejących u użytkownika są pomijane, więc ponowny import tej samej kopii niczego nie dubluje (test).
+- Fazy `base` (ustawienia, jeśli `restoreSettings`; foldery rodzicami naprzód; tagi; zapisane filtry; zasoby) → `notes` (partie z kartami w pełnym stanie FSRS) → `logs` (tylko dla kart obecnych na koncie). Postęp fazy zapisywany z każdą partią.
+- Odwołania do pominiętych obiektów (np. zasoby-pliki bez bajtów) są zerowane, a nie łamią FK. Czasy z mikrosekundami odtwarzane dokładnie (test).
