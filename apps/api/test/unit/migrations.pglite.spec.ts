@@ -21,6 +21,7 @@ describe('migrations (PGlite smoke)', () => {
       'auth_sessions',
       'auth_verifications',
       'cards',
+      'export_jobs',
       'files',
       'folder_closure',
       'folders',

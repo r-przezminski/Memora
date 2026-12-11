@@ -83,6 +83,20 @@ export interface Cards {
   user_id: string;
 }
 
+export interface ExportJobs {
+  created_at: Generated<Timestamp>;
+  error: string | null;
+  file_id: string | null;
+  filter: Json | null;
+  finished_at: Timestamp | null;
+  format: string;
+  id: Generated<string>;
+  report: Json | null;
+  status: Generated<string>;
+  updated_at: Generated<Timestamp>;
+  user_id: string;
+}
+
 export interface Files {
   created_at: Generated<Timestamp>;
   deleted_at: Timestamp | null;
@@ -271,6 +285,7 @@ export interface DB {
   auth_sessions: AuthSessions;
   auth_verifications: AuthVerifications;
   cards: Cards;
+  export_jobs: ExportJobs;
   files: Files;
   folder_closure: FolderClosure;
   folders: Folders;
