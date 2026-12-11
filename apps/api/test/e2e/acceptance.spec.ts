@@ -86,15 +86,13 @@ describe.skipIf(!e2eAvailable)('phase 1 acceptance scenario', () => {
     expect(Object.keys(preview).sort()).toEqual(['1', '2', '3', '4']);
     const logId = uuidv7();
     const answer = json<{ duplicate: boolean; card: { state: string } }>(
-      await http
-        .post('/api/v1/study/answer')
-        .send({
-          cardId: card,
-          logId,
-          rating: 3,
-          reviewedAt: new Date().toISOString(),
-          durationMs: 4200,
-        }),
+      await http.post('/api/v1/study/answer').send({
+        cardId: card,
+        logId,
+        rating: 3,
+        reviewedAt: new Date().toISOString(),
+        durationMs: 4200,
+      }),
       200,
     );
     expect(answer).toMatchObject({ duplicate: false, card: { state: 'learning' } });
@@ -107,15 +105,13 @@ describe.skipIf(!e2eAvailable)('phase 1 acceptance scenario', () => {
 
     // Lista kart z filtrem po folderze pokazuje nowy stan.
     const list = json<{ items: { id: string; state: string }[] }>(
-      await http
-        .post('/api/v1/cards/query')
-        .send({
-          filter: {
-            v: 1,
-            target: 'card',
-            where: { field: 'folder', cond: 'in', value: [folder.id] },
-          },
-        }),
+      await http.post('/api/v1/cards/query').send({
+        filter: {
+          v: 1,
+          target: 'card',
+          where: { field: 'folder', cond: 'in', value: [folder.id] },
+        },
+      }),
       200,
     );
     expect(list.items.find((c) => c.id === card)?.state).toBe('learning');

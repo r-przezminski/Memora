@@ -122,4 +122,17 @@ Faza 1, etap 1e (limity): **zamknięty** (stan na 2026-12-11):
 
 - ✅ Rate limiting w Redisie (D-59): auth na IP (POST), API i odpowiedzi na użytkownika, 429 z `Retry-After`, fail-open przy awarii Redisa, `TRUST_PROXY`. Limity liczby rekordów (D-60). Decyzja o Markdownie (D-61).
 - ✅ Testy e2e: 5 (cały `test:db`: 140/140), m.in. limit auth odporny na podrobiony `X-Forwarded-For`, osobne koszyki per użytkownik, healthcheck bez limitu, fail-open, limity rekordów dla wszystkich typów.
-- ⏳ Etap 1f (pełna macierz izolacji generowana z tras, scenariusz end-to-end): nie rozpoczęty.
+
+Faza 1, etap 1f (akceptacja): **zamknięty**. **Faza 1 zamknięta** (stan na 2026-12-11):
+
+- ✅ Macierz izolacji (`test/e2e/isolation.spec.ts`): każda trasa z `openapi.json` (48) ma przypadek „użytkownik B kontra dane A” (ID w ścieżce, w ciele, w filtrze, zapisany filtr A, ten sam UUID u obu). Test pokrycia wywala się przy trasie bez przypadku; migawka wszystkich danych A po atakach musi być identyczna. Sprawdzona mutacyjnie (usunięcie warunku `user_id` w odczycie zasobu → 2 przypadki padają).
+- ✅ Scenariusz akceptacyjny (`test/e2e/acceptance.spec.ts`): rejestracja → mail → weryfikacja → logowanie → folder → notatka cloze → karty w kolejce → podgląd → odpowiedź (z odłożeniem rodzeństwa) → lista z filtrem → cofnięcie (stan i liczniki wracają).
+- ✅ Czysty klon: `install --frozen-lockfile`, `typecheck`, `lint`, `test` (notes 8, filters 31, scheduling 17, api 9, web 2), `build`, `test:db` **191/191** (PostgreSQL 17 + Redis, Testcontainers).
+- Kryteria akceptacji fazy 1: zielone testy ✅, OpenAPI opisuje wszystkie endpointy (test aktualności, zero tras bez `@Endpoint`, wszystkie `$ref` rozwiązywalne) ✅, `CLAUDE.md` zaktualizowany ✅.
+
+Niezweryfikowane lub otwarte po fazie 1:
+
+- obciążenie współbieżne API i rate limitera (testy są funkcjonalne);
+- wysyłka przez SMTP: tylko ręczny smoke z Mailpitem;
+- lokalny `.env` właściciela wciąż wymaga uzupełnienia (`REDIS_URL`, `AUTH_SECRET`; wzorzec `.env.example`);
+- obrazy Docker dla api, web i worker: nie istnieją (aplikacje uruchamiamy na hoście).
