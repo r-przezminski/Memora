@@ -47,6 +47,9 @@ importers:
       '@memora/filters':
         specifier: workspace:*
         version: link:../../packages/filters
+      '@memora/notes':
+        specifier: workspace:*
+        version: link:../../packages/notes
       '@memora/scheduling':
         specifier: workspace:*
         version: link:../../packages/scheduling
@@ -200,6 +203,8 @@ importers:
       zod:
         specifier: ^4.6.7
         version: 4.6.7
+
+  packages/notes: {}
 
   packages/scheduling:
     dependencies:
