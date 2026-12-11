@@ -17,6 +17,9 @@ describe('migrations (PGlite smoke)', () => {
       `SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename`,
     );
     expect(tables.rows.map((r) => r.tablename)).toEqual([
+      'auth_accounts',
+      'auth_sessions',
+      'auth_verifications',
       'cards',
       'files',
       'folder_closure',

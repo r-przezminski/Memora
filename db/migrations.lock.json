@@ -6,5 +6,6 @@
   "005_notes_and_cards.sql": "679a82da118e9f7942bb68270464fd4af314a991de9a539b1bce7b4efc26b441",
   "006_reviews.sql": "5c4bfa57a893782d1bb1aaa66e8db342efd43a6e231274a813444cff9ab48f1e",
   "007_saved_filters_and_imports.sql": "5b5a87f3169e723f2bef349cec19011597830495b382b3fb086eee3f4d8c3bb6",
-  "008_cards_due_index.sql": "f162715bdc41da1cf52703c34bdca75e661266046d291e0060025b00f0cc9d5a"
+  "008_cards_due_index.sql": "f162715bdc41da1cf52703c34bdca75e661266046d291e0060025b00f0cc9d5a",
+  "009_auth.sql": "c1e19fbc162bcc71cbfb743489e26f569752a2ebee8ade86d89e95b07c8727b3"
 }

@@ -26,6 +26,42 @@ export type JsonValue = JsonArray | JsonObject | JsonPrimitive;
 
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
 
+export interface AuthAccounts {
+  access_token: string | null;
+  access_token_expires_at: Timestamp | null;
+  account_id: string;
+  created_at: Generated<Timestamp>;
+  id: string;
+  id_token: string | null;
+  password: string | null;
+  provider_id: string;
+  refresh_token: string | null;
+  refresh_token_expires_at: Timestamp | null;
+  scope: string | null;
+  updated_at: Generated<Timestamp>;
+  user_id: string;
+}
+
+export interface AuthSessions {
+  created_at: Generated<Timestamp>;
+  expires_at: Timestamp;
+  id: string;
+  ip_address: string | null;
+  token: string;
+  updated_at: Generated<Timestamp>;
+  user_agent: string | null;
+  user_id: string;
+}
+
+export interface AuthVerifications {
+  created_at: Generated<Timestamp>;
+  expires_at: Timestamp;
+  id: string;
+  identifier: string;
+  updated_at: Generated<Timestamp>;
+  value: string;
+}
+
 export interface Cards {
   buried_until: Timestamp | null;
   created_at: Generated<Timestamp>;
@@ -212,7 +248,9 @@ export interface Users {
   day_start_hour: Generated<number>;
   display_name: string | null;
   email: string;
+  email_verified: Generated<boolean>;
   id: Generated<string>;
+  image: string | null;
   timezone: Generated<string>;
   updated_at: Generated<Timestamp>;
 }
@@ -229,6 +267,9 @@ export interface UserSettings {
 }
 
 export interface DB {
+  auth_accounts: AuthAccounts;
+  auth_sessions: AuthSessions;
+  auth_verifications: AuthVerifications;
   cards: Cards;
   files: Files;
   folder_closure: FolderClosure;
