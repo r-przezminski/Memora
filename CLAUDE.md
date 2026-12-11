@@ -112,4 +112,9 @@ Faza 1, etap 1c (CRUD): **zamknięty** (stan na 2026-12-11):
 - ✅ `@memora/notes` (8 testów): pola per szablon, parser cloze `{{cN::odp::podp}}`, `cardOrdinals`, `cardSides` (podgląd).
 - ✅ `/api/v1/folders` (lista, tworzenie, zmiana nazwy i przenoszenie z 409 `FOLDER_CYCLE`, usuwanie z obowiązkowym `contents=delete|moveToRoot`), `/tags`, `/saved-filters` (walidacja `parseFilter`, niezmienny target), `/resources` (document/link/diagram), `/notes` (generowanie i synchronizacja kart z zachowaniem stanu). Granice modułów, kody błędów i semantyka: D-52–D-57.
 - ✅ Testy e2e CRUD: 14 (cały `test:db`: 126/126), w tym izolacja: cudze obiekty w ścieżce → 404, w ciele żądania → 422 ze ścieżką, ten sam UUID u dwóch użytkowników.
-- ⏳ Etapy 1d (endpointy zapytań i nauki), 1e (limity, rate limiting), 1f (pełna macierz izolacji generowana z tras): nie rozpoczęte.
+
+Faza 1, etap 1d (zapytania i nauka): **zamknięty** (stan na 2026-12-11):
+
+- ✅ `POST /api/v1/cards/query`, `/resources/query` (filtr albo zapisany filtr, kursor, licznik z limitem), `GET /study/counts`, `GET /study/batch`, `POST /study/cram`, `POST /study/answer`, `POST /study/undo`, `GET /cards/:id/preview` (D-58).
+- ✅ Testy e2e: 9 (cały `test:db`: 135/135): paginacja i licznik, zapisane filtry, błędy filtra i kursora, pełny cykl nauki (licznik → paczka → podgląd → odpowiedź → duplikat → cofnięcie → 409), walidacja odpowiedzi, cram, limity przy filtrze, izolacja (cudza karta, log i podgląd → 404).
+- ⏳ Etapy 1e (limity, rate limiting) i 1f (pełna macierz izolacji generowana z tras, scenariusz end-to-end): nie rozpoczęte.

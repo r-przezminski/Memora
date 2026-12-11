@@ -178,3 +178,14 @@ Notatka jest blokowana na czas edycji (`FOR UPDATE`). Szablonu nie można zmieni
 **D-56: zasoby w fazie 1: `document`, `link`, `diagram`** (plik i film: faza 3). Typ jest niezmienny; `url` tylko dla linków, `bodyMd` tylko dla dokumentów i diagramów (422 `FIELD_NOT_APPLICABLE`). `url_normalized` liczy `normalizeUrl` (małe litery hosta, bez fragmentu, domyślnego portu i parametrów `utm_*`/`fbclid`/`gclid`, posortowane parametry) jako podstawa wykrywania duplikatów, bez dostępu do sieci. Usunięcie zasobu jest miękkie: notatki zachowują `source_resource_id`, ale filtry i relacje pomijają usunięte zasoby.
 
 **D-57: czyszczenie tekstu (realizacja D-43).** Wszystkie pola tekstowe (nazwy, tytuły, opisy, Markdown, pola notatek) tracą znaki sterujące C0/DEL poza `\t \n \r`; krótkie pola są dodatkowo przycinane. Treść poza tym jest przechowywana bez zmian.
+
+**D-58: endpointy zapytań i nauki** (etap 1d, wdrożone).
+
+- `POST /cards/query` i `/resources/query` (POST, bo filtr to drzewo JSON) przyjmują `filter` (AST) **albo** `savedFilterId`, oba naraz → 400. Bez filtra zwracają wszystkie rekordy. Dalej `cursor`, `limit` (1–200, domyślnie 50) i `withCount` (licznik z limitem 1000; `capped: true` = „1000+”). Filtr innego typu niż endpoint → 422 `TARGET_MISMATCH`; cudzy lub nieistniejący zapisany filtr → 422 `INVALID_REFERENCE`.
+- Elementy listy kart zawierają pola notatki (`fields`), żeby lista mogła wyświetlić treść bez dodatkowych zapytań.
+- Nauka:
+  - `GET /study/counts` i `GET /study/batch?limit&savedFilterId` (filtr kolejki tylko przez zapisany filtr, bo GET nie ma ciała);
+  - `POST /study/cram` (filtr albo zapisany filtr, `order`, `limit`);
+  - `POST /study/answer` (`logId` UUIDv7 od klienta, `reviewedAt` ISO z offsetem);
+  - `POST /study/undo`, `GET /cards/:id/preview`.
+- `userId` i kontekst dnia pochodzą wyłącznie z sesji. Fuzz FSRS ustawia `FSRS_FUZZ` (domyślnie włączony, w testach e2e wyłączony).
