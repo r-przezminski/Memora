@@ -25,6 +25,21 @@ export const envSchema = z.object({
         .map((o) => o.trim())
         .filter(Boolean),
     ),
+  /** Publiczny adres API (podstawa linków w mailach i baseURL Better Auth). */
+  APP_URL: z.url({ protocol: /^https?$/ }).default('http://localhost:3000'),
+  /** Adres frontendu (strony po weryfikacji maila i resecie hasła). */
+  WEB_URL: z.url({ protocol: /^https?$/ }).default('http://localhost:4200'),
+  /** Sekret Better Auth (podpisywanie ciasteczek i tokenów); min. 32 znaki, nigdy w repo. */
+  AUTH_SECRET: z.string().min(32),
+  /** Walidacja schematu bazy przez Better Auth przy pierwszym wywołaniu (wyłączana tylko w generatorze OpenAPI). */
+  AUTH_VALIDATE_SCHEMA: bool.default(true),
+
+  /** smtp = wysyłka (Mailpit w devie); memory = skrzynka w pamięci (testy). */
+  MAIL_TRANSPORT: z.enum(['smtp', 'memory']).default('smtp'),
+  SMTP_HOST: z.string().min(1).default('localhost'),
+  SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(1025),
+  MAIL_FROM: z.string().min(3).default('Memora <no-reply@memora.local>'),
+
   /** Limit rozmiaru ciała żądania JSON (format body-parsera, np. "1mb"). */
   BODY_LIMIT: z
     .string()

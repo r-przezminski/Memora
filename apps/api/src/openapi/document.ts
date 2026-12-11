@@ -1,6 +1,8 @@
 import { createApp } from '../app.js';
 import { loadEnv } from '../config/env.js';
 import { buildOpenApi, type OpenApiResult } from '../http/openapi.js';
+import { AUTH, type Auth } from '../identity/auth.js';
+import { authOpenApi } from '../identity/auth-openapi.js';
 
 // Dokument OpenAPI aplikacji (bez bazy i Redisa: połączenia są leniwe, nic się nie łączy).
 // Używane przez skrypt openapi:generate i test świeżości apps/api/openapi.json.
@@ -13,10 +15,12 @@ export async function generateOpenApi(): Promise<OpenApiResult> {
     LOG_LEVEL: 'silent',
     DATABASE_URL: 'postgres://openapi@localhost:1/openapi',
     REDIS_URL: 'redis://localhost:1',
+    AUTH_SECRET: 'openapi-generation-only-not-a-real-secret',
+    AUTH_VALIDATE_SCHEMA: 'false',
   });
   const app = await createApp(env);
   try {
-    return buildOpenApi(app, OPENAPI_INFO);
+    return buildOpenApi(app, OPENAPI_INFO, [await authOpenApi(app.get<Auth>(AUTH))]);
   } finally {
     await app.close();
   }

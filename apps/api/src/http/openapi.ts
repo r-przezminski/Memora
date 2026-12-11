@@ -107,9 +107,16 @@ function parameters(spec: EndpointSpec, schemas: SchemaCollector): JsonObject[] 
   return out;
 }
 
+/** Dodatkowe ścieżki spoza Nesta (np. Better Auth), już w formacie OpenAPI. */
+export interface ExternalPaths {
+  readonly paths: Record<string, JsonObject>;
+  readonly schemas: Record<string, JsonObject>;
+}
+
 export function buildOpenApi(
   app: INestApplication,
   info: { title: string; version: string },
+  external: readonly ExternalPaths[] = [],
 ): OpenApiResult {
   const discovery = app.get(DiscoveryService);
   const schemas = new SchemaCollector();
@@ -196,6 +203,10 @@ export function buildOpenApi(
     }
   }
 
+  for (const ext of external) {
+    Object.assign(paths, ext.paths);
+    Object.assign(schemas.components, ext.schemas);
+  }
   const sortedPaths = Object.fromEntries(
     Object.entries(paths).sort(([a], [b]) => a.localeCompare(b)),
   );

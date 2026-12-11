@@ -7,7 +7,10 @@ import { AppModule, type AppModuleOptions } from './app.module.js';
 import type { Env } from './config/env.js';
 import { ProblemFilter } from './http/problem.filter.js';
 import { API_PREFIX, DEFAULT_VERSION } from './http/openapi.js';
+import { originCheckMiddleware } from './http/origin-check.js';
 import { requestIdMiddleware } from './http/request-id.js';
+import { AUTH, type Auth } from './identity/auth.js';
+import { authMiddleware } from './identity/auth-handler.js';
 
 // Fabryka aplikacji: wspólna dla main.ts, testów e2e i generatora openapi.json, żeby wszystkie
 // widziały dokładnie tę samą konfigurację (prefiks, wersjonowanie, parsery, filtr błędów).
@@ -24,10 +27,15 @@ export async function createApp(
   app.useLogger(app.get(Logger));
   app.disable('x-powered-by');
   app.use(requestIdMiddleware);
+  // CORS przed trasami auth: preflight do /api/auth/* też musi dostać nagłówki CORS.
+  app.enableCors({ origin: env.CORS_ORIGINS, credentials: true });
+  // CSRF: obce Origin przy metodach zmieniających stan → 403 (także dla tras auth).
+  app.use(originCheckMiddleware(env));
+  // Trasy Better Auth przed parserem JSON: handler biblioteki czyta surowe ciało (D-38).
+  app.use(authMiddleware(app.get<Auth>(AUTH), env));
   app.useBodyParser('json', { limit: env.BODY_LIMIT });
   app.setGlobalPrefix(API_PREFIX);
   app.enableVersioning({ type: VersioningType.URI, defaultVersion: DEFAULT_VERSION });
-  app.enableCors({ origin: env.CORS_ORIGINS, credentials: true });
   app.useGlobalFilters(new ProblemFilter());
   return app;
 }

@@ -8,6 +8,7 @@ describe('environment', () => {
   const base = {
     DATABASE_URL: 'postgres://u:p@localhost:5432/db',
     REDIS_URL: 'redis://localhost:6379',
+    AUTH_SECRET: 'unit-test-secret-0123456789abcdef-0123',
   };
 
   it('applies defaults', () => {
@@ -25,6 +26,7 @@ describe('environment', () => {
     expect(() => loadEnv({ ...base, DATABASE_URL: 'mysql://x' })).toThrow(/DATABASE_URL/);
     expect(() => loadEnv({ ...base, PORT: '70000' })).toThrow(/PORT/);
     expect(() => loadEnv({ ...base, BODY_LIMIT: '1gb' })).toThrow(/BODY_LIMIT/);
+    expect(() => loadEnv({ ...base, AUTH_SECRET: 'too-short' })).toThrow(/AUTH_SECRET/);
   });
 
   it('parses CORS origins list', () => {

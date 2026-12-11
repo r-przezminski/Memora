@@ -4,6 +4,8 @@ import supertest from 'supertest';
 import { inject } from 'vitest';
 import { createApp } from '../../src/app.js';
 import { loadEnv, type Env } from '../../src/config/env.js';
+import type { MemoryMailer } from '../../src/mail/mailer.js';
+import { MAILER } from '../../src/mail/mailer.js';
 import { openTestDb, type TestDb } from './test-db.js';
 
 // Prawdziwa aplikacja Nest (ta sama fabryka co main.ts) na sklonowanej bazie PostgreSQL 17
@@ -16,6 +18,10 @@ export interface TestApp {
   readonly http: supertest.Agent;
   readonly db: TestDb;
   readonly env: Env;
+  /** Skrzynka w pamięci (MAIL_TRANSPORT=memory). */
+  readonly mailer: MemoryMailer;
+  /** Nowy klient z własnym słoikiem ciasteczek (osobna „przeglądarka”). */
+  agent(): supertest.Agent;
   close(): Promise<void>;
 }
 
@@ -30,6 +36,8 @@ export async function createTestApp(
     LOG_LEVEL: 'silent',
     DATABASE_URL: db.url,
     REDIS_URL: redisUrl,
+    AUTH_SECRET: 'test-secret-0123456789abcdef-0123456789',
+    MAIL_TRANSPORT: 'memory',
     ...options.env,
   });
   const app = await createApp(
@@ -37,11 +45,14 @@ export async function createTestApp(
     options.extraControllers ? { extraControllers: options.extraControllers } : {},
   );
   await app.init();
+  const mailer = app.get<MemoryMailer>(MAILER);
   return {
     app,
     http: supertest.agent(app.getHttpServer()),
     db,
     env,
+    mailer,
+    agent: () => supertest.agent(app.getHttpServer()),
     async close() {
       await app.close();
       await db.close();

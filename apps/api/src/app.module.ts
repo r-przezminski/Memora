@@ -4,7 +4,9 @@ import { LoggerModule } from 'nestjs-pino';
 import { ENV, type Env } from './config/env.js';
 import { HealthController } from './health/health.controller.js';
 import { ensureRequestId } from './http/request-id.js';
+import { IdentityModule } from './identity/identity.module.js';
 import { InfraModule } from './infra/infra.module.js';
+import { MailModule } from './mail/mailer.js';
 
 // Moduł główny. Moduły domenowe (identity, library, organization, cards, scheduling, filters…)
 // dochodzą w kolejnych etapach fazy 1 i komunikują się przez publiczne serwisy.
@@ -31,11 +33,18 @@ export class AppModule {
         ConfigModule.forRoot(env),
         DiscoveryModule,
         InfraModule,
+        MailModule,
+        IdentityModule,
         LoggerModule.forRoot({
           pinoHttp: {
             level: env.LOG_LEVEL,
             // Ten sam identyfikator, który nadał requestIdMiddleware (przed parserem body).
             genReqId: ensureRequestId,
+            // userId ustawia SessionGuard; wpis „request completed” powstaje po nim.
+            customProps: (req) => {
+              const user = (req as { user?: { userId?: string } }).user;
+              return user?.userId ? { userId: user.userId } : {};
+            },
             redact: {
               paths: [
                 'req.headers.authorization',

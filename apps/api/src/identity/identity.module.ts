@@ -1,0 +1,26 @@
+import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
+import { ENV, type Env } from '../config/env.js';
+import type { Database } from '../db/database.js';
+import { DATABASE } from '../infra/infra.module.js';
+import { MAILER, type Mailer } from '../mail/mailer.js';
+import { AUTH, createAuth } from './auth.js';
+import { MeController } from './me.controller.js';
+import { SessionGuard } from './session.guard.js';
+
+// Moduł identity: Better Auth (trasy /api/auth/* montowane w createApp), globalny guard sesji,
+// profil i ustawienia użytkownika.
+
+@Module({
+  providers: [
+    {
+      provide: AUTH,
+      inject: [ENV, DATABASE, MAILER],
+      useFactory: (env: Env, db: Database, mailer: Mailer) => createAuth(env, db, mailer),
+    },
+    { provide: APP_GUARD, useClass: SessionGuard },
+  ],
+  controllers: [MeController],
+  exports: [AUTH],
+})
+export class IdentityModule {}
