@@ -19,7 +19,8 @@ apps/api          NestJS + Kysely (test/db, test/e2e: testy na prawdziwej bazie 
 apps/web          Angular 22 (zoneless, standalone; na razie szkielet)
 apps/worker       procesor kolejek BullMQ
 packages/filters      rejestr pól, AST, walidacja (zod), daty (resolveDay); neutralny (przeglądarka + Node)
-packages/scheduling   typy, applyAnswer, kolejka, adapter FSRS; neutralny
+packages/scheduling   typy, applyAnswer, kolejka, adapter FSRS (osobny punkt wejścia /fsrs); neutralny
+packages/notes        szablony notatek, walidacja pól, parser cloze, wyznaczanie kart; neutralny (D-44)
 db/NNN_*.sql          migracje dbmate (-- migrate:up / -- migrate:down)
 scripts/              narzędzia repo (check-migrations)
 ```
@@ -105,4 +106,10 @@ Faza 1, etap 1b (auth): **zamknięty** (stan na 2026-12-11):
 - ✅ `openapi.json`: trasy Nesta i 14 tras auth; testy aktualności, braku tras bez `@Endpoint` i rozwiązywalności `$ref`.
 - ✅ Testy: e2e 22 (cały `test:db`: 112/112) na Postgresie 17 i Redisie z Testcontainers, poczta w pamięci. Ręczny smoke prawdziwego procesu z SMTP: rejestracja → mail w Mailpicie → weryfikacja → logowanie → `/me`.
 - ⚠️ Lokalny `.env` nadal bez `REDIS_URL` i `AUTH_SECRET` (wzorzec: `.env.example`).
-- ⏳ Etapy 1c–1f: nie rozpoczęte. Rate limiting tras auth: etap 1e.
+
+Faza 1, etap 1c (CRUD): **zamknięty** (stan na 2026-12-11):
+
+- ✅ `@memora/notes` (8 testów): pola per szablon, parser cloze `{{cN::odp::podp}}`, `cardOrdinals`, `cardSides` (podgląd).
+- ✅ `/api/v1/folders` (lista, tworzenie, zmiana nazwy i przenoszenie z 409 `FOLDER_CYCLE`, usuwanie z obowiązkowym `contents=delete|moveToRoot`), `/tags`, `/saved-filters` (walidacja `parseFilter`, niezmienny target), `/resources` (document/link/diagram), `/notes` (generowanie i synchronizacja kart z zachowaniem stanu). Granice modułów, kody błędów i semantyka: D-52–D-57.
+- ✅ Testy e2e CRUD: 14 (cały `test:db`: 126/126), w tym izolacja: cudze obiekty w ścieżce → 404, w ciele żądania → 422 ze ścieżką, ten sam UUID u dwóch użytkowników.
+- ⏳ Etapy 1d (endpointy zapytań i nauki), 1e (limity, rate limiting), 1f (pełna macierz izolacji generowana z tras): nie rozpoczęte.

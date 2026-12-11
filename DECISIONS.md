@@ -157,3 +157,24 @@ Wszystkie wartości są w konfiguracji walidowanej zod. Magazyn liczników: wła
 - `PATCH /api/v1/me`: `displayName`, `timezone` (IANA; walidacja w API i triggerem w bazie), `dayStartHour`. Godzina 2 lub 3 w strefie ze zmianą czasu → 422 `DAY_START_UNSAFE` (pkt 5 specyfikacji).
 - `PATCH /api/v1/me/settings`: limity dzienne, retencja i `study` (częściowo). Scalanie `preferences.study` odbywa się w SQL (`jsonb ||`), więc inne klucze `preferences` nie giną.
 - `user_id` dla serwisów pochodzi wyłącznie z sesji (`SessionGuard` → `@CurrentUser()`), nigdy z ciała ani z parametrów żądania. Trasy bez `@Endpoint` też wymagają sesji.
+
+**D-52: granice modułów w CRUD** (etap 1c, wdrożone).
+
+- **organization** (foldery, tagi, zapisane filtry) udostępnia `assertFolderOwned` i `assertTagsOwned`; **library** (zasoby) udostępnia `assertResourceOwned`; **cards** (notatki, karty) korzysta z obu. Żaden moduł nie czyta cudzych tabel.
+- **Usuwanie folderu z zawartością:** organization nie zna tabel notatek ani zasobów. Library i cards rejestrują handlery w `FolderContentRegistry`, a organization wywołuje je w tej samej transakcji, z tym samym `deleted_at` co dla poddrzewa folderów (późniejsze przywrócenie obejmie dokładnie tę operację).
+
+**D-53: identyfikatory od klienta.** Ciała `POST` przyjmują opcjonalne `id`, które musi być UUIDv7 (inaczej 400); bez niego serwer nadaje UUIDv7. Ponowne użycie istniejącego `id` daje 409 `CONFLICT`. Ten sam `id` u innego użytkownika jest dozwolony (PK `(user_id, id)`) i nie wpływa na cudze dane.
+
+**D-54: 404 kontra 422 przy cudzych lub nieistniejących obiektach.** Obiekt w ścieżce (`/notes/:id`) → 404 `NOT_FOUND`, bez ujawniania, czy istnieje u kogoś innego. Odwołanie w ciele żądania (`folderId`, `parentId`, `tagIds`, `sourceResourceId`) → 422 `INVALID_REFERENCE` ze ścieżką w `issues` (np. `body.tagIds`). Sprawdzenie odbywa się w serwisie; złożone FK w bazie są drugą linią obrony.
+
+**D-55: synchronizacja kart przy edycji notatki.** Zbiór kart wyznacza `cardOrdinals` (`@memora/notes`):
+
+- brakujące karty są dodawane;
+- zbędne usuwane miękko;
+- wcześniej usunięte wracają z zachowanym stanem FSRS (ten sam `id`).
+
+Notatka jest blokowana na czas edycji (`FOR UPDATE`). Szablonu nie można zmienić (dodatkowe pole w `PATCH` → 400), bo ord karty ma różne znaczenie w różnych szablonach. Odpięcie źródła (`sourceResourceId: null`) czyści kotwicę; kotwica bez źródła → 422.
+
+**D-56: zasoby w fazie 1: `document`, `link`, `diagram`** (plik i film: faza 3). Typ jest niezmienny; `url` tylko dla linków, `bodyMd` tylko dla dokumentów i diagramów (422 `FIELD_NOT_APPLICABLE`). `url_normalized` liczy `normalizeUrl` (małe litery hosta, bez fragmentu, domyślnego portu i parametrów `utm_*`/`fbclid`/`gclid`, posortowane parametry) jako podstawa wykrywania duplikatów, bez dostępu do sieci. Usunięcie zasobu jest miękkie: notatki zachowują `source_resource_id`, ale filtry i relacje pomijają usunięte zasoby.
+
+**D-57: czyszczenie tekstu (realizacja D-43).** Wszystkie pola tekstowe (nazwy, tytuły, opisy, Markdown, pola notatek) tracą znaki sterujące C0/DEL poza `\t \n \r`; krótkie pola są dodatkowo przycinane. Treść poza tym jest przechowywana bez zmian.
