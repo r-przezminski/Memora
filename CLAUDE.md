@@ -97,5 +97,12 @@ Faza 1, etap 1a (szkielet HTTP): **zamknięty** (stan na 2026-12-11):
 - ✅ `createApp` (wspólna fabryka dla `main.ts`, testów e2e i generatora OpenAPI): env walidowany zod, Kysely i Redis (leniwe połączenia), `nestjs-pino` z `requestId`, Problem Details (D-39), `@Endpoint` + walidacja zod + OpenAPI 3.1 (D-40), `/api/health` (baza + Redis, 503 przy awarii), prefiks `/api/v1` (D-41).
 - ✅ Testy: unit 9 (env, aktualność `openapi.json`, brak tras bez `@Endpoint`, rozwiązywalność `$ref`); e2e 11 na Postgresie 17 i Redisie z Testcontainers (health, `x-request-id`, 404, walidacja wejścia, zły JSON, 413, mapowanie błędów domenowych i Postgresa, 500 bez wycieku, 503 przy niedostępnym Redisie, generator OpenAPI). Cały `test:db`: 101/101.
 - ✅ Prawdziwy proces `dist/main.js` na stacku z docker compose: health 200, 404 jako `application/problem+json`, logi JSON.
-- ⚠️ Lokalny `.env` (z wcześniejszej próby) nie ma `REDIS_URL`, więc API nie wystartuje z nim („Invalid environment: REDIS_URL”). Wzorzec: `.env.example`.
-- ⏳ Etapy 1b–1f: nie rozpoczęte.
+
+Faza 1, etap 1b (auth): **zamknięty** (stan na 2026-12-11):
+
+- ✅ Better Auth na naszej tabeli `users` (D-47), migracja 009 (zamrożona, 9 migracji): rejestracja, wymagana weryfikacja maila, logowanie i wylogowanie, reset hasła z unieważnieniem sesji, UUIDv7 we wszystkich tabelach auth. Lista dozwolonych tras (D-48), błędy auth jako Problem Details, ochrona CSRF przez Origin (D-49), CORS także dla `/api/auth/*`.
+- ✅ Globalny `SessionGuard` (sesja wymagana domyślnie) i `@CurrentUser()`; `userId` w logach. `GET/PATCH /api/v1/me` i `/api/v1/me/settings` (D-51).
+- ✅ `openapi.json`: trasy Nesta i 14 tras auth; testy aktualności, braku tras bez `@Endpoint` i rozwiązywalności `$ref`.
+- ✅ Testy: e2e 22 (cały `test:db`: 112/112) na Postgresie 17 i Redisie z Testcontainers, poczta w pamięci. Ręczny smoke prawdziwego procesu z SMTP: rejestracja → mail w Mailpicie → weryfikacja → logowanie → `/me`.
+- ⚠️ Lokalny `.env` nadal bez `REDIS_URL` i `AUTH_SECRET` (wzorzec: `.env.example`).
+- ⏳ Etapy 1c–1f: nie rozpoczęte. Rate limiting tras auth: etap 1e.

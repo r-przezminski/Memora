@@ -137,3 +137,23 @@ Nazwy innych ograniczeń nie wyciekają w odpowiedzi.
 Wszystkie wartości są w konfiguracji walidowanej zod. Magazyn liczników: własna implementacja w Redisie (adapter `@nest-lab/throttler-storage-redis` nie wspiera Nest 12).
 
 **D-46: logi strukturalne przez `nestjs-pino`** (etap 1a, wdrożone). JSON na stdout, `requestId` w każdym wpisie (od 1b także `userId`); nagłówki `authorization`, `cookie` i `set-cookie` są maskowane.
+
+**D-47: Better Auth używa naszej tabeli `users`; tabele auth z PK zgodnym z niezmiennikiem 1** (etap 1b, wdrożone, migracja 009). Doprecyzowuje D-38.
+
+- **Model użytkownika:** biblioteka czyta i zapisuje bezpośrednio `users` (mapowanie `name → display_name`, `emailVerified → email_verified`, znaczniki czasu na snake_case). Dzięki temu nie ma drugiej tabeli użytkowników ani synchronizacji hookiem i okna niespójności. Dodane kolumny: `email_verified`, `image`.
+- **Sesje i konta:** `auth_sessions` i `auth_accounts` mają PK `(user_id, id)` plus `UNIQUE(id)`, bo biblioteka aktualizuje je po samym `id`. FK do `users` z `ON DELETE CASCADE`.
+- **Świadomy wyjątek:** `auth_verifications` ma PK `id`, bo tokeny weryfikacji nie należą do użytkownika (identyfikatorem jest np. e-mail przed założeniem sesji).
+- **Identyfikatory:** wszystkie to UUIDv7 (`advanced.database.generateId`).
+- **Walidacja schematu:** wbudowana walidacja Better Auth przy pierwszym wywołaniu (`AUTH_VALIDATE_SCHEMA`, domyślnie włączona) potwierdza w e2e, że migracja zgadza się z oczekiwaniami biblioteki. Wyłączamy ją tylko w generatorze OpenAPI, który działa bez bazy.
+
+**D-48: lista dozwolonych tras Better Auth** (etap 1b, wdrożone). Na zewnątrz dostępne są tylko trasy z `AUTH_ROUTES` (`identity/auth.ts`): rejestracja, logowanie i wylogowanie, sesja, weryfikacja maila, reset i zmiana hasła, lista i unieważnianie sesji. Reszta (logowanie społecznościowe, łączenie kont, tokeny dostawców, zmiana maila, `update-user`, `delete-user`, generator schematu) zwraca 404. Usunięcie konta (RODO) będzie własnym endpointem. Ta sama lista wyznacza trasy auth w `openapi.json` (schemat z pluginu biblioteki z prefiksem `/api/auth`, schematy `Auth*`). Błędy biblioteki są zamieniane na Problem Details, z jej kodem w `code` (np. `INVALID_EMAIL_OR_PASSWORD`, `EMAIL_NOT_VERIFIED`).
+
+**D-49: ochrona CSRF na poziomie API** (etap 1b, wdrożone). Ciasteczko sesji: `memora.session_token`, `HttpOnly`, `SameSite=Lax` (w produkcji `Secure`). Dodatkowo middleware odrzuca żądania zmieniające stan (POST/PUT/PATCH/DELETE) z nagłówkiem `Origin` spoza `CORS_ORIGINS` i `APP_URL` (403 `UNTRUSTED_ORIGIN`), także dla tras auth. Powód: Better Auth sprawdza origin tylko wtedy, gdy żądanie niesie ciasteczka, więc logowanie z obcej strony (login CSRF) nie byłoby blokowane. Brak `Origin` (curl, serwer–serwer) jest dopuszczony. CORS jest rejestrowany przed trasami auth, więc preflight działa też dla `/api/auth/*`.
+
+**D-50: rejestracja na istniejący adres zwraca 200** (zachowanie Better Auth przy wymaganej weryfikacji maila). Nie ujawnia, czy konto istnieje (ochrona przed enumeracją); drugi użytkownik nie powstaje.
+
+**D-51: profil i ustawienia** (etap 1b, wdrożone).
+
+- `PATCH /api/v1/me`: `displayName`, `timezone` (IANA; walidacja w API i triggerem w bazie), `dayStartHour`. Godzina 2 lub 3 w strefie ze zmianą czasu → 422 `DAY_START_UNSAFE` (pkt 5 specyfikacji).
+- `PATCH /api/v1/me/settings`: limity dzienne, retencja i `study` (częściowo). Scalanie `preferences.study` odbywa się w SQL (`jsonb ||`), więc inne klucze `preferences` nie giną.
+- `user_id` dla serwisów pochodzi wyłącznie z sesji (`SessionGuard` → `@CurrentUser()`), nigdy z ciała ani z parametrów żądania. Trasy bez `@Endpoint` też wymagają sesji.
