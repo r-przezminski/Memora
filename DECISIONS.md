@@ -275,3 +275,17 @@ Odpowiedzi właściciela na pytania planu fazy 2 (2026-12-12): zgoda na wszystki
 - Rekordy o id już istniejących u użytkownika są pomijane, więc ponowny import tej samej kopii niczego nie dubluje (test).
 - Fazy `base` (ustawienia, jeśli `restoreSettings`; foldery rodzicami naprzód; tagi; zapisane filtry; zasoby) → `notes` (partie z kartami w pełnym stanie FSRS) → `logs` (tylko dla kart obecnych na koncie). Postęp fazy zapisywany z każdą partią.
 - Odwołania do pominiętych obiektów (np. zasoby-pliki bez bajtów) są zerowane, a nie łamią FK. Czasy z mikrosekundami odtwarzane dokładnie (test).
+
+**D-68: eksport** (etap 2d, wdrożone; `ExportService`).
+
+- **Przebieg:** zadanie `export_jobs` (`queued → running → done/failed`) w kolejce `export` (wyłączność per użytkownik, najwyżej `IMPORT_MAX_PENDING` w toku). Wynik zapisywany strumieniowo do S3 (`<user_id>/exports/<job_id>.<ext>`), sha256 i rozmiar liczone w locie, rekord `files`. Pobranie tylko przez presigned GET (`attachment`) po zakończeniu (inaczej 409 `EXPORT_NOT_READY`). Ponowiona próba po awarii generuje plik od nowa (ten sam klucz).
+- **Natywny JSON:** nagłówek (ustawienia, foldery, tagi, zasoby, zapisane filtry), potem notatki z kartami i logi stronami (keyset po id, strona = `IMPORT_BATCH_SIZE`).
+  - Tylko żywe rekordy; logi tylko żywych kart, bez unieważnionych; czasy `to_char(… US)` z mikrosekundami.
+  - Odwołania do nieeksportowanych obiektów są zerowane, więc plik zawsze przechodzi `parseNative`.
+  - Bez filtra (CHECK w bazie, 400 w API).
+  - **Round-trip na czystym koncie daje identyczny stan** (test porównuje wszystkie tabele domenowe kolumna po kolumnie, także `search_text`, `url_normalized`, `dedupe_key` i czasy).
+- **CSV/TSV/Markdown/Anki:** jednostką jest **notatka** (nie karta), opcjonalnie zawężona filtrem kart (notatka trafia do eksportu, jeśli pasuje któraś jej żywa karta). Sortowanie i keyset po (ścieżka folderu, id). `external_id` = istniejący albo `memora:<id>`, więc import własnego eksportu jest idempotentny (test).
+  - **CSV/TSV:** kolumny `template, front, back, text, extra, tags, folder, external_id`, ochrona przed CSV injection; import zdejmuje prefiks `'` przed `= + - @` i obsługuje kolumnę `template` per wiersz.
+  - **Anki:** nagłówki jak w imporcie, bez neutralizacji formuł (to nie arkusz).
+  - **Markdown:** nagłówki z nazwą folderu, `::`/`:::` dla jednej linii, `?`/`??` dla wieloliniowych, tagi `#tag` (spacje → `_`). Pole `extra` notatek cloze nie ma odpowiednika w składni Obsidian SR i jest pomijane (raport `extrasDropped`).
+- **Do zrobienia później:** sprzątanie starych plików eksportu w S3 (retencja) – faza 7.

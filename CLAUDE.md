@@ -153,4 +153,9 @@ Faza 2, etap 2c (import): **zamknięty** (stan na 2026-12-12):
 
 - ✅ `ImportService` (D-66, D-67): upload przez presigned POST, zadanie z idempotency key, parsowanie w workerze → podgląd (plan create/update/skip, błędy wierszy), zmiana opcji bez ponownego uploadu, zatwierdzenie, zapis partiami ze wznawianiem, anulowanie; import natywny z zachowaniem id, stanu FSRS (µs) i historii.
 - ✅ Testy e2e importu: 11 (cały `test:db`: 206/206): CSV z podglądem zgodnym z wynikiem, zmiana mapowania, ponowny import (skip/update/create), Anki z guid, Markdown do folderu, wznowienie po przerwanej partii bez duplikatów, błędy pliku, idempotencja i maszyna stanów, natywny import (i ponowny bez duplikatów), izolacja.
-- ⏳ Etapy 2d (eksport) i 2e (endpointy z limitami, akceptacja: round-trip, 50 tys. wierszy bez blokowania innych): nie rozpoczęte.
+
+Faza 2, etap 2d (eksport): **zamknięty** (stan na 2026-12-12):
+
+- ✅ `ExportService` (D-68): natywny JSON (strumieniowo, µs, tylko żywe dane, logi bez unieważnionych) oraz CSV/TSV/Markdown/Anki z opcjonalnym filtrem kart; zapis strumieniowy do S3 z sha256; pobranie presigned GET. Import CSV obsługuje kolumnę `template` i zdejmuje prefiks ochronny `'`.
+- ✅ Testy e2e eksportu: 5 (cały `test:db`: 211/211), w tym **round-trip natywny na czystym koncie: identyczny stan wszystkich tabel domenowych**, CSV z filtrem i idempotentnym ponownym importem, TSV/Markdown/Anki parsowane z powrotem (strony po 10), reguły API i izolacja.
+- ⏳ Etap 2e (endpointy HTTP z limitami, akceptacja: 50 tys. wierszy bez blokowania innych użytkowników, raport podglądu = zapis): nie rozpoczęty.
