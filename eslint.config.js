@@ -16,6 +16,18 @@ export default tseslint.config(
     },
   },
   {
+    // Nest używa emitDecoratorMetadata: reguła consistent-type-imports musi o tym wiedzieć,
+    // inaczej zamieniłaby importy klas wstrzykiwanych przez DI na `import type` (błąd w runtime).
+    files: ['apps/api/**/*.ts', 'apps/worker/**/*.ts'],
+    languageOptions: {
+      parserOptions: { emitDecoratorMetadata: true, experimentalDecorators: true },
+    },
+  },
+  {
+    files: ['apps/web/**/*.ts'],
+    languageOptions: { globals: { ...globals.browser } },
+  },
+  {
     // Paczki współdzielone muszą działać w przeglądarce: zakaz modułów Node (niezmiennik z pkt 2).
     files: ['packages/*/src/**/*.ts'],
     languageOptions: { globals: { ...globals['shared-node-browser'] } },

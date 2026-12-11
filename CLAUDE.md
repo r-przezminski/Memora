@@ -16,7 +16,7 @@ pnpm workspaces (bez Nx) · TypeScript 6.0 · NestJS 12 (ESM) · Angular 22 (zon
 
 ```
 apps/api          NestJS + Kysely (test/db: testy na prawdziwej bazie)
-apps/web          Angular (jeszcze nie utworzony, patrz „Stan weryfikacji”)
+apps/web          Angular 22 (zoneless, standalone; na razie szkielet)
 apps/worker       procesor kolejek BullMQ
 packages/filters      rejestr pól, AST, walidacja (zod), daty (resolveDay); neutralny (przeglądarka + Node)
 packages/scheduling   typy, applyAnswer, kolejka, adapter FSRS; neutralny
@@ -59,12 +59,13 @@ corepack pnpm db:freeze-migrations   # zamrożenie migracji po zastosowaniu na p
 
 ## Stan weryfikacji (aktualizuj po każdej zmianie)
 
-Faza 0, etap 0a (stan na 2026-12-11):
+Faza 0, etap 0a: **zamknięty** (stan na 2026-12-11):
 
 - ✅ `typecheck`, `lint`, `test` (unit: smoke migracji up/down/up na PGlite) przechodzą.
 - ✅ API (Nest 12, ESM) buduje się, startuje i importuje paczki z `dist/`; `/health` odpowiada.
 - ✅ Testy schematu (`test/db`, 47 testów: izolacja, unikalności, CHECK-i, append-only, domknięcie folderów z współbieżnymi przeniesieniami, kaskady, wyszukiwanie) przechodzą na **PostgreSQL 17.12** (Testcontainers), 3 przebiegi pod rząd.
 - ✅ Migracje na PG 17: `up`, pełny `rollback` 007→001 (zostaje tylko `schema_migrations`), ponowne `up`.
 - ✅ `docker compose up -d --wait`: postgres, redis, minio, mailpit healthy; `minio-init` tworzy prywatny bucket. `pnpm db:migrate` zastosował 7 migracji na bazie z compose → migracje **zamrożone** (`db/migrations.lock.json`).
-- ❌ `apps/web` nie istnieje: Angular CLI 22 odmawia pracy na Node 22.22.1 (wymaga ≥ 22.22.3).
+- ✅ `apps/web` (Angular 22.3, zoneless): `ng build` i `ng test` (Vitest, 2/2) przechodzą; bundle bez zone.js; import `@memora/scheduling` → `@memora/filters` z `dist/` trafia do bundla przeglądarkowego.
+- ✅ Pełny przebieg na Node 24.24.0: `typecheck` (5 projektów), `lint`, `test`, `build`, `test:db` (PG 17, 47/47).
 - ⏳ Etapy 0b (filtry), 0c (powtórki), 0d (wydajność): nie rozpoczęte.
