@@ -30,8 +30,8 @@ export type TabularOptions = z.infer<typeof tabularOptionsSchema>;
 type ColumnKey = keyof TabularOptions['columns'];
 
 const HEADER_GUESSES: Record<ColumnKey, RegExp> = {
-  front: /^(front|przód|przod|question|pytanie|q)$/i,
-  back: /^(back|tył|tyl|answer|odpowiedź|odpowiedz|a)$/i,
+  front: /^(front|przód|przod|question|pytanie)$/i,
+  back: /^(back|tył|tyl|answer|odpowiedź|odpowiedz)$/i,
   text: /^(text|tekst|cloze)$/i,
   extra: /^(extra|dodatkowe|notatka)$/i,
   tags: /^(tags?|tagi)$/i,
@@ -74,9 +74,18 @@ export function parseTabular(
     }
     return undefined;
   };
-  for (const key of Object.keys(HEADER_GUESSES) as ColumnKey[]) {
+  // Najpierw kolumny wskazane jawnie, potem zgadywane; jedna kolumna nie może pełnić dwóch ról.
+  const keys = Object.keys(HEADER_GUESSES) as ColumnKey[];
+  const used = new Set<number>();
+  for (const key of [
+    ...keys.filter((k) => options.columns[k] !== undefined),
+    ...keys.filter((k) => options.columns[k] === undefined),
+  ]) {
     const idx = resolve(key);
-    if (idx !== undefined) mapping[key] = idx;
+    if (idx === undefined) continue;
+    if (used.has(idx) && options.columns[key] === undefined) continue;
+    mapping[key] = idx;
+    used.add(idx);
   }
   const cloze = options.template === 'cloze';
   const mainKey: ColumnKey = cloze ? 'text' : 'front';

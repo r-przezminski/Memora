@@ -8,6 +8,7 @@ import { FiltersModule } from './filters/filters.module.js';
 import { HealthController } from './health/health.controller.js';
 import { ensureRequestId } from './http/request-id.js';
 import { IdentityModule } from './identity/identity.module.js';
+import { ImportExportModule } from './import-export/import-export.module.js';
 import { InfraModule } from './infra/infra.module.js';
 import { JobsModule } from './jobs/jobs.module.js';
 import { LibraryModule } from './library/library.module.js';
@@ -55,6 +56,7 @@ export class AppModule {
         CardsModule,
         FiltersModule,
         SchedulingModule,
+        ImportExportModule,
         LoggerModule.forRoot({
           pinoHttp: {
             level: env.LOG_LEVEL,

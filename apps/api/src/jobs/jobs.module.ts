@@ -67,7 +67,7 @@ export class JobsService implements OnApplicationBootstrap, OnApplicationShutdow
     this.handlers.set(name, handler as JobHandler<UserJobData>);
   }
 
-  /** Dodaje zadanie; jobId (np. id rekordu zadania) chroni przed podwójnym dodaniem. */
+  /** Dodaje zadanie; jobId (np. id rekordu zadania) chroni przed podwójnym dodaniem. Bez ":" (BullMQ). */
   async enqueue<T extends UserJobData>(name: QueueName, jobId: string, data: T): Promise<void> {
     await this.queue(name).add(name, data, {
       jobId,
