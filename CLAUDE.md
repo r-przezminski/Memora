@@ -43,7 +43,7 @@ Zależności tylko w dół (apps → packages); `web` nie importuje z `api`. Pac
 
 ## Komendy
 
-Wymagania: Node `^22.22.3 || ^24.15` (Angular 22), Docker z compose, pnpm przez `corepack pnpm …` (lub `corepack enable`).
+Wymagania: Node `^22.22.3 || ^24.15` (Angular 22), Docker z compose (użytkownik w grupie `docker`), pnpm przez `corepack pnpm …` (lub `corepack enable`). `DATABASE_URL` lokalnie musi mieć `?sslmode=disable` (inaczej dbmate: „SSL is not enabled on the server”).
 
 ```
 corepack pnpm install
@@ -63,7 +63,8 @@ Faza 0, etap 0a (stan na 2026-12-11):
 
 - ✅ `typecheck`, `lint`, `test` (unit: smoke migracji up/down/up na PGlite) przechodzą.
 - ✅ API (Nest 12, ESM) buduje się, startuje i importuje paczki z `dist/`; `/health` odpowiada.
-- ⚠️ Testy schematu (`test/db`: izolacja, unikalności, CHECK-i, append-only, domknięcie folderów, kaskady, wyszukiwanie): przechodzą **tylko na PGlite**. **Nie uruchomiono ich na PostgreSQL 17**, bo na maszynie nie ma Dockera. Test współbieżnych przeniesień folderów jest na PGlite pomijany.
+- ✅ Testy schematu (`test/db`, 47 testów: izolacja, unikalności, CHECK-i, append-only, domknięcie folderów z współbieżnymi przeniesieniami, kaskady, wyszukiwanie) przechodzą na **PostgreSQL 17.12** (Testcontainers), 3 przebiegi pod rząd.
+- ✅ Migracje na PG 17: `up`, pełny `rollback` 007→001 (zostaje tylko `schema_migrations`), ponowne `up`.
+- ✅ `docker compose up -d --wait`: postgres, redis, minio, mailpit healthy; `minio-init` tworzy prywatny bucket. `pnpm db:migrate` zastosował 7 migracji na bazie z compose → migracje **zamrożone** (`db/migrations.lock.json`).
 - ❌ `apps/web` nie istnieje: Angular CLI 22 odmawia pracy na Node 22.22.1 (wymaga ≥ 22.22.3).
-- ⏳ Migracje niezamrożone (nie zastosowano ich jeszcze na prawdziwym środowisku).
 - ⏳ Etapy 0b (filtry), 0c (powtórki), 0d (wydajność): nie rozpoczęte.

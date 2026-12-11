@@ -42,3 +42,5 @@ Format: **D-xx: decyzja**: uzasadnienie; kiedy rewidować. Odstępstwa od niezmi
 **D-16: kotwica źródła a usunięcie zasobu.** Twarde usunięcie zasobu zeruje `notes.source_resource_id` (FK `ON DELETE SET NULL (source_resource_id)`), a trigger czyści wtedy `source_anchor`. Kotwica podana bez źródła jest odrzucana (`notes_source_anchor_requires_source`).
 
 **D-17: Nest 12 jako ESM, tymczasowo platforma Express.** Wybór Express/Fastify w fazie 1.
+
+**D-18: MinIO z obrazów Chainguard (`chainguard/minio:latest`).** Oficjalne obrazy `minio/minio` i `minio/mc` nie są już dostępne (Docker Hub i quay.io, także starsze tagi; sprawdzone 2026-12-11). Build Chainguard to ten sam serwer MinIO (zawiera też `mc`, używane do healthchecku i utworzenia bucketu). Ograniczenie: darmowo tylko tag `latest`, bez przypinania wersji. _Rewizja:_ przed hostingiem produkcyjnym (decyzja o S3: zarządzany S3/R2 albo alternatywa typu RustFS/SeaweedFS); kod ma używać wyłącznie API S3, bez funkcji specyficznych dla MinIO.
