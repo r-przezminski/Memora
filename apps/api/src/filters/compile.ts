@@ -108,8 +108,19 @@ function compileCondition(
         case 'hasNone':
           return sql<SqlBool>`NOT EXISTS (SELECT 1 ${from} AND ${ref(t, 'tag_id')} = ANY(${arrayParam(cond.value, 'uuid')}))`;
         case 'hasAll':
-          // Lista jest zdeduplikowana w parseFilter, a PK (user_id, owner, tag_id) wyklucza duplikaty powiązań.
-          return sql<SqlBool>`((SELECT count(*) ${from} AND ${ref(t, 'tag_id')} = ANY(${arrayParam(cond.value, 'uuid')})) = ${cond.value.length}::int8)`;
+          // P1 (docs/perf/phase0.md): count(*) = N liczone RAZ dla wszystkich właścicieli użytkownika
+          // (GROUP BY … HAVING), a nie skorelowane podzapytanie na każdy wiersz (144 ms → 0,7 ms przy
+          // 30 tys. notatek). Izolacja: podzapytanie filtruje po user_id kontekstu, a dopasowanie krotki
+          // obejmuje user_id wiersza zewnętrznego. Lista jest zdeduplikowana w parseFilter, a PK
+          // (user_id, owner, tag_id) wyklucza duplikaty powiązań.
+          return sql<SqlBool>`((${userId}, ${ownerId}) IN (
+            SELECT ${ref(t, 'user_id')}, ${ref(t, spec.ownerColumn)}
+            FROM ${sql.table(spec.table)} AS ${sql.id(t)}
+            WHERE ${ref(t, 'user_id')} = ${ctx.userId}::uuid
+              AND ${ref(t, 'tag_id')} = ANY(${arrayParam(cond.value, 'uuid')})
+            GROUP BY ${ref(t, 'user_id')}, ${ref(t, spec.ownerColumn)}
+            HAVING count(*) = ${cond.value.length}::int8
+          ))`;
         case 'isEmpty':
           return sql<SqlBool>`NOT EXISTS (SELECT 1 ${from})`;
         case 'isNotEmpty':

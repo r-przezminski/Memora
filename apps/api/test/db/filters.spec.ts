@@ -631,6 +631,26 @@ describe.skipIf(!onPostgres)('user isolation in filters', () => {
       [],
     );
     expect(await cards(where({ field: 'tags', cond: 'hasAny', value: [id('B.tag')] }))).toEqual([]);
+    // hasAll (GROUP BY … HAVING): cudzy tag ani mieszanka własnego i cudzego niczego nie dopasuje,
+    // a użytkownik B nadal widzi swoje.
+    expect(await cards(where({ field: 'tags', cond: 'hasAll', value: [id('B.tag')] }))).toEqual([]);
+    expect(
+      await cards(where({ field: 'tags', cond: 'hasAll', value: [id('anat'), id('B.tag')] })),
+    ).toEqual([]);
+    expect(
+      await cards(where({ field: 'tags', cond: 'hasAll', value: [id('B.tag')] }), ctxB),
+    ).toEqual(['B.card']);
+    expect(await resources(where({ field: 'tags', cond: 'hasAll', value: [id('anat')] }))).toEqual([
+      'rDiag',
+    ]);
+    expect(
+      await cards(
+        where({
+          op: 'not',
+          item: { field: 'tags', cond: 'hasAll', value: [id('anat'), id('exam')] },
+        }),
+      ),
+    ).toEqual(['c2a', 'c2b', 'c3', 'c4']);
     expect(
       await resources(where({ field: 'folder', cond: 'in', value: [id('B.folder')] })),
     ).toEqual([]);
