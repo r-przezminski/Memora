@@ -28,6 +28,9 @@ const ids = {} as {
   bFolder: string;
   bResource: string;
   bNote: string;
+  importJob: string;
+  importFile: string;
+  exportJob: string;
 };
 
 type Res = { status: number; body: unknown };
@@ -46,6 +49,8 @@ const aIds = (): string[] => [
   ids.note,
   ids.card,
   ids.savedFilter,
+  ids.importJob,
+  ids.exportJob,
 ];
 const expectNoAData = (body: unknown, label: string) => {
   const found = listIds(body).filter((id) => aIds().includes(id));
@@ -80,6 +85,9 @@ async function snapshotA(): Promise<unknown> {
     ['review_voids', 'user_id', 'log_id'],
     ['auth_sessions', 'user_id', 'id'],
     ['auth_accounts', 'user_id', 'id'],
+    ['files', 'user_id', 'id'],
+    ['import_jobs', 'user_id', 'id'],
+    ['export_jobs', 'user_id', 'id'],
   ] as const;
   const out: Record<string, unknown> = {};
   for (const [table, userCol, order] of tables) {
@@ -370,6 +378,54 @@ const CASES: Record<string, Case> = {
     status(res, 404, 'answer A card');
     expect(code(res)).toBe('CARD_NOT_FOUND');
   },
+  'POST /api/v1/imports/uploads': NOT_USER_SCOPED(
+    "creates a pending file under the caller's own key prefix",
+  ),
+  'POST /api/v1/imports': async () => {
+    const res = await B.post('/api/v1/imports').send({
+      fileId: ids.importFile,
+      format: 'csv',
+      idempotencyKey: uuidv7(),
+    });
+    status(res, 422, 'import from A file');
+    expect(code(res)).toBe('INVALID_REFERENCE');
+  },
+  'GET /api/v1/imports': async () =>
+    expectNoAData((await B.get('/api/v1/imports')).body, 'imports'),
+  'GET /api/v1/imports/{id}': async () =>
+    status(await B.get(`/api/v1/imports/${ids.importJob}`), 404, 'get A import'),
+  'PATCH /api/v1/imports/{id}/options': async () =>
+    status(
+      await B.patch(`/api/v1/imports/${ids.importJob}/options`).send({ options: {} }),
+      404,
+      'change A import options',
+    ),
+  'POST /api/v1/imports/{id}/confirm': async () =>
+    status(await B.post(`/api/v1/imports/${ids.importJob}/confirm`), 404, 'confirm A import'),
+  'POST /api/v1/imports/{id}/cancel': async () =>
+    status(await B.post(`/api/v1/imports/${ids.importJob}/cancel`), 404, 'cancel A import'),
+  'POST /api/v1/exports': async () => {
+    // B eksportuje z filtrem na id A: wynik nie może zawierać danych A.
+    const job = (await B.post('/api/v1/exports').send({ format: 'csv', filter: filterOnA('card') }))
+      .body as { id: string };
+    let current = { status: 'queued' } as { status: string };
+    for (let i = 0; i < 100 && current.status !== 'done'; i++) {
+      await new Promise((r) => setTimeout(r, 100));
+      current = (await B.get(`/api/v1/exports/${job.id}`)).body as { status: string };
+    }
+    expect(current.status).toBe('done');
+    const link = (await B.get(`/api/v1/exports/${job.id}/download`)).body as { url: string };
+    const csv = await (await fetch(link.url)).text();
+    expect(csv.trim().split('\n')).toHaveLength(1); // tylko nagłówek
+    expect(csv).not.toContain('sekret');
+  },
+  'GET /api/v1/exports': async () =>
+    expectNoAData((await B.get('/api/v1/exports')).body, 'exports'),
+  'GET /api/v1/exports/{id}': async () =>
+    status(await B.get(`/api/v1/exports/${ids.exportJob}`), 404, 'get A export'),
+  'GET /api/v1/exports/{id}/download': async () =>
+    status(await B.get(`/api/v1/exports/${ids.exportJob}/download`), 404, 'download A export'),
+
   'POST /api/v1/study/undo': async () => {
     const res = await B.post('/api/v1/study/undo').send({ logId: ids.log });
     status(res, 404, 'undo A answer');
@@ -428,6 +484,33 @@ beforeAll(async () => {
   ids.bNote = body(
     await B.post('/api/v1/notes').send({ template: 'basic', fields: { front: 'B', back: 'B' } }),
   ).id;
+
+  // Import A (podgląd gotowy = stan stabilny) i gotowy eksport A.
+  const up = (
+    await A.post('/api/v1/imports/uploads').send({ fileName: 'a.csv', contentType: 'text/csv' })
+  ).body as {
+    fileId: string;
+    upload: { url: string; fields: Record<string, string> };
+  };
+  const form = new FormData();
+  for (const [k, v] of Object.entries(up.upload.fields)) form.append(k, v);
+  form.append('file', new Blob(['front,back\nA import,sekret\n'], { type: 'text/csv' }));
+  await fetch(up.upload.url, { method: 'POST', body: form });
+  ids.importFile = up.fileId;
+  ids.importJob = body(
+    await A.post('/api/v1/imports').send({
+      fileId: up.fileId,
+      format: 'csv',
+      idempotencyKey: uuidv7(),
+    }),
+  ).id;
+  ids.exportJob = body(await A.post('/api/v1/exports').send({ format: 'native_json' })).id;
+  for (let i = 0; i < 150; i++) {
+    const imp = (await A.get(`/api/v1/imports/${ids.importJob}`)).body as { status: string };
+    const exp = (await A.get(`/api/v1/exports/${ids.exportJob}`)).body as { status: string };
+    if (imp.status === 'preview_ready' && exp.status === 'done') break;
+    await new Promise((r) => setTimeout(r, 100));
+  }
 
   snapshotBefore = await snapshotA();
 });
