@@ -1,0 +1,217 @@
+import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
+import { sql, type Selectable, type Transaction } from 'kysely';
+import { invalidReference, newId, notFound } from '../common/api.js';
+import { FolderContentRegistry } from '../common/folder-content.js';
+import type { Database } from '../db/database.js';
+import type { DB, Resources } from '../db/schema.js';
+import { ApiError } from '../http/problem.js';
+import { DATABASE } from '../infra/infra.module.js';
+import { OrganizationService } from '../organization/organization.service.js';
+import { normalizeUrl } from './url.js';
+
+// Zasoby biblioteki: dokument (Markdown), link, diagram (źródło Mermaid). Pliki i filmy: faza 3.
+// Tagi zasobu: resource_tags (tabela tego modułu); własność tagów i folderów sprawdza organization.
+
+export type ResourceRow = Selectable<Resources>;
+export type EditableType = 'document' | 'link' | 'diagram';
+
+export interface ResourceWithTags extends ResourceRow {
+  tagIds: string[];
+}
+
+export interface ResourceInput {
+  id?: string | undefined;
+  type: EditableType;
+  title: string;
+  description?: string | null | undefined;
+  folderId?: string | null | undefined;
+  url?: string | null | undefined;
+  bodyMd?: string | undefined;
+  tagIds?: string[] | undefined;
+}
+
+export type ResourcePatch = Partial<Omit<ResourceInput, 'id' | 'type'>>;
+
+@Injectable()
+export class LibraryService implements OnModuleInit {
+  constructor(
+    @Inject(DATABASE) private readonly db: Database,
+    private readonly org: OrganizationService,
+    private readonly folderContent: FolderContentRegistry,
+  ) {}
+
+  onModuleInit(): void {
+    this.folderContent.register({
+      name: 'resources',
+      moveToRoot: async (trx, userId, folderIds) => {
+        if (folderIds.length === 0) return;
+        await trx
+          .updateTable('resources')
+          .set({ folder_id: null })
+          .where('user_id', '=', userId)
+          .where('folder_id', 'in', folderIds)
+          .where('deleted_at', 'is', null)
+          .execute();
+      },
+      softDelete: async (trx, userId, folderIds, at) => {
+        if (folderIds.length === 0) return;
+        await trx
+          .updateTable('resources')
+          .set({ deleted_at: at })
+          .where('user_id', '=', userId)
+          .where('folder_id', 'in', folderIds)
+          .where('deleted_at', 'is', null)
+          .execute();
+      },
+    });
+  }
+
+  /** API publiczne: 422, jeśli zasób nie istnieje, jest usunięty albo cudzy. */
+  async assertResourceOwned(
+    userId: string,
+    resourceId: string | null | undefined,
+    path: string,
+    db: Database | Transaction<DB> = this.db,
+  ): Promise<void> {
+    if (resourceId === null || resourceId === undefined) return;
+    const row = await db
+      .selectFrom('resources')
+      .select('id')
+      .where('user_id', '=', userId)
+      .where('id', '=', resourceId)
+      .where('deleted_at', 'is', null)
+      .executeTakeFirst();
+    if (!row) throw invalidReference([{ path, message: 'resource does not exist' }]);
+  }
+
+  async get(userId: string, id: string): Promise<ResourceWithTags> {
+    const row = await this.db
+      .selectFrom('resources')
+      .selectAll()
+      .where('user_id', '=', userId)
+      .where('id', '=', id)
+      .where('deleted_at', 'is', null)
+      .executeTakeFirst();
+    if (!row) throw notFound('Resource');
+    return { ...row, tagIds: await this.tagIds(this.db, userId, id) };
+  }
+
+  async create(userId: string, input: ResourceInput): Promise<ResourceWithTags> {
+    await this.org.assertFolderOwned(userId, input.folderId, 'body.folderId');
+    await this.org.assertTagsOwned(userId, input.tagIds ?? [], 'body.tagIds');
+    const id = input.id ?? newId();
+    await this.db.transaction().execute(async (trx) => {
+      await trx
+        .insertInto('resources')
+        .values({
+          user_id: userId,
+          id,
+          type: input.type,
+          title: input.title,
+          description: input.description ?? null,
+          folder_id: input.folderId ?? null,
+          url: input.url ?? null,
+          url_normalized: input.url ? normalizeUrl(input.url) : null,
+          body_md: input.bodyMd ?? '',
+        })
+        .execute();
+      await this.setTags(trx, userId, id, input.tagIds ?? []);
+    });
+    return this.get(userId, id);
+  }
+
+  async update(userId: string, id: string, patch: ResourcePatch): Promise<ResourceWithTags> {
+    const current = await this.get(userId, id);
+    // Typ zasobu jest niezmienny; pola muszą pasować do typu.
+    if (patch.url !== undefined && current.type !== 'link' && current.type !== 'video') {
+      throw new ApiError(422, 'FIELD_NOT_APPLICABLE', `A ${current.type} resource has no url`, [
+        { path: 'body.url', message: 'only for links' },
+      ]);
+    }
+    if (patch.url === null && (current.type === 'link' || current.type === 'video')) {
+      throw new ApiError(422, 'FIELD_REQUIRED', 'A link needs a url', [
+        { path: 'body.url', message: 'required for links' },
+      ]);
+    }
+    if (patch.bodyMd !== undefined && current.type !== 'document' && current.type !== 'diagram') {
+      throw new ApiError(422, 'FIELD_NOT_APPLICABLE', `A ${current.type} resource has no body`, [
+        { path: 'body.bodyMd', message: 'only for documents and diagrams' },
+      ]);
+    }
+    if (patch.folderId !== undefined)
+      await this.org.assertFolderOwned(userId, patch.folderId, 'body.folderId');
+    if (patch.tagIds !== undefined)
+      await this.org.assertTagsOwned(userId, patch.tagIds, 'body.tagIds');
+    await this.db.transaction().execute(async (trx) => {
+      const set = {
+        ...(patch.title !== undefined ? { title: patch.title } : {}),
+        ...(patch.description !== undefined ? { description: patch.description } : {}),
+        ...(patch.folderId !== undefined ? { folder_id: patch.folderId } : {}),
+        ...(patch.url !== undefined
+          ? { url: patch.url, url_normalized: patch.url ? normalizeUrl(patch.url) : null }
+          : {}),
+        ...(patch.bodyMd !== undefined ? { body_md: patch.bodyMd } : {}),
+      };
+      if (Object.keys(set).length > 0) {
+        await trx
+          .updateTable('resources')
+          .set(set)
+          .where('user_id', '=', userId)
+          .where('id', '=', current.id)
+          .execute();
+      }
+      if (patch.tagIds !== undefined) await this.setTags(trx, userId, id, patch.tagIds);
+    });
+    return this.get(userId, id);
+  }
+
+  /** Soft delete. Notatki zachowują source_resource_id (zasób można przywrócić); filtry pomijają usunięte. */
+  async remove(userId: string, id: string): Promise<void> {
+    const res = await this.db
+      .updateTable('resources')
+      .set({ deleted_at: sql`now()` })
+      .where('user_id', '=', userId)
+      .where('id', '=', id)
+      .where('deleted_at', 'is', null)
+      .executeTakeFirst();
+    if (res.numUpdatedRows === 0n) throw notFound('Resource');
+  }
+
+  private async tagIds(
+    db: Database | Transaction<DB>,
+    userId: string,
+    id: string,
+  ): Promise<string[]> {
+    const rows = await db
+      .selectFrom('resource_tags')
+      .select('tag_id')
+      .where('user_id', '=', userId)
+      .where('resource_id', '=', id)
+      .orderBy('tag_id')
+      .execute();
+    return rows.map((r) => r.tag_id);
+  }
+
+  /** Zastępuje zbiór tagów zasobu. */
+  private async setTags(
+    trx: Transaction<DB>,
+    userId: string,
+    id: string,
+    tagIds: readonly string[],
+  ): Promise<void> {
+    const unique = [...new Set(tagIds)];
+    let del = trx
+      .deleteFrom('resource_tags')
+      .where('user_id', '=', userId)
+      .where('resource_id', '=', id);
+    if (unique.length > 0) del = del.where('tag_id', 'not in', unique);
+    await del.execute();
+    if (unique.length > 0) {
+      await trx
+        .insertInto('resource_tags')
+        .values(unique.map((tagId) => ({ user_id: userId, resource_id: id, tag_id: tagId })))
+        .onConflict((oc) => oc.doNothing())
+        .execute();
+    }
+  }
+}

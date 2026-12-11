@@ -1,12 +1,15 @@
 import { type DynamicModule, Global, Module, type Type } from '@nestjs/common';
 import { DiscoveryModule } from '@nestjs/core';
 import { LoggerModule } from 'nestjs-pino';
+import { CardsModule } from './cards/cards.module.js';
 import { ENV, type Env } from './config/env.js';
 import { HealthController } from './health/health.controller.js';
 import { ensureRequestId } from './http/request-id.js';
 import { IdentityModule } from './identity/identity.module.js';
 import { InfraModule } from './infra/infra.module.js';
+import { LibraryModule } from './library/library.module.js';
 import { MailModule } from './mail/mailer.js';
+import { OrganizationModule } from './organization/organization.module.js';
 
 // Moduł główny. Moduły domenowe (identity, library, organization, cards, scheduling, filters…)
 // dochodzą w kolejnych etapach fazy 1 i komunikują się przez publiczne serwisy.
@@ -35,6 +38,9 @@ export class AppModule {
         InfraModule,
         MailModule,
         IdentityModule,
+        OrganizationModule,
+        LibraryModule,
+        CardsModule,
         LoggerModule.forRoot({
           pinoHttp: {
             level: env.LOG_LEVEL,

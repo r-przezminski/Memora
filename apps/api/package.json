@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@memora/filters": "workspace:*",
+    "@memora/notes": "workspace:*",
     "@memora/scheduling": "workspace:*",
     "@nestjs/common": "^12.6.3",
     "@nestjs/core": "^12.6.3",
