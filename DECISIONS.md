@@ -437,3 +437,18 @@ Odpowiedzi właściciela na pytania planu fazy 2 (2026-12-12): zgoda na wszystki
 - **Następna karta od razu,** wysyłka odpowiedzi w tle z ponawianiem tym samym `logId`.
 - **Podświetlenie odpowiedzi bieżącej luki** na odwrocie karty cloze: opcja `cardSides` w `@memora/notes`.
 - **UUIDv7** z paczki `uuid`.
+
+**D-81: moduł nauki** (etap 5b, wdrożone; `apps/web/src/app/features/study`).
+
+- **Ekran startowy:** liczniki (nauka, powtórki, nowe) i pozostałe limity dla wybranego źródła (wszystko, folder z drzewa, zapisany filtr kart); „Ucz się (N)” według harmonogramu; osobny, oznaczony panel cramu (kolejność, liczba kart). Źródło w adresie sesji: `?source=all|folder:<id>|saved:<id>&mode=cram&order=…&limit=…`.
+- **Sesja** (`StudySession`, logika testowana bez DOM):
+  - partie po 30, dociąganie poniżej 10; cram ma jedną partię;
+  - przód → odsłonięcie (spacja/Enter) → oceny 1–4 z interwałami z `GET /cards/{id}/preview` (dni jako „~”, bo serwer stosuje fuzz);
+  - `logId` UUIDv7 nadawany w chwili oceny, `durationMs` od pokazania karty;
+  - rodzeństwo (nowe/powtórki tej notatki) odkładane lokalnie jak na serwerze, tylko w nauce według harmonogramu.
+  - **Karta oceniona w sesji nie wraca z partii, o którą zapytano przed potwierdzeniem jej odpowiedzi** (serwer mógł podać stary stan). Kolejność ustala licznik zdarzeń, nie zegar: potwierdzenie i zapytanie w tej samej milisekundzie byłyby nierozróżnialne (wyszło w teście).
+- **Odwrót cloze:** `cardSides(..., { markAnswer: true })` pogrubia odpowiedź bieżącej luki.
+- **Strona startowa aplikacji** pokazuje liczniki na dziś i skrót do nauki.
+- **Bez zone.js, dwa wnioski (poprawione w całej aplikacji):**
+  - `mat-select` z etykietami opcji tłumaczonymi pipe'em pokazywał pustą wartość: stan był poprawny, widok się nie odświeżał (też w ustawieniach od 4a). Takie selecty mają jawny `<mat-select-trigger>` z przetłumaczoną etykietą;
+  - `mat-select` nie używa `ngModel` (asynchroniczny zapis wartości), tylko `[value]` + `(selectionChange)`. Pola wiązane `[(ngModel)]` są sygnałami.

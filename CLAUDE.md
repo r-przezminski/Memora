@@ -287,4 +287,15 @@ Faza 5, etap 5a (API pod naukę): **zamknięty** (stan na 2026-12-12):
 
 - ✅ `folderId` (z podfolderami) w `GET /study/counts` i `/study/batch`, wykluczający się z `savedFilterId`, cudzy folder → 422; `GET /resources/{id}/download?disposition=inline` tylko dla PDF i obrazów (422 `INLINE_NOT_ALLOWED`); `cardSides(..., { markAnswer })` pogrubia odpowiedź bieżącej luki (D-80).
 - ✅ Testy: notes 13/13, e2e `study-sources.spec.ts` 3, macierz izolacji rozszerzona (folder A w kolejce B, podgląd inline A). Cały `test:db`: 256/256. OpenAPI i typy web odświeżone.
-- ⏳ Etapy 5b (moduł nauki), 5c (skrzynka odpowiedzi, cofanie), 5d (źródło w panelu), 5e (akceptacja): nie rozpoczęte.
+- ⏳ Etapy 5b–5e: patrz niżej.
+
+Faza 5, etap 5b (moduł nauki): **zamknięty** (stan na 2026-12-12):
+
+- ✅ Moduł `study` (D-81): ekran startowy z licznikami, limitami, wyborem źródła i cramem; sesja z partiami i dociąganiem, odsłanianiem, ocenami 1–4 z interwałami, skrótami (spacja/Enter, 1–4), odkładaniem rodzeństwa i ekranem końca; strona startowa z licznikami.
+- ✅ Testy web: 44 (model sesji 8: kolejność, odsłonięcie, UUIDv7, `durationMs`, dociąganie, pomijanie kart z niepotwierdzoną odpowiedzią, powrót karty po potwierdzeniu, rodzeństwo, cram; źródła; interwały). Testy Playwright z 4d przechodzą.
+- ✅ Smoke w przeglądarce:
+  - 6 nowych kart → sesja klawiaturą; luka ukryta, a na odwrocie pogrubiona; interwały na przyciskach;
+  - liczniki 0/0/6 → 1/0/5 → 3/0/0; rodzeństwo karty dwustronnej i drugiej luki odłożone;
+  - nowa sesja zaczyna od kart w nauce; cram z banerem nie zmienia liczników.
+  - Znalezione i poprawione: puste `mat-select` z tłumaczonymi opcjami (także w ustawieniach od 4a), `ngModel` na `mat-select`, obsługa skrótów odporna na cel zdarzenia niebędący elementem, układ przycisków ocen.
+- ⏳ Etapy 5c (skrzynka odpowiedzi, cofanie), 5d (źródło w panelu), 5e (akceptacja): nie rozpoczęte.
