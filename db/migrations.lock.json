@@ -8,5 +8,6 @@
   "007_saved_filters_and_imports.sql": "5b5a87f3169e723f2bef349cec19011597830495b382b3fb086eee3f4d8c3bb6",
   "008_cards_due_index.sql": "f162715bdc41da1cf52703c34bdca75e661266046d291e0060025b00f0cc9d5a",
   "009_auth.sql": "c1e19fbc162bcc71cbfb743489e26f569752a2ebee8ade86d89e95b07c8727b3",
-  "010_export_jobs.sql": "c43c5ecddf88f9ed03c33f1766592acfca8d0edc22a61093f18c1bd20a6c8f54"
+  "010_export_jobs.sql": "c43c5ecddf88f9ed03c33f1766592acfca8d0edc22a61093f18c1bd20a6c8f54",
+  "011_resource_files.sql": "e1e89b09945600b823c54751bc39038a4490c7b1cd60272d4cfe5c2546c37a2c"
 }
