@@ -407,3 +407,15 @@ Odpowiedzi właściciela na pytania planu fazy 2 (2026-12-12): zgoda na wszystki
 - **API:** lista `/resources/query` ma `mime`, `sizeBytes`, `embedProvider`, `tagIds` i typowany `processingStatus` (podzapytania skorelowane, strona ≤ 100).
 - **Poprawka parsera metadanych linków (D-73):** wycina `<script>`/`<style>`/`<noscript>`/`<template>` przed szukaniem `<head>`, bez limitu 512 kB. YouTube ma ok. 880 kB skryptów przed `<title>`, więc wcześniej tytuł się nie znajdował; przy okazji fałszywe `<meta>` w skryptach są ignorowane. Wejście nadal ogranicza `LINK_FETCH_MAX_BYTES`.
 - **Locale Angulara:** `registerLocaleData(pl)` przy starcie (DatePipe/DecimalPipe).
+
+**D-78: edytor filtrów** (etap 4c, wdrożone; `apps/web/src/app/filters`).
+
+- **Stan = AST:** szkic edytora ma dokładnie kształt AST z `@memora/filters`. Walidacja to ten sam `parseFilter` co na serwerze, a ścieżki problemów (`where.items[1].item.value`) wskazują wprost węzły edytora. Komunikaty `parseFilter` są mapowane na tłumaczenia (`issue-text.ts`).
+- **Generowanie z rejestru:** pola, operatory (`operatorsFor`), edytory wartości (według `FieldDef.type`), wartości enumów i facety poziomu 1 wynikają z rejestru podanego tokenem `FILTER_FIELDS` (domyślnie `FIELD_REGISTRY`); żaden komponent nie wymienia pól z nazwy. Test: fikcyjne pole (enum i bool) pojawia się jako facet, przełącznik i pozycja „Dodaj warunek”.
+- **Poziom 1:** tekst → wyszukiwanie (`contains`), enum → wybór (`in`), tagi → `hasAny`, bool → przełącznik (`is true`). Facety edytują warunki najwyższego poziomu tego samego AST, więc oba poziomy zawsze się zgadzają.
+- **Poziom 2:** grupy AND/OR, negacja każdego elementu, relacje `source`/`cards` jako zagnieżdżona grupa encji docelowej (najwyżej 2 poziomy relacji), daty względne (kotwica + dni) i bezwzględne, sortowanie po polach sortowalnych.
+- **Stosowanie:** tylko poprawny szkic, z opóźnieniem 300 ms. Niepoprawny zostaje w edytorze z komunikatami przy warunkach.
+- **Adres:** `?f=` zawiera AST skompresowany `deflate-raw` (natywne `CompressionStream`) w base64url, a bez `CompressionStream` surowy JSON. Dekodowanie jest odporne na śmieci i ma limit długości. Filtr dotyczy jednej encji: zmiana zakładki go czyści. Folder z drzewa jest dokładany jako warunek AND (`withFolder`).
+- **Zapisane filtry:** wczytanie do edytora, „Zapisz jako…”, zapis zmian, usunięcie.
+- **Bez zone.js – zasada:** w wiązaniach `[ngModel]`/`[input]` nie wolno tworzyć nowych tablic ani obiektów przy każdej detekcji zmian (stałe `EMPTY_LIST`/`EMPTY_GROUP`). Nowa tablica w `[ngModel]` powodowała nieskończoną pętlę aktualizacji; wykrył to test (wyczerpanie pamięci w procesie testów).
+- **i18n:** `scripts/check-i18n.mjs` (część `pnpm test` web) sprawdza zgodność kluczy PL/EN i pokrycie rejestru (pola, wartości, operatory, kotwice). Logowanie brakujących kluczy w Transloco wyłączone.

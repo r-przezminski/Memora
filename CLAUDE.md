@@ -248,4 +248,21 @@ Faza 4, etap 4b (biblioteka): **zamknięty** (stan na 2026-12-12):
   - 1013 zasobów: „1000+ zasobów”, kolejne strony przy przewijaniu.
   - Znalezione i poprawione: brak danych locale `pl` (DatePipe/DecimalPipe), utrata fokusu po zmianie kolejności, tytuł YouTube niewidoczny dla parsera.
 - ⚠️ Komunikaty błędów kotwic pochodzą z `@memora/notes` po angielsku (do przetłumaczenia przy edytorze filtrów albo w 4d).
-- ⏳ Etapy 4c (edytor filtrów), 4d (akceptacja: Playwright, Lighthouse): nie rozpoczęte.
+
+Faza 4, etap 4c (edytor filtrów): **zamknięty** (stan na 2026-12-12):
+
+- ✅ Edytor filtrów z rejestru pól (D-78):
+  - poziom 1: facety;
+  - poziom 2: grupy AND/OR/NOT, relacje, daty względne i bezwzględne, sortowanie;
+  - walidacja `parseFilter` z komunikatami przy warunkach;
+  - stan w adresie (`?f=`, deflate + base64url);
+  - zapisane filtry;
+  - połączenie z drzewem folderów biblioteki.
+- ✅ Testy web: 36 (model: ścieżki zgodne z `parseFilter`, operatory, facety, folder, kodek URL; edytor: **fikcyjne pole w rejestrze pojawia się w edytorze bez zmian w komponentach**, poprawny filtr stosowany, niepełny blokowany z polskim komunikatem). `scripts/check-i18n.mjs` w `pnpm test`. Bundle startowy 367 kB, bez zone.js.
+- ✅ Smoke w przeglądarce:
+  - facet tekstowy znajduje PDF po treści, filtr w adresie przetrwał przeładowanie;
+  - warunek „Stan” pusty → komunikat i brak zastosowania, „nowa” → 1 karta, negacja → 0 kart;
+  - zapis „Zapisz jako”, wyczyszczenie i wczytanie zapisanego filtra.
+  - Znalezione i poprawione: nieskończona pętla aktualizacji (nowa tablica w `[ngModel]` bez zone.js; złapana przez test), setki ostrzeżeń Transloco w konsoli (`translate()` w szablonie przed wczytaniem słownika), mylący komunikat pustej listy przy aktywnym filtrze.
+- `test:db` nie uruchamiany ponownie (brak zmian w API).
+- ⏳ Etap 4d (akceptacja: Playwright, Lighthouse a11y ≥ 90, czysty klon): nie rozpoczęty.
