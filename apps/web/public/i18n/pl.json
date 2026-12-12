@@ -119,7 +119,9 @@
     "UNTRUSTED_ORIGIN": "Żądanie z niedozwolonego adresu.",
     "INVALID_INPUT": "Popraw zaznaczone pola.",
     "PASSWORD_TOO_SHORT": "Hasło jest za krótkie.",
-    "INVALID_TOKEN": "Link jest nieprawidłowy albo wygasł."
+    "INVALID_TOKEN": "Link jest nieprawidłowy albo wygasł.",
+    "UNDO_NOT_LATEST": "Można cofnąć tylko najnowszą odpowiedź tej karty.",
+    "ALREADY_UNDONE": "Ta odpowiedź została już cofnięta."
   },
   "library": {
     "new": "Dodaj",
@@ -465,6 +467,19 @@
       "lapses": "najpierw z pomyłkami",
       "limit": "Liczba kart",
       "start": "Zacznij cram"
+    },
+    "undo": "Cofnij",
+    "undone": "Odpowiedź cofnięta",
+    "outbox": {
+      "pending": "{n, plural, =0 {wszystko wysłane} one {# odpowiedź czeka na wysłanie} few {# odpowiedzi czekają na wysłanie} many {# odpowiedzi czeka na wysłanie} other {# odpowiedzi czeka na wysłanie}}",
+      "failed": "{n, plural, one {# odrzucona} few {# odrzucone} many {# odrzuconych} other {# odrzuconej}}",
+      "retry": "Wyślij teraz"
     }
+  },
+  "outbox": {
+    "label": "{n, plural, one {# odpowiedź niewysłana} few {# odpowiedzi niewysłane} many {# odpowiedzi niewysłanych} other {# odpowiedzi niewysłanej}}",
+    "discard": "Usuń odrzuconą odpowiedź ({code})",
+    "signOutTitle": "Niewysłane odpowiedzi",
+    "signOutBody": "{n, plural, one {# odpowiedź nie została wysłana} few {# odpowiedzi nie zostały wysłane} many {# odpowiedzi nie zostało wysłanych} other {# odpowiedzi nie zostało wysłanych}} (brak połączenia albo błąd). Wylogowanie je usunie. Wylogować mimo to?"
   }
 }

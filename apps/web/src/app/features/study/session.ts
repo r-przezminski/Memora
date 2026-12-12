@@ -28,6 +28,8 @@ export interface SessionDeps {
 export interface AnsweredEntry {
   readonly card: StudyCard;
   readonly answer: AnswerBody;
+  /** Rodzeństwo zdjęte z kolejki przy tej odpowiedzi (wraca przy cofnięciu). */
+  readonly buried: readonly StudyCard[];
 }
 
 export class StudySession {
@@ -79,14 +81,13 @@ export class StudySession {
       durationMs: Math.max(0, Math.min(3_600_000, now.getTime() - this.shownAt)),
       mode: this.deps.mode,
     };
-    this.answered.update((list) => [...list, { card, answer }]);
-    this.queue.update((list) => {
-      const rest = list.slice(1);
-      if (this.deps.mode !== 'scheduled' || !this.deps.burySiblings) return rest;
-      return rest.filter(
-        (c) => !(c.noteId === card.noteId && (c.state === 'new' || c.state === 'review')),
-      );
-    });
+    const rest = this.queue().slice(1);
+    const bury = this.deps.mode === 'scheduled' && this.deps.burySiblings;
+    const isSibling = (c: StudyCard) =>
+      bury && c.noteId === card.noteId && (c.state === 'new' || c.state === 'review');
+    const buried = rest.filter(isSibling);
+    this.answered.update((list) => [...list, { card, answer, buried }]);
+    this.queue.set(rest.filter((c) => !isSibling(c)));
     this.revealed.set(false);
     this.markShown();
     this.confirmedAt.set(card.id, undefined);
@@ -96,16 +97,32 @@ export class StudySession {
         if (this.confirmedAt.has(card.id)) this.confirmedAt.set(card.id, ++this.seq);
       })
       .catch((err: unknown) => this.error.set(err));
+    void sent; // nauka nie czeka na sieć (skrzynka nadawcza, D-82)
     if (this.queue().length < REFILL_AT) void this.refill();
-    await sent;
     return answer;
   }
 
-  /** Przywrócenie karty na początek kolejki (po cofnięciu odpowiedzi). */
-  restore(card: StudyCard): void {
-    this.confirmedAt.delete(card.id);
-    this.queue.update((list) => [card, ...list.filter((c) => c.id !== card.id)]);
-    this.answered.update((list) => list.filter((e) => e.card.id !== card.id || e !== list.at(-1)));
+  /** Usunięcie wpisu z historii bez przywracania (np. serwer odmówił cofnięcia: 409). */
+  forget(entry: AnsweredEntry): void {
+    this.answered.update((list) => list.filter((e) => e !== entry));
+  }
+
+  /** Ostatnia odpowiedź tej sesji (do cofnięcia). */
+  lastAnswered(): AnsweredEntry | null {
+    return this.answered().at(-1) ?? null;
+  }
+
+  /**
+   * Cofnięcie ostatniej odpowiedzi w sesji: karta wraca na początek kolejki (w stanie sprzed
+   * odpowiedzi), a za nią rodzeństwo zdjęte przy tej odpowiedzi.
+   */
+  restore(entry: AnsweredEntry): void {
+    if (this.answered().at(-1) !== entry) return;
+    this.confirmedAt.delete(entry.card.id);
+    const back = [entry.card, ...entry.buried];
+    const ids = new Set(back.map((c) => c.id));
+    this.queue.update((list) => [...back, ...list.filter((c) => !ids.has(c.id))]);
+    this.answered.update((list) => list.slice(0, -1));
     this.revealed.set(false);
     this.markShown();
   }

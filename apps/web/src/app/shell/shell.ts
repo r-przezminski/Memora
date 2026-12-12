@@ -16,6 +16,10 @@ import { LANGS, LanguageService, type Lang } from '../core/i18n/i18n';
 import { MODULE_REGISTRY, navItems } from '../core/modules/registry';
 import { ThemeService, type ThemeMode } from '../core/theme/theme.service';
 import { NotifyService } from '../core/ui/notify.service';
+import { AnswerOutbox } from '../core/outbox/answer-outbox';
+import { confirm } from '../core/ui/confirm-dialog';
+import { MatDialog } from '@angular/material/dialog';
+import { MatBadgeModule } from '@angular/material/badge';
 
 // Powłoka dla zalogowanych: pasek z menu użytkownika, języka i motywu oraz nawigacja z rejestru
 // modułów (na wąskich ekranach wysuwana).
@@ -32,6 +36,7 @@ import { NotifyService } from '../core/ui/notify.service';
     MatButtonModule,
     MatMenuModule,
     MatTooltipModule,
+    MatBadgeModule,
     TranslocoPipe,
   ],
   templateUrl: './shell.html',
@@ -43,6 +48,8 @@ export class Shell {
   protected readonly theme = inject(ThemeService);
   private readonly notify = inject(NotifyService);
   private readonly router = inject(Router);
+  private readonly dialog = inject(MatDialog);
+  protected readonly outbox = inject(AnswerOutbox);
 
   protected readonly nav = navItems(inject(MODULE_REGISTRY));
   protected readonly langs = LANGS;
@@ -63,6 +70,20 @@ export class Shell {
   }
 
   protected async signOut(): Promise<void> {
+    // Niewysłane odpowiedzi (D-82): najpierw próba wysłania, potem świadoma decyzja – nigdy po cichu.
+    if (this.outbox.pendingCount() + this.outbox.failed().length > 0) {
+      const left = (await this.outbox.flush()) + this.outbox.failed().length;
+      if (left > 0) {
+        const ok = await confirm(this.dialog, {
+          titleKey: 'outbox.signOutTitle',
+          messageKey: 'outbox.signOutBody',
+          params: { n: left },
+          confirmKey: 'auth.signOut',
+        });
+        if (!ok) return;
+        this.outbox.clear();
+      }
+    }
     try {
       await this.session.signOut();
     } catch (err) {

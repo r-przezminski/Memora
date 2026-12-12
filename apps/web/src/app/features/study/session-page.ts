@@ -17,10 +17,12 @@ import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { cardSides, type NoteFields } from '@memora/notes';
 import { ApiClient } from '../../core/api/api-client';
+import { ApiProblem } from '../../core/api/problem';
 import { LanguageService } from '../../core/i18n/i18n';
 import { NotifyService } from '../../core/ui/notify.service';
 import { MarkdownView } from '../library/shared/markdown';
 import { intervalLabel } from './intervals';
+import { AnswerOutbox } from '../../core/outbox/answer-outbox';
 import { StudySession } from './session';
 import {
   cramSource,
@@ -59,6 +61,8 @@ export class StudySessionPage implements OnInit {
 
   private readonly api = inject(ApiClient);
   private readonly notify = inject(NotifyService);
+  protected readonly outbox = inject(AnswerOutbox);
+  protected readonly undoing = signal(false);
   protected readonly lang = inject(LanguageService).lang;
 
   protected readonly ratings = RATINGS;
@@ -92,6 +96,10 @@ export class StudySessionPage implements OnInit {
         for (const card of queue.slice(0, 2)) void this.loadPreview(card.id);
       });
     });
+    // Liczniki po każdym potwierdzeniu odpowiedzi przez serwer.
+    effect(() => {
+      if (this.outbox.confirmed() > 0) untracked(() => void this.refreshCounts());
+    });
     effect(() => {
       const err = this.session()?.error();
       if (err) untracked(() => this.notify.error(err));
@@ -120,11 +128,8 @@ export class StudySessionPage implements OnInit {
           : this.api.get('/api/v1/study/batch', {
               query: { ...sourceQuery(source), limit: batch },
             }),
-      submit: async (answer) => {
-        await this.api.post('/api/v1/study/answer', { body: answer });
-        void this.refreshCounts();
-      },
-      isPending: () => false,
+      submit: (answer) => this.outbox.enqueue(answer),
+      isPending: (cardId) => this.outbox.isPending(cardId),
     });
     this.session.set(session);
     await Promise.all([session.start(), this.refreshCounts()]);
@@ -168,12 +173,47 @@ export class StudySessionPage implements OnInit {
       });
   }
 
+  /**
+   * Cofnięcie ostatniej odpowiedzi (klawisz z): niewysłana – usunięcie ze skrzynki bez API;
+   * wysłana – POST /study/undo (409, gdy nie najnowsza albo już cofnięta). Karta wraca na
+   * początek kolejki w stanie sprzed odpowiedzi, razem z odłożonym rodzeństwem.
+   */
+  protected async undo(): Promise<void> {
+    const s = this.session();
+    const entry = s?.lastAnswered();
+    if (!s || !entry || this.undoing()) return;
+    const logId = entry.answer.logId;
+    this.undoing.set(true);
+    try {
+      if (!this.outbox.remove(logId)) {
+        await this.outbox.settled(logId); // właśnie wysyłana: czekamy na wynik
+        const left = this.outbox.find(logId);
+        if (left && !this.outbox.remove(logId)) return;
+        if (!left) await this.api.post('/api/v1/study/undo', { body: { logId } });
+      }
+      s.restore(entry);
+      this.previews.update((m) => {
+        const next = new Map(m);
+        next.delete(entry.card.id);
+        return next;
+      });
+      this.notify.info('study.undone');
+      void this.refreshCounts();
+    } catch (err) {
+      const code = err instanceof ApiProblem ? err.code : '';
+      this.notify.error(err);
+      if (code === 'UNDO_NOT_LATEST' || code === 'ALREADY_UNDONE') s.forget(entry);
+    } finally {
+      this.undoing.set(false);
+    }
+  }
+
   protected async checkAgain(): Promise<void> {
     await this.session()?.checkAgain();
     void this.refreshCounts();
   }
 
-  /** Skróty: spacja/Enter – odsłoń, 1–4 – ocena. Nie działają w polach tekstowych i z modyfikatorami. */
+  /** Skróty: spacja/Enter – odsłoń, 1–4 – ocena, z – cofnij. Nie działają w polach tekstowych i z modyfikatorami. */
   @HostListener('document:keydown', ['$event'])
   protected onKey(event: KeyboardEvent): void {
     const s = this.session();
@@ -187,6 +227,11 @@ export class StudySessionPage implements OnInit {
       if (target?.closest('button, a') && event.key === 'Enter') return; // Enter na przycisku: jego akcja
       event.preventDefault();
       s.reveal();
+      return;
+    }
+    if (event.key === 'z' || event.key === 'Z') {
+      event.preventDefault();
+      void this.undo();
       return;
     }
     if (s.revealed() && /^[1-4]$/.test(event.key)) {

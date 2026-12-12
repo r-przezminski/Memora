@@ -3,6 +3,26 @@
   <a mat-button routerLink="/study"
     ><mat-icon aria-hidden="true">arrow_back</mat-icon>{{ 'study.title' | transloco }}</a
   >
+  <span class="spacer"></span>
+  @if (outbox.pendingCount() > 0 || outbox.failed().length > 0) {
+    <p class="outbox" role="status">
+      <mat-icon aria-hidden="true">{{
+        outbox.failed().length > 0 ? 'cloud_off' : 'cloud_upload'
+      }}</mat-icon>
+      {{ 'study.outbox.pending' | transloco: { n: outbox.pendingCount() } }}
+      @if (outbox.failed().length > 0) {
+        · {{ 'study.outbox.failed' | transloco: { n: outbox.failed().length } }}
+      }
+      <button mat-button type="button" (click)="outbox.retryNow()">
+        {{ 'study.outbox.retry' | transloco }}
+      </button>
+    </p>
+  }
+  @if (session()?.lastAnswered()) {
+    <button mat-button type="button" (click)="undo()" [disabled]="undoing()" aria-keyshortcuts="z">
+      <mat-icon aria-hidden="true">undo</mat-icon>{{ 'study.undo' | transloco }} <kbd>z</kbd>
+    </button>
+  }
   @if (counts(); as c) {
     <p class="counts" aria-live="polite" [attr.aria-label]="'study.countsLabel' | transloco: c">
       <span class="learning">{{ c.learning }}</span>

@@ -10,6 +10,8 @@ import { MatRadioModule } from '@angular/material/radio';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
 import { canMove, visibleNodes, buildTree } from '../data/tree';
+
+export { confirm, ConfirmDialog } from '../../../core/ui/confirm-dialog';
 import type { Folder } from '../data/types';
 
 // Dialogi biblioteki: nazwa (nowy folder, zmiana nazwy), potwierdzenie, wybór folderu docelowego
@@ -64,28 +66,6 @@ export class PromptDialog {
     const value = this.value().trim();
     if (value) this.ref.close(value);
   }
-}
-
-interface ConfirmData {
-  readonly titleKey: string;
-  readonly messageKey: string;
-  readonly params?: Record<string, unknown>;
-  readonly confirmKey: string;
-}
-
-@Component({
-  imports: [MatDialogModule, MatButtonModule, TranslocoPipe],
-  template: `
-    <h2 mat-dialog-title>{{ data.titleKey | transloco }}</h2>
-    <mat-dialog-content>{{ data.messageKey | transloco: data.params }}</mat-dialog-content>
-    <mat-dialog-actions align="end">
-      <button mat-button mat-dialog-close cdkFocusInitial>{{ 'common.cancel' | transloco }}</button>
-      <button mat-flat-button [mat-dialog-close]="true">{{ data.confirmKey | transloco }}</button>
-    </mat-dialog-actions>
-  `,
-})
-export class ConfirmDialog {
-  protected readonly data = inject<ConfirmData>(MAT_DIALOG_DATA);
 }
 
 interface PickerData {
@@ -177,9 +157,6 @@ export async function prompt(dialog: MatDialog, data: PromptData): Promise<strin
   return firstValueFrom(
     dialog.open<PromptDialog, PromptData, string>(PromptDialog, { data }).afterClosed(),
   );
-}
-export async function confirm(dialog: MatDialog, data: ConfirmData): Promise<boolean> {
-  return (await firstValueFrom(dialog.open(ConfirmDialog, { data }).afterClosed())) === true;
 }
 export async function pickFolder(
   dialog: MatDialog,

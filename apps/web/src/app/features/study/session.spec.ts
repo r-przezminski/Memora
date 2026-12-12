@@ -105,14 +105,39 @@ describe('StudySession', () => {
     expect(cram.exhausted()).toBe(true); // cram: jedna partia
   });
 
-  it('restore puts the card back first and unrevealed', async () => {
-    const s = new StudySession(deps([[card('a'), card('b')], []]));
+  it('restore puts the card and its buried siblings back first, only for the last answer', async () => {
+    const s = new StudySession(deps([[card('a1', 'n'), card('b'), card('a2', 'n')], []]));
     await s.start();
     s.reveal();
     await s.rate(3);
-    s.restore(card('a'));
-    expect(s.queue().map((c) => c.id)).toEqual(['a', 'b']);
+    expect(s.queue().map((c) => c.id)).toEqual(['b']);
+    const first = s.lastAnswered();
+    s.reveal();
+    await s.rate(3);
+    if (first) s.restore(first); // nie ostatnia: bez zmian
+    expect(s.answered()).toHaveLength(2);
+    const last = s.lastAnswered();
+    if (last) s.restore(last);
+    expect(s.queue().map((c) => c.id)).toEqual(['b']);
+    const again = s.lastAnswered();
+    if (again) s.restore(again);
+    expect(s.queue().map((c) => c.id)).toEqual(['a1', 'a2', 'b']);
+    expect(s.revealed()).toBe(false);
     expect(s.answered()).toHaveLength(0);
+  });
+
+  it('rating does not wait for the network', async () => {
+    let release: () => void = () => undefined;
+    const d = deps([[card('a'), card('b')], []], {
+      submit: () => new Promise<void>((r) => (release = r)),
+    });
+    const s = new StudySession(d);
+    await s.start();
+    s.reveal();
+    const answer = await s.rate(3); // wysyłka wisi, a ocena się kończy
+    expect(answer?.cardId).toBe('a');
+    expect(s.current()?.id).toBe('b');
+    release();
   });
 });
 

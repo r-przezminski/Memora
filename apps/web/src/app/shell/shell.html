@@ -40,6 +40,41 @@
       }
       <span class="spacer"></span>
 
+      @if (outbox.pendingCount() + outbox.failed().length > 0) {
+        <button
+          mat-icon-button
+          [matMenuTriggerFor]="outboxMenu"
+          [attr.aria-label]="
+            'outbox.label' | transloco: { n: outbox.pendingCount() + outbox.failed().length }
+          "
+          [matTooltip]="
+            'outbox.label' | transloco: { n: outbox.pendingCount() + outbox.failed().length }
+          "
+        >
+          <mat-icon
+            aria-hidden="true"
+            [matBadge]="outbox.pendingCount() + outbox.failed().length"
+            matBadgeSize="small"
+            [matBadgeColor]="outbox.failed().length > 0 ? 'warn' : 'primary'"
+            >{{ outbox.failed().length > 0 ? 'cloud_off' : 'cloud_upload' }}</mat-icon
+          >
+        </button>
+        <mat-menu #outboxMenu="matMenu">
+          <p class="menu-text">
+            {{ 'outbox.label' | transloco: { n: outbox.pendingCount() + outbox.failed().length } }}
+          </p>
+          <button mat-menu-item (click)="outbox.retryNow()">
+            <mat-icon aria-hidden="true">sync</mat-icon>{{ 'study.outbox.retry' | transloco }}
+          </button>
+          @for (e of outbox.failed(); track e.answer.logId) {
+            <button mat-menu-item (click)="outbox.remove(e.answer.logId)">
+              <mat-icon aria-hidden="true">delete</mat-icon
+              >{{ 'outbox.discard' | transloco: { code: e.error?.code ?? '' } }}
+            </button>
+          }
+        </mat-menu>
+      }
+
       <button
         mat-icon-button
         [matMenuTriggerFor]="langMenu"

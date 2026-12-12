@@ -119,7 +119,9 @@
     "UNTRUSTED_ORIGIN": "Request from a disallowed address.",
     "INVALID_INPUT": "Fix the highlighted fields.",
     "PASSWORD_TOO_SHORT": "The password is too short.",
-    "INVALID_TOKEN": "The link is invalid or has expired."
+    "INVALID_TOKEN": "The link is invalid or has expired.",
+    "UNDO_NOT_LATEST": "Only the latest answer of this card can be undone.",
+    "ALREADY_UNDONE": "This answer has already been undone."
   },
   "library": {
     "new": "Add",
@@ -465,6 +467,19 @@
       "lapses": "most lapses first",
       "limit": "Number of cards",
       "start": "Start cram"
+    },
+    "undo": "Undo",
+    "undone": "Answer undone",
+    "outbox": {
+      "pending": "{n, plural, =0 {everything sent} one {# answer waiting to be sent} other {# answers waiting to be sent}}",
+      "failed": "{n, plural, one {# rejected} other {# rejected}}",
+      "retry": "Send now"
     }
+  },
+  "outbox": {
+    "label": "{n, plural, one {# unsent answer} other {# unsent answers}}",
+    "discard": "Delete rejected answer ({code})",
+    "signOutTitle": "Unsent answers",
+    "signOutBody": "{n, plural, one {# answer was not sent} other {# answers were not sent}} (no connection or an error). Signing out will delete them. Sign out anyway?"
   }
 }
