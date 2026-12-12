@@ -19,7 +19,8 @@
   "nav": {
     "home": "Start",
     "settings": "Ustawienia",
-    "library": "Biblioteka"
+    "library": "Biblioteka",
+    "study": "Nauka"
   },
   "shell": {
     "skipToContent": "Przejdź do treści",
@@ -80,7 +81,9 @@
   },
   "home": {
     "title": "Witaj, {name}",
-    "intro": "Biblioteka, fiszki i nauka pojawią się tu w kolejnych etapach. Na razie możesz ustawić strefę czasową i preferencje nauki."
+    "intro": "Twoje powtórki na dziś:",
+    "study": "Ucz się",
+    "library": "Biblioteka"
   },
   "settings": {
     "title": "Ustawienia",
@@ -419,6 +422,49 @@
       "done": "Filtr zapisany",
       "deleteTitle": "Usunąć zapisany filtr?",
       "deleteBody": "Filtr „{name}” zostanie usunięty."
+    }
+  },
+  "study": {
+    "title": "Nauka",
+    "source": "Co powtarzać",
+    "sourceAll": "Wszystko",
+    "sourceFolder": "Folder (z podfolderami)",
+    "sourceSaved": "Zapisany filtr kart",
+    "pickSource": "Wybierz folder albo filtr.",
+    "today": "Na dziś",
+    "learning": "W nauce",
+    "review": "Powtórki",
+    "new": "Nowe",
+    "remaining": "Dzisiaj zostało: nowe {newLeft} z {newLimit}, powtórki {reviewLeft} z {reviewLimit}.",
+    "start": "Ucz się ({n})",
+    "card": "Karta",
+    "front": "Przód karty",
+    "back": "Odpowiedź",
+    "show": "Pokaż odpowiedź",
+    "space": "spacja",
+    "rating": {
+      "1": "Powtórz",
+      "2": "Trudne",
+      "3": "Dobre",
+      "4": "Łatwe"
+    },
+    "countsLabel": "W nauce {learning}, powtórki {review}, nowe {new}",
+    "done": "Na dziś koniec!",
+    "doneCram": "Koniec powtórki dodatkowej",
+    "answered": "{n, plural, one {# odpowiedź} few {# odpowiedzi} many {# odpowiedzi} other {# odpowiedzi}} w tej sesji",
+    "learningLater": "{n, plural, one {# karta w nauce wróci} few {# karty w nauce wrócą} many {# kart w nauce wróci} other {# karty w nauce wróci}} za kilka minut.",
+    "checkAgain": "Sprawdź ponownie",
+    "backToStart": "Wróć do nauki",
+    "cram": {
+      "title": "Powtórka dodatkowa (cram)",
+      "hint": "Przegląd kart bez względu na terminy. Odpowiedzi nie zmieniają harmonogramu.",
+      "banner": "Powtórka dodatkowa – odpowiedzi nie zmieniają harmonogramu",
+      "order": "Kolejność",
+      "random": "losowo",
+      "due": "wg terminu",
+      "lapses": "najpierw z pomyłkami",
+      "limit": "Liczba kart",
+      "start": "Zacznij cram"
     }
   }
 }

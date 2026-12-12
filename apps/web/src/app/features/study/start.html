@@ -1,0 +1,103 @@
+<h1>{{ 'study.title' | transloco }}</h1>
+
+<div class="grid">
+  <mat-card appearance="outlined">
+    <mat-card-header
+      ><h2 mat-card-title>{{ 'study.source' | transloco }}</h2></mat-card-header
+    >
+    <mat-card-content>
+      <mat-radio-group
+        [ngModel]="kind()"
+        (ngModelChange)="kind.set($event)"
+        [attr.aria-label]="'study.source' | transloco"
+        class="sources"
+      >
+        <mat-radio-button value="all">{{ 'study.sourceAll' | transloco }}</mat-radio-button>
+        <mat-radio-button value="folder">{{ 'study.sourceFolder' | transloco }}</mat-radio-button>
+        @if (kind() === 'folder') {
+          <app-folder-select [(value)]="folderId" />
+        }
+        <mat-radio-button value="saved" [disabled]="saved().length === 0">{{
+          'study.sourceSaved' | transloco
+        }}</mat-radio-button>
+        @if (kind() === 'saved') {
+          <mat-form-field>
+            <mat-label>{{ 'filters.saved.title' | transloco }}</mat-label>
+            <mat-select [value]="savedId()" (selectionChange)="savedId.set($event.value)">
+              @for (f of saved(); track f.id) {
+                <mat-option [value]="f.id">{{ f.name }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        }
+      </mat-radio-group>
+    </mat-card-content>
+  </mat-card>
+
+  <mat-card appearance="outlined">
+    <mat-card-header
+      ><h2 mat-card-title>{{ 'study.today' | transloco }}</h2></mat-card-header
+    >
+    <mat-card-content>
+      @if (loading()) {
+        <mat-progress-bar mode="indeterminate" [attr.aria-label]="'common.loading' | transloco" />
+      }
+      @if (counts(); as c) {
+        <dl class="counts" aria-live="polite">
+          <div>
+            <dt>{{ 'study.learning' | transloco }}</dt>
+            <dd class="learning">{{ c.learning }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'study.review' | transloco }}</dt>
+            <dd class="review">{{ c.review }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'study.new' | transloco }}</dt>
+            <dd class="new">{{ c.new }}</dd>
+          </div>
+        </dl>
+        @if (remaining(); as r) {
+          <p class="hint">{{ 'study.remaining' | transloco: r }}</p>
+        }
+      } @else if (!loading()) {
+        <p class="hint">{{ 'study.pickSource' | transloco }}</p>
+      }
+    </mat-card-content>
+    <mat-card-actions>
+      <button mat-flat-button type="button" (click)="start()" [disabled]="!source() || due() === 0">
+        <mat-icon aria-hidden="true">play_arrow</mat-icon
+        >{{ 'study.start' | transloco: { n: due() } }}
+      </button>
+    </mat-card-actions>
+  </mat-card>
+
+  <mat-card appearance="outlined" class="cram">
+    <mat-card-header>
+      <h2 mat-card-title>{{ 'study.cram.title' | transloco }}</h2>
+    </mat-card-header>
+    <mat-card-content>
+      <p class="hint">{{ 'study.cram.hint' | transloco }}</p>
+      <div class="cram-fields">
+        <mat-form-field>
+          <mat-label>{{ 'study.cram.order' | transloco }}</mat-label>
+          <mat-select [value]="cramOrder()" (selectionChange)="cramOrder.set($event.value)">
+            <mat-select-trigger>{{ 'study.cram.' + cramOrder() | transloco }}</mat-select-trigger>
+            <mat-option value="random">{{ 'study.cram.random' | transloco }}</mat-option>
+            <mat-option value="due">{{ 'study.cram.due' | transloco }}</mat-option>
+            <mat-option value="lapses">{{ 'study.cram.lapses' | transloco }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'study.cram.limit' | transloco }}</mat-label>
+          <input matInput type="number" min="1" max="200" [(ngModel)]="cramLimit" />
+        </mat-form-field>
+      </div>
+    </mat-card-content>
+    <mat-card-actions>
+      <button mat-stroked-button type="button" (click)="cram()" [disabled]="!source()">
+        <mat-icon aria-hidden="true">bolt</mat-icon>{{ 'study.cram.start' | transloco }}
+      </button>
+    </mat-card-actions>
+  </mat-card>
+</div>

@@ -1,0 +1,87 @@
+<h1 class="visually-hidden">{{ (cram() ? 'study.cram.title' : 'study.title') | transloco }}</h1>
+<div class="top">
+  <a mat-button routerLink="/study"
+    ><mat-icon aria-hidden="true">arrow_back</mat-icon>{{ 'study.title' | transloco }}</a
+  >
+  @if (counts(); as c) {
+    <p class="counts" aria-live="polite" [attr.aria-label]="'study.countsLabel' | transloco: c">
+      <span class="learning">{{ c.learning }}</span>
+      <span class="review">{{ c.review }}</span>
+      <span class="new">{{ c.new }}</span>
+    </p>
+  }
+</div>
+
+@if (cram()) {
+  <p class="cram-banner" role="note">
+    <mat-icon aria-hidden="true">bolt</mat-icon>{{ 'study.cram.banner' | transloco }}
+  </p>
+}
+
+@if (session(); as s) {
+  @if (s.loading() && !s.current()) {
+    <mat-progress-bar mode="indeterminate" [attr.aria-label]="'common.loading' | transloco" />
+  }
+
+  @if (s.current(); as card) {
+    <section class="study" [attr.aria-label]="'study.card' | transloco">
+      <mat-card appearance="outlined" class="card">
+        <mat-card-content>
+          <section [attr.aria-label]="'study.front' | transloco">
+            <app-markdown [text]="sides()?.front ?? ''" />
+          </section>
+          @if (s.revealed()) {
+            <hr />
+            <section [attr.aria-label]="'study.back' | transloco" aria-live="polite">
+              <app-markdown [text]="sides()?.back ?? ''" />
+            </section>
+          }
+        </mat-card-content>
+      </mat-card>
+
+      <div class="actions">
+        @if (!s.revealed()) {
+          <button
+            mat-flat-button
+            type="button"
+            class="reveal"
+            (click)="reveal()"
+            aria-keyshortcuts="Space Enter"
+          >
+            {{ 'study.show' | transloco }} <kbd>{{ 'study.space' | transloco }}</kbd>
+          </button>
+        } @else {
+          @for (r of ratings; track r) {
+            <button
+              mat-stroked-button
+              type="button"
+              class="rating r{{ r }}"
+              (click)="rate(r)"
+              [attr.aria-keyshortcuts]="r"
+            >
+              <span class="rating-body">
+                <span class="rating-name"
+                  >{{ 'study.rating.' + r | transloco }} <kbd>{{ r }}</kbd></span
+                >
+                <span class="rating-interval">{{ labels()[r] }}</span>
+              </span>
+            </button>
+          }
+        }
+      </div>
+    </section>
+  } @else if (s.done()) {
+    <section class="done">
+      <mat-icon aria-hidden="true" class="big">task_alt</mat-icon>
+      <h2>{{ (cram() ? 'study.doneCram' : 'study.done') | transloco }}</h2>
+      <p>{{ 'study.answered' | transloco: { n: s.answered().length } }}</p>
+      @if (!cram() && (counts()?.learning ?? 0) > 0) {
+        <p class="hint">{{ 'study.learningLater' | transloco: { n: counts()?.learning ?? 0 } }}</p>
+        <button mat-stroked-button type="button" (click)="checkAgain()">
+          <mat-icon aria-hidden="true">refresh</mat-icon>{{ 'study.checkAgain' | transloco }}
+        </button>
+      }
+      <a mat-button routerLink="/study">{{ 'study.backToStart' | transloco }}</a>
+    </section>
+  }
+}

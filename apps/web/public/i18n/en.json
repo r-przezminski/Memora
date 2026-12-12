@@ -19,7 +19,8 @@
   "nav": {
     "home": "Home",
     "settings": "Settings",
-    "library": "Library"
+    "library": "Library",
+    "study": "Study"
   },
   "shell": {
     "skipToContent": "Skip to content",
@@ -80,7 +81,9 @@
   },
   "home": {
     "title": "Welcome, {name}",
-    "intro": "Library, flashcards and study will appear here in the next stages. For now you can set your time zone and study preferences."
+    "intro": "Your reviews for today:",
+    "study": "Study",
+    "library": "Library"
   },
   "settings": {
     "title": "Settings",
@@ -419,6 +422,49 @@
       "done": "Filter saved",
       "deleteTitle": "Delete saved filter?",
       "deleteBody": "Filter \"{name}\" will be deleted."
+    }
+  },
+  "study": {
+    "title": "Study",
+    "source": "What to study",
+    "sourceAll": "Everything",
+    "sourceFolder": "Folder (with subfolders)",
+    "sourceSaved": "Saved card filter",
+    "pickSource": "Pick a folder or a filter.",
+    "today": "Today",
+    "learning": "Learning",
+    "review": "Reviews",
+    "new": "New",
+    "remaining": "Left today: new {newLeft} of {newLimit}, reviews {reviewLeft} of {reviewLimit}.",
+    "start": "Study ({n})",
+    "card": "Card",
+    "front": "Card front",
+    "back": "Answer",
+    "show": "Show answer",
+    "space": "space",
+    "rating": {
+      "1": "Again",
+      "2": "Hard",
+      "3": "Good",
+      "4": "Easy"
+    },
+    "countsLabel": "Learning {learning}, reviews {review}, new {new}",
+    "done": "Done for today!",
+    "doneCram": "Extra review finished",
+    "answered": "{n, plural, one {# answer} other {# answers}} in this session",
+    "learningLater": "{n, plural, one {# learning card comes} other {# learning cards come}} back in a few minutes.",
+    "checkAgain": "Check again",
+    "backToStart": "Back to study",
+    "cram": {
+      "title": "Extra review (cram)",
+      "hint": "Review cards regardless of due dates. Answers do not change the schedule.",
+      "banner": "Extra review – answers do not change the schedule",
+      "order": "Order",
+      "random": "random",
+      "due": "by due date",
+      "lapses": "most lapses first",
+      "limit": "Number of cards",
+      "start": "Start cram"
     }
   }
 }

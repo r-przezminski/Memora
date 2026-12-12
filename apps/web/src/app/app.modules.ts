@@ -16,6 +16,13 @@ export const APP_MODULES: readonly FeatureModule[] = [
     loadChildren: () => import('./features/home/home.routes').then((m) => m.HOME_ROUTES),
   },
   {
+    id: 'study',
+    path: 'study',
+    access: 'auth',
+    nav: { labelKey: 'nav.study', icon: 'school', order: 5 },
+    loadChildren: () => import('./features/study/study.routes').then((m) => m.STUDY_ROUTES),
+  },
+  {
     id: 'library',
     path: 'library',
     access: 'auth',

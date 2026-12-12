@@ -9,7 +9,7 @@ test('rejestracja i logowanie → folder → notatki → filtr → lista (stan w
   await registerAndSignIn(page, newAccount('flow'));
 
   // Biblioteka i nowy folder
-  await page.getByRole('link', { name: 'Biblioteka' }).click();
+  await page.getByLabel('Nawigacja główna').getByRole('link', { name: 'Biblioteka' }).click();
   await expect(page.getByRole('tree', { name: 'Foldery' })).toBeVisible();
   await page.getByRole('button', { name: 'Nowy folder' }).click();
   await page.getByRole('dialog').getByLabel('Nazwa folderu').fill('Biologia E2E');
