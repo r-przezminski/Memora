@@ -170,3 +170,9 @@ Niezweryfikowane lub otwarte po fazie 2:
 - retencja i sprzątanie plików importu/eksportu w S3 (faza 7);
 - import/eksport plików zasobów (`file`) – tylko metadane;
 - obciążenie wielu dużych importów naraz (test akceptacyjny: jeden duży + jeden mały).
+
+Faza 3, etap 3a (pliki): **zamknięty** (stan na 2026-12-12):
+
+- ✅ `POST /api/v1/resources/uploads`, zasób `file`, `GET /api/v1/resources/{id}/download` (D-70, D-71): typ po zawartości (PDF, DOCX bez makr, TXT/MD w UTF-8, PNG, JPEG, GIF, WebP), sha256 i duplikaty w workerze (kolejka `files`), limit na plik i na użytkownika. Migracja 011 (unikalny `file_id` zasobu; zastosowana na dev, zamrożona; 11 migracji).
+- ✅ Testy: unit 4 (`sniff`; api unit 31/31), e2e 8 (`files.spec.ts`; m.in. podszyty plik wykonywalny, upload większy niż deklaracja, równoległe przypięcie, limit przy równoległych rezerwacjach), macierz izolacji 63/63. Sprawdzone mutacyjnie: bez blokady limitu i bez odrzucania typu padają po 1 teście (2/2 przebiegi). Cały `test:db`: 233/233.
+- ⏳ Etapy 3b (ekstrakcja), 3c (linki, SSRF), 3d (filmy, kotwice), 3e (akceptacja): nie rozpoczęte.

@@ -298,3 +298,25 @@ Odpowiedzi właściciela na pytania planu fazy 2 (2026-12-12): zgoda na wszystki
 - Limity: ogólny limit API na użytkownika (D-59) plus limity zadań (D-66, D-68) i rozmiaru pliku w polityce presigned POST.
 - **Izolacja:** wszystkie 12 tras w macierzy; migawka A obejmuje `files`, `import_jobs`, `export_jobs`. Eksport B z filtrem na id A daje pusty plik. `POST /imports/uploads` jest oznaczony jako niezależny od danych innych (tworzy plik pod prefiksem wywołującego).
 - **Akceptacja (test e2e, 50 tys. wierszy CSV przez HTTP i worker):** w trakcie importu A użytkownik B dostaje odpowiedź API w ok. 21 ms i przeprowadza własny import do końca, zanim A skończy. Wynik zapisu A = plan z podglądu (create, skip, karty, tagi); liczba notatek i kart w bazie zgodna.
+
+**D-70: faza 3, ustalenia** (plan fazy 3 zaakceptowany 2026-12-12).
+
+- **Upload: presigned POST zamiast PUT** ze specyfikacji (odstępstwo od tekstu, za zgodą). Polityka POST wymusza klucz i zakres rozmiaru; PUT nie ogranicza rozmiaru.
+- **Biblioteki:** PDF `unpdf` (pdf.js), DOCX `mammoth`, MIME własna lista sygnatur (bez `file-type`), SSRF `undici` + `ipaddr.js`.
+- **Dozwolone pliki:** PDF, DOCX, TXT/MD (UTF-8), PNG, JPEG, GIF, WebP. Obrazy bez ekstrakcji (bez OCR). Reszta odrzucana (422).
+- **Duplikaty (ten sam sha256 u użytkownika):** nie blokują; zasób dostaje `metadata.duplicateOf`.
+- **Limity (konfigurowalne):** 50 MB na plik, 2 GB na użytkownika; ekstrakcja 60 s, 512 MB, do 5 mln znaków (nadmiar obcinany z flagą); linki 5 s, 1 MB, 5 przekierowań.
+- **Metadane linków:** tylko porty 80 i 443; tytuł, opis, nazwa witryny, adres `og:image` jako tekst (obrazu nie pobieramy). Pobieranie można wyłączyć zmienną środowiskową.
+- **Osadzanie filmów:** YouTube (`youtube-nocookie.com`) i Vimeo; inne adresy to link z kotwicą czasu.
+- **Usunięcie zasobu `file`:** miękkie; obiekt w S3 usuwa twarde usunięcie i retencja (faza 7).
+- **Testy SSRF:** walidator adresów wstrzykiwany (test przepuszcza jeden port lokalnego serwera); produkcja nie ma zmiennej otwierającej adresy wewnętrzne.
+
+**D-71: pliki zasobów** (etap 3a, wdrożone; `ResourceFilesService`).
+
+- **Przebieg:** `POST /resources/uploads` (nazwa, zadeklarowany typ, rozmiar) rezerwuje miejsce i zwraca presigned POST z górną granicą rozmiaru równą zadeklarowanej. Po uploadzie `POST /resources {type:'file', fileId}` (tytuł domyślnie = nazwa pliku).
+- **Typ po zawartości** (`src/files/sniff.ts`, zamknięta lista z D-70). DOCX = ZIP z `[Content_Types].xml` i `word/document.xml`, sprawdzany przez katalog centralny bez rozpakowywania; z `word/vbaProject.bin` (makra) odrzucany. Tekst = poprawny UTF-8 bez NUL, `.md`/`.markdown` → `text/markdown`. Niedozwolony typ → 422 `UNSUPPORTED_FILE_TYPE`, obiekt usunięty z S3, plik `failed`.
+- **Zapisywany jest typ wykryty**, nie zadeklarowany; pobranie przez presigned GET wymusza ten typ i `attachment`.
+- **Worker** (kolejka `files`): sha256 strumieniowo, `files.status = ready`, `processing_status` `pending → processing → done`. Ostatnia nieudana próba → `failed` z ogólnym komunikatem.
+- **Duplikaty:** `metadata.duplicateOf` = najstarszy (po id) inny żywy zasób z plikiem o tym samym sha256.
+- **Plik należy do jednego zasobu:** unikalny indeks `resources (user_id, file_id)` (migracja 011); równoległe próby → jeden 201, reszta 409/422. Plik importu (inna kategoria klucza) albo cudzy → 422 `INVALID_REFERENCE`.
+- **Limity:** `FILE_MAX_BYTES` (50 MB) → 422 `FILE_TOO_LARGE`; `FILE_QUOTA_BYTES` (2 GB) → 422 `STORAGE_QUOTA_EXCEEDED`. Liczą się pliki zasobów poza `failed` oraz rezerwacje bez zasobu młodsze niż godzina. Rezerwacje są serializowane blokadą doradczą per użytkownik, więc równoległe żądania nie przekroczą limitu (sprawdzone mutacyjnie). Miękko usunięty zasób nadal zajmuje miejsce do twardego usunięcia (faza 7).
