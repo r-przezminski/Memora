@@ -4,7 +4,7 @@ import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { authGuard, safeReturnUrl, sessionExpiredInterceptor } from './guards';
+import { authGuard, guestGuard, safeReturnUrl, sessionExpiredInterceptor } from './guards';
 import { SessionService } from './session.service';
 
 @Component({ template: '' })
@@ -38,6 +38,8 @@ describe('auth guards', () => {
       providers: [
         provideRouter([
           { path: 'auth/login', component: Blank },
+          { path: 'auth/register', canMatch: [guestGuard], component: Blank },
+          { path: '', component: Blank },
           { path: 'private/page', canMatch: [authGuard], component: Blank },
         ]),
         provideHttpClient(withInterceptors([sessionExpiredInterceptor])),
@@ -78,6 +80,14 @@ describe('auth guards', () => {
     (await nextRequest(http, '/api/v1/me')).flush(profile);
     await nav;
     expect(router.url).toBe('/private/page');
+  });
+
+  it('a signed-in user opening a guest page after a fresh load is sent home', async () => {
+    // Sesja nieznana → strażnik czeka na /me, a dopiero potem buduje przekierowanie.
+    const nav = router.navigateByUrl('/auth/register');
+    (await nextRequest(http, '/api/v1/me')).flush(profile);
+    await nav;
+    expect(router.url).toBe('/');
   });
 
   it('a 401 from any API call ends the session and sends the user to login', async () => {

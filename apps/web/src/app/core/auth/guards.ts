@@ -20,9 +20,11 @@ export const authGuard: CanMatchFn = async (_route, segments): Promise<boolean |
 
 /** Trasa tylko dla niezalogowanych (logowanie, rejestracja): zalogowany trafia na start. */
 export const guestGuard: CanMatchFn = async (): Promise<boolean | UrlTree> => {
+  // inject() tylko przed pierwszym await: później nie ma już kontekstu wstrzykiwania (NG0203).
   const session = inject(SessionService);
+  const router = inject(Router);
   if (session.status() === 'unknown') await session.refresh().catch(() => session.clear());
-  return session.isAuthenticated() ? inject(Router).createUrlTree(['/']) : true;
+  return session.isAuthenticated() ? router.createUrlTree(['/']) : true;
 };
 
 /** /returnUrl tylko jako ścieżka wewnętrzna (bez open redirect). */
