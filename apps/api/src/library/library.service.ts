@@ -4,7 +4,7 @@ import { invalidReference, newId, notFound } from '../common/api.js';
 import { FolderContentRegistry } from '../common/folder-content.js';
 import { QuotaService } from '../common/quota.js';
 import type { Database } from '../db/database.js';
-import type { DB, Resources } from '../db/schema.js';
+import type { DB, Json, Resources } from '../db/schema.js';
 import { ApiError } from '../http/problem.js';
 import { DATABASE } from '../infra/infra.module.js';
 import { OrganizationService } from '../organization/organization.service.js';
@@ -13,6 +13,7 @@ import {
   type FileRow,
   type InspectedFile,
 } from './resource-files.service.js';
+import { ResourceLinksService } from './resource-links.service.js';
 import { normalizeUrl } from './url.js';
 
 // Zasoby biblioteki: dokument (Markdown), link, diagram (źródło Mermaid), plik (faza 3a,
@@ -64,6 +65,7 @@ export class LibraryService implements OnModuleInit {
     private readonly folderContent: FolderContentRegistry,
     private readonly quota: QuotaService,
     private readonly files: ResourceFilesService,
+    private readonly links: ResourceLinksService,
   ) {}
 
   onModuleInit(): void {
@@ -137,7 +139,10 @@ export class LibraryService implements OnModuleInit {
         throw invalidReference([{ path: 'body.fileId', message: 'required for files' }]);
       file = await this.files.inspect(userId, input.fileId);
     }
-    const title = input.title ?? file?.originalName ?? '';
+    // Link bez tytułu: tymczasowo host; worker zastąpi go tytułem strony (metadata.titleFromUrl).
+    const linkHost = input.type === 'link' && input.url ? new URL(input.url).hostname : null;
+    const title = input.title ?? file?.originalName ?? linkHost ?? '';
+    const fetchLink = input.type === 'link' && this.links.enabled;
     await this.db.transaction().execute(async (trx) => {
       if (file) await this.files.markInspected(trx, userId, file);
       await trx
@@ -153,12 +158,16 @@ export class LibraryService implements OnModuleInit {
           url_normalized: input.url ? normalizeUrl(input.url) : null,
           body_md: input.bodyMd ?? '',
           file_id: file?.id ?? null,
-          processing_status: file ? 'pending' : 'none',
+          processing_status: file || fetchLink ? 'pending' : 'none',
+          ...(input.type === 'link' && input.title === undefined
+            ? { metadata: JSON.stringify({ titleFromUrl: true }) }
+            : {}),
         })
         .execute();
       await this.setTags(trx, userId, id, input.tagIds ?? []);
     });
     if (file) await this.files.enqueue(userId, file.id);
+    if (fetchLink) await this.links.enqueue(userId, id);
     return this.get(userId, id);
   }
 
@@ -184,9 +193,21 @@ export class LibraryService implements OnModuleInit {
       await this.org.assertFolderOwned(userId, patch.folderId, 'body.folderId');
     if (patch.tagIds !== undefined)
       await this.org.assertTagsOwned(userId, patch.tagIds, 'body.tagIds');
+    const urlChanged = patch.url !== undefined && patch.url !== current.url;
+    // Ręcznie ustawiony tytuł nie zostanie nadpisany tytułem strony; nowy adres unieważnia
+    // stare metadane i (dla linków) zleca ponowne pobranie.
+    const dropKeys = [
+      ...(urlChanged ? ['link'] : []),
+      ...(patch.title !== undefined ? ['titleFromUrl'] : []),
+    ];
+    const refetch = urlChanged && current.type === 'link' && this.links.enabled;
     await this.db.transaction().execute(async (trx) => {
       const set = {
         ...(patch.title !== undefined ? { title: patch.title } : {}),
+        ...(dropKeys.length > 0
+          ? { metadata: sql<Json>`metadata - ${sql.val(dropKeys)}::text[]` }
+          : {}),
+        ...(refetch ? { processing_status: 'pending', processing_error: null } : {}),
         ...(patch.description !== undefined ? { description: patch.description } : {}),
         ...(patch.folderId !== undefined ? { folder_id: patch.folderId } : {}),
         ...(patch.url !== undefined
@@ -204,6 +225,7 @@ export class LibraryService implements OnModuleInit {
       }
       if (patch.tagIds !== undefined) await this.setTags(trx, userId, id, patch.tagIds);
     });
+    if (refetch) await this.links.enqueue(userId, id);
     return this.get(userId, id);
   }
 
@@ -222,8 +244,16 @@ export class LibraryService implements OnModuleInit {
   /** Ponowne przetworzenie pliku zasobu (sha256, duplikaty, ekstrakcja). */
   async reprocess(userId: string, id: string): Promise<ResourceWithTags> {
     const resource = await this.get(userId, id);
+    if (resource.type === 'link') {
+      await this.links.reprocess(userId, id, resource.processing_status);
+      return this.get(userId, id);
+    }
     if (resource.type !== 'file' || !resource.file) {
-      throw new ApiError(422, 'FIELD_NOT_APPLICABLE', `A ${resource.type} resource has no file`);
+      throw new ApiError(
+        422,
+        'FIELD_NOT_APPLICABLE',
+        `A ${resource.type} resource cannot be processed`,
+      );
     }
     await this.files.reprocess(userId, id, resource.file.id, resource.processing_status);
     return this.get(userId, id);

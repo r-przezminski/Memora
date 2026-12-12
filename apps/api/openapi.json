@@ -4668,6 +4668,7 @@
                         "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
                       },
                       "title": {
+                        "description": "Defaults to the page title (fetched in the background)",
                         "type": "string"
                       },
                       "description": {
@@ -4700,7 +4701,7 @@
                         "format": "uri"
                       }
                     },
-                    "required": ["type", "title", "url"],
+                    "required": ["type", "url"],
                     "additionalProperties": false
                   },
                   {
@@ -5228,7 +5229,7 @@
     "/api/v1/resources/{id}/reprocess": {
       "post": {
         "operationId": "Resources_reprocess",
-        "summary": "Process the file of a file resource again (hash, duplicates, text extraction)",
+        "summary": "Process a file (hash, duplicates, text extraction) or fetch link metadata again",
         "tags": ["Resources"],
         "parameters": [
           {
@@ -8114,6 +8115,42 @@
               }
             ]
           },
+          "link": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": ["string", "null"]
+                  },
+                  "description": {
+                    "type": ["string", "null"]
+                  },
+                  "siteName": {
+                    "type": ["string", "null"]
+                  },
+                  "image": {
+                    "description": "Address only; the image is not fetched or proxied",
+                    "type": ["string", "null"]
+                  },
+                  "finalUrl": {
+                    "type": "string"
+                  },
+                  "fetchedAt": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                  }
+                },
+                "required": ["title", "description", "siteName", "image", "finalUrl", "fetchedAt"],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Page metadata fetched for links (null before fetching or after a failure)"
+          },
           "extract": {
             "anyOf": [
               {
@@ -8193,6 +8230,7 @@
           "processingStatus",
           "processingError",
           "file",
+          "link",
           "extract",
           "duplicateOf",
           "tagIds",
@@ -8365,6 +8403,42 @@
               }
             ]
           },
+          "link": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": ["string", "null"]
+                  },
+                  "description": {
+                    "type": ["string", "null"]
+                  },
+                  "siteName": {
+                    "type": ["string", "null"]
+                  },
+                  "image": {
+                    "description": "Address only; the image is not fetched or proxied",
+                    "type": ["string", "null"]
+                  },
+                  "finalUrl": {
+                    "type": "string"
+                  },
+                  "fetchedAt": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                  }
+                },
+                "required": ["title", "description", "siteName", "image", "finalUrl", "fetchedAt"],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Page metadata fetched for links (null before fetching or after a failure)"
+          },
           "extract": {
             "anyOf": [
               {
@@ -8444,6 +8518,7 @@
           "processingStatus",
           "processingError",
           "file",
+          "link",
           "extract",
           "duplicateOf",
           "tagIds",

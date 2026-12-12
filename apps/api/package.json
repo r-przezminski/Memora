@@ -30,6 +30,7 @@
     "better-auth": "^1.7.30",
     "bullmq": "^6.7.13",
     "ioredis": "^6.1.1",
+    "ipaddr.js": "^2.5.0",
     "kysely": "^0.29.9",
     "mammoth": "^1.13.1",
     "nestjs-pino": "^5.3.2",
@@ -38,6 +39,7 @@
     "pino-http": "^11.0.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
+    "undici": "^8.14.1",
     "unpdf": "^3.0.0",
     "zod": "^4.6.7"
   },

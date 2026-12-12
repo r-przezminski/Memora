@@ -104,6 +104,17 @@ export const envSchema = z.object({
   /** Dłuższy tekst jest obcinany (metadata.extract.truncated); CHECK w bazie: 20 mln. */
   EXTRACT_MAX_CHARS: z.coerce.number().int().min(1000).max(20_000_000).default(5_000_000),
 
+  // Metadane linków (D-73). Polityka adresów (SSRF) nie jest konfigurowalna zmiennymi.
+  LINK_FETCH_ENABLED: bool.default(true),
+  LINK_FETCH_TIMEOUT_MS: z.coerce.number().int().min(100).max(30_000).default(5000),
+  LINK_FETCH_MAX_BYTES: z.coerce
+    .number()
+    .int()
+    .min(1024)
+    .max(10_000_000)
+    .default(1024 * 1024),
+  LINK_FETCH_MAX_REDIRECTS: z.coerce.number().int().min(0).max(10).default(5),
+
   // Import i eksport (D-63).
   IMPORT_MAX_BYTES: z.coerce
     .number()

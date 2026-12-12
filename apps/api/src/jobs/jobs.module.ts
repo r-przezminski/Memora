@@ -21,7 +21,7 @@ import { ENV, type Env } from '../config/env.js';
 // Proces API tylko dodaje zadania. Workery startują wyłącznie przy RUN_WORKERS=true
 // (proces dist/worker.js; testy e2e uruchamiają je w tym samym procesie).
 
-export const QUEUE_NAMES = ['import', 'export', 'files'] as const;
+export const QUEUE_NAMES = ['import', 'export', 'files', 'links'] as const;
 export type QueueName = (typeof QUEUE_NAMES)[number];
 
 export interface UserJobData {

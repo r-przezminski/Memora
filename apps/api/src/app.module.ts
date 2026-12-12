@@ -12,6 +12,11 @@ import { ImportExportModule } from './import-export/import-export.module.js';
 import { InfraModule } from './infra/infra.module.js';
 import { JobsModule } from './jobs/jobs.module.js';
 import { LibraryModule } from './library/library.module.js';
+import {
+  DEFAULT_LINK_POLICY,
+  LINK_FETCH_POLICY,
+  type LinkFetchPolicy,
+} from './links/address-policy.js';
 import { MailModule } from './mail/mailer.js';
 import { OrganizationModule } from './organization/organization.module.js';
 import { RateLimitModule } from './ratelimit/ratelimit.module.js';
@@ -24,8 +29,15 @@ import { StorageModule } from './storage/storage.service.js';
 @Global()
 @Module({})
 class ConfigModule {
-  static forRoot(env: Env): DynamicModule {
-    return { module: ConfigModule, providers: [{ provide: ENV, useValue: env }], exports: [ENV] };
+  static forRoot(env: Env, options: AppModuleOptions): DynamicModule {
+    return {
+      module: ConfigModule,
+      providers: [
+        { provide: ENV, useValue: env },
+        { provide: LINK_FETCH_POLICY, useValue: options.linkFetchPolicy ?? DEFAULT_LINK_POLICY },
+      ],
+      exports: [ENV, LINK_FETCH_POLICY],
+    };
   }
 }
 
@@ -34,6 +46,11 @@ export interface AppModuleOptions {
   readonly extraControllers?: readonly Type[];
   /** Dodatkowe providery (tylko testy, np. sondy kolejek). */
   readonly extraProviders?: readonly Type[];
+  /**
+   * Polityka adresów przy pobieraniu metadanych linków (tylko testy: przepuszczenie lokalnego
+   * serwera). Celowo nie ma odpowiednika w zmiennych środowiskowych (D-70, D-73).
+   */
+  readonly linkFetchPolicy?: LinkFetchPolicy;
 }
 
 @Module({})
@@ -42,7 +59,7 @@ export class AppModule {
     return {
       module: AppModule,
       imports: [
-        ConfigModule.forRoot(env),
+        ConfigModule.forRoot(env, options),
         DiscoveryModule,
         InfraModule,
         MailModule,

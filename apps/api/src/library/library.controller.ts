@@ -36,7 +36,14 @@ const common = {
 const createResource = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('document'), ...common, bodyMd: bodyMd.optional() }),
   z.strictObject({ type: z.literal('diagram'), ...common, bodyMd: bodyMd.optional() }),
-  z.strictObject({ type: z.literal('link'), ...common, url }),
+  z.strictObject({
+    type: z.literal('link'),
+    ...common,
+    title: title
+      .optional()
+      .meta({ description: 'Defaults to the page title (fetched in the background)' }),
+    url,
+  }),
   z.strictObject({
     type: z.literal('file'),
     ...common,
@@ -105,6 +112,22 @@ const resourceSchema = z
     processingStatus: z.enum(['none', 'pending', 'processing', 'done', 'failed']),
     processingError: z.string().nullable(),
     file: fileSchema.nullable(),
+    link: z
+      .object({
+        title: z.string().nullable(),
+        description: z.string().nullable(),
+        siteName: z.string().nullable(),
+        image: z
+          .string()
+          .nullable()
+          .meta({ description: 'Address only; the image is not fetched or proxied' }),
+        finalUrl: z.string(),
+        fetchedAt: z.iso.datetime(),
+      })
+      .nullable()
+      .meta({
+        description: 'Page metadata fetched for links (null before fetching or after a failure)',
+      }),
     extract: z
       .object({ chars: z.int(), truncated: z.boolean(), pages: z.int().nullable() })
       .nullable()
@@ -119,6 +142,22 @@ const resourceSchema = z
     ...timestamps,
   })
   .meta({ id: 'Resource' });
+
+const str = (v: unknown): string | null => (typeof v === 'string' ? v : null);
+const linkOf = (metadata: unknown) => {
+  const l = (metadata as Record<string, unknown>)['link'] as Record<string, unknown> | undefined;
+  const finalUrl = str(l?.['finalUrl']);
+  const fetchedAt = str(l?.['fetchedAt']);
+  if (!l || !finalUrl || !fetchedAt) return null;
+  return {
+    title: str(l['title']),
+    description: str(l['description']),
+    siteName: str(l['siteName']),
+    image: str(l['image']),
+    finalUrl,
+    fetchedAt,
+  };
+};
 
 const extractOf = (
   metadata: unknown,
@@ -154,6 +193,7 @@ const resourceDto = (r: ResourceWithTags) => ({
         status: r.file.status as 'pending' | 'ready' | 'failed',
       }
     : null,
+  link: linkOf(r.metadata),
   extract: extractOf(r.metadata),
   duplicateOf:
     typeof (r.metadata as Record<string, unknown>)['duplicateOf'] === 'string'
@@ -189,7 +229,7 @@ export class ResourcesController {
   @Post(':id/reprocess')
   @HttpCode(200)
   @Endpoint({
-    summary: 'Process the file of a file resource again (hash, duplicates, text extraction)',
+    summary: 'Process a file (hash, duplicates, text extraction) or fetch link metadata again',
     tags: ['Resources'],
     params: idParams,
     response: resourceSchema,

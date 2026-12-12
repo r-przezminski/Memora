@@ -7,6 +7,7 @@ import { createApp } from '../../src/app.js';
 import { loadEnv, type Env } from '../../src/config/env.js';
 import type { MemoryMailer } from '../../src/mail/mailer.js';
 import { MAILER } from '../../src/mail/mailer.js';
+import type { LinkFetchPolicy } from '../../src/links/address-policy.js';
 import { openTestDb, type TestDb } from './test-db.js';
 
 // Prawdziwa aplikacja Nest (ta sama fabryka co main.ts) na sklonowanej bazie PostgreSQL 17
@@ -32,6 +33,7 @@ export async function createTestApp(
     extraControllers?: readonly Type[];
     extraProviders?: readonly Type[];
     env?: Record<string, string>;
+    linkFetchPolicy?: LinkFetchPolicy;
   } = {},
 ): Promise<TestApp> {
   const db = await openTestDb();
@@ -57,11 +59,14 @@ export async function createTestApp(
     RATE_LIMIT_API: '100000',
     RATE_LIMIT_ANSWERS: '100000',
     RATE_LIMIT_PREFIX: `t${randomUUID().slice(0, 8)}`,
+    // Testy nie łączą się z internetem; testy linków włączają pobieranie z polityką testową.
+    LINK_FETCH_ENABLED: 'false',
     ...options.env,
   });
   const app = await createApp(env, {
     ...(options.extraControllers ? { extraControllers: options.extraControllers } : {}),
     ...(options.extraProviders ? { extraProviders: options.extraProviders } : {}),
+    ...(options.linkFetchPolicy ? { linkFetchPolicy: options.linkFetchPolicy } : {}),
   });
   await app.init();
   const mailer = app.get<MemoryMailer>(MAILER);
