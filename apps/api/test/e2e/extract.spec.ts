@@ -108,10 +108,16 @@ describe.skipIf(!e2eAvailable)('text extraction', () => {
     const r = await fileResource(A.agent, 'r.md', Buffer.from('# Powtorka\nOsmoza'));
     const first = await A.agent.post(`/api/v1/resources/${r.id}/reprocess`);
     expect(first.status).toBe(200);
-    expect((first.body as Resource).processingStatus).toBe('pending');
-    const second = await A.agent.post(`/api/v1/resources/${r.id}/reprocess`);
-    expect(second.status).toBe(409);
+    expect(['pending', 'processing', 'done']).toContain((first.body as Resource).processingStatus);
     expect((await settled(A.agent, r.id)).extract?.chars).toBe('# Powtorka\nOsmoza'.length);
+    // 409 w trakcie przetwarzania: stan ustawiony jawnie (bez wyścigu z workerem).
+    for (const status of ['pending', 'processing']) {
+      await t.db.query(
+        `UPDATE resources SET processing_status = $3 WHERE user_id = $1 AND id = $2`,
+        [A.userId, r.id, status],
+      );
+      expect((await A.agent.post(`/api/v1/resources/${r.id}/reprocess`)).status).toBe(409);
+    }
     const doc = (await A.agent.post('/api/v1/resources').send({ type: 'document', title: 'd' }))
       .body as Resource;
     expect((await A.agent.post(`/api/v1/resources/${doc.id}/reprocess`)).status).toBe(422);

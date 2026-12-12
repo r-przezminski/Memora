@@ -88,8 +88,9 @@ async function link(agent: supertest.Agent, url: string, title?: string): Promis
 describe.skipIf(!e2eAvailable)('link metadata', () => {
   it('a link without a title gets the page title and metadata (after a redirect)', async () => {
     const created = await link(A.agent, `${base()}/redirect?to=/article`);
-    expect(created.title).toBe('127.0.0.1');
-    expect(created.processingStatus).toBe('pending');
+    // Odpowiedź może wyprzedzić workera albo nie: przed pobraniem tytułem jest host.
+    if (created.processingStatus === 'pending') expect(created.title).toBe('127.0.0.1');
+    expect(['pending', 'processing', 'done']).toContain(created.processingStatus);
     const r = await settled(A.agent, created.id);
     expect(r).toMatchObject({
       processingStatus: 'done',
@@ -148,8 +149,10 @@ describe.skipIf(!e2eAvailable)('link metadata', () => {
       .send({ title: 'Ręczny tytuł' });
     expect(renamed.status).toBe(200);
     const moved = await A.agent.patch(`/api/v1/resources/${r.id}`).send({ url: `${base()}/other` });
-    expect((moved.body as LinkResource).processingStatus).toBe('pending');
-    expect((moved.body as LinkResource).link).toBeNull();
+    const movedBody = moved.body as LinkResource;
+    expect(['pending', 'processing', 'done']).toContain(movedBody.processingStatus);
+    // stare metadane nigdy nie przetrwają zmiany adresu
+    expect(movedBody.link?.finalUrl ?? `${base()}/other`).toBe(`${base()}/other`);
     const after = await settled(A.agent, r.id);
     expect(after).toMatchObject({
       title: 'Ręczny tytuł',
@@ -158,8 +161,14 @@ describe.skipIf(!e2eAvailable)('link metadata', () => {
 
     const again = await A.agent.post(`/api/v1/resources/${r.id}/reprocess`);
     expect(again.status).toBe(200);
-    expect((await A.agent.post(`/api/v1/resources/${r.id}/reprocess`)).status).toBe(409);
     expect((await settled(A.agent, r.id)).processingStatus).toBe('done');
+    // 409 w trakcie przetwarzania: stan ustawiony jawnie (lokalny serwer odpowiada w kilka ms,
+    // więc „drugie żądanie, zanim worker skończy” byłoby wyścigiem w teście).
+    await t.db.query(
+      `UPDATE resources SET processing_status = 'processing' WHERE user_id = $1 AND id = $2`,
+      [A.userId, r.id],
+    );
+    expect((await A.agent.post(`/api/v1/resources/${r.id}/reprocess`)).status).toBe(409);
   });
 
   it('another user cannot trigger fetching of my link', async () => {
