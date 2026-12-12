@@ -390,3 +390,20 @@ Odpowiedzi właściciela na pytania planu fazy 2 (2026-12-12): zgoda na wszystki
 - **Klient API:** `ApiClient` (ścieżki, parametry, ciała i odpowiedzi z typów), błędy jako `ApiProblem`; `issues` z `body.<pole>` przypinane do kontrolek (`applyProblemToForm`), komunikaty tłumaczone po kodzie (`errors.<CODE>`).
 - **Typy API:** `pnpm --filter @memora/web api:types`; `pnpm test` (web) kończy się błędem, gdy `schema.gen.ts` nie odpowiada `openapi.json`. Plik jest wyłączony z Prettiera i ESLinta (też w `apps/web/.prettierignore`, bo Prettier czyta ignorowanie z bieżącego katalogu).
 - **Konto do testów przeglądarkowych:** `SMOKE_EMAIL`/`SMOKE_PASSWORD` w `.env.example` (tylko lokalnie, maile w Mailpicie).
+
+**D-77: biblioteka we froncie** (etap 4b, wdrożone; `apps/web/src/app/features/library`).
+
+- **Układ:** drzewo folderów i lista zasobów albo kart wybranego folderu (z podfolderami). Stan w adresie (`?folder=…&tab=cards`). Notatki nie mają osobnej listy w API: lista idzie przez `POST /cards/query` (wiersz = karta, klik otwiera notatkę).
+- **Drzewo folderów:** wzorzec ARIA `tree` (roving tabindex, strzałki, Home/End, →/← rozwijanie). Odpowiedniki klawiaturowe przeciągania: `Alt+↑/↓` (kolejność; pozycje rodzeństwa przenumerowywane 0..n-1, wysyłane tylko zmienione), `M` (dialog „Przenieś do…” bez własnych potomków), `F2`, `Delete` (wybór `moveToRoot`/`delete`). Myszą: natywne HTML5 drag&drop (upuszczenie na folder albo „Wszystkie”). Fokus wraca na element po przerysowaniu (`afterNextRender`).
+- **Listy:** `CursorPager` (keyset, strona 50, `IntersectionObserver`), licznik z limitem („1000+”); odpowiedź po zmianie folderu jest odrzucana (licznik generacji).
+- **Zasoby:**
+  - dokument w CodeMirror 6 (leniwy chunk) z podglądem `markdown-it` (`html: false`) + DOMPurify (linki `rel="noopener noreferrer nofollow"`);
+  - plik: rezerwacja → POST do S3 z postępem → utworzenie zasobu;
+  - status przetwarzania odpytywany co 1,5 s;
+  - film: `iframe` tylko z `embedUrl` przepuszczonym przez `playerUrl` (wzorce youtube-nocookie i player.vimeo.com), z `sandbox`;
+  - link: metadane, bez wyświetlania `og:image`;
+  - diagram: na razie źródło Mermaid jako tekst (faza 6).
+- **Notatki:** podgląd kart tymi samymi funkcjami co serwer (`cardOrdinals`, `cardSides`). Pomocnik luk (`Ctrl+Shift+C`, ta sama luka z `Alt`). Źródło wyszukiwane polem `text`; kotwica według `anchorKindFor`/`checkAnchor` (czas jako `m:ss`); widoczność źródła po odpowiedzi albo zawsze.
+- **API:** lista `/resources/query` ma `mime`, `sizeBytes`, `embedProvider`, `tagIds` i typowany `processingStatus` (podzapytania skorelowane, strona ≤ 100).
+- **Poprawka parsera metadanych linków (D-73):** wycina `<script>`/`<style>`/`<noscript>`/`<template>` przed szukaniem `<head>`, bez limitu 512 kB. YouTube ma ok. 880 kB skryptów przed `<title>`, więc wcześniej tytuł się nie znajdował; przy okazji fałszywe `<meta>` w skryptach są ignorowane. Wejście nadal ogranicza `LINK_FETCH_MAX_BYTES`.
+- **Locale Angulara:** `registerLocaleData(pl)` przy starcie (DatePipe/DecimalPipe).

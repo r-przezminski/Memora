@@ -228,4 +228,24 @@ Faza 4, etap 4a (szkielet frontendu): **zamknięty** (stan na 2026-12-12):
   - błędne hasło → przetłumaczony komunikat; wylogowanie unieważnia sesję.
   - Znalezione i poprawione (z testami): brak `UTC` na liście stref (Chrome jej nie zwraca), `<html lang>` nieustawiany przy starcie.
 - `test:db` nie uruchamiany ponownie (brak zmian w API).
-- ⏳ Etapy 4b (biblioteka), 4c (edytor filtrów), 4d (akceptacja: Playwright, Lighthouse): nie rozpoczęte.
+
+Faza 4, etap 4b (biblioteka): **zamknięty** (stan na 2026-12-12):
+
+- ✅ Moduł `library` (D-77):
+  - drzewo folderów z drag&drop i pełnym odpowiednikiem klawiaturowym;
+  - tagi (tworzenie w locie, kolory);
+  - listy zasobów i kart z infinite scroll i licznikiem „1000+”;
+  - zasoby: dokument (CodeMirror + podgląd), link, film (osadzenie), plik (upload z postępem, status, pobranie, ponowne przetworzenie), diagram (źródło);
+  - notatki z podglądem kart, pomocnikiem cloze, źródłem i kotwicą.
+- ✅ API: pełniejsze elementy listy zasobów (e2e w `sources.spec.ts`); parser metadanych linków odporny na duże skrypty (YouTube; test regresyjny).
+- ✅ Testy web: 28 (drzewo, pager z odrzucaniem spóźnionych odpowiedzi, licznik, skrót karty, typ uploadu, `playerUrl`, Markdown bez XSS sprawdzany na DOM, pomocnik cloze i czas, locale `pl`). api unit 54/54, `test:db` 253/253. Bundle startowy 366 kB, bez zone.js.
+- ✅ Smoke w przeglądarce na lokalnym stacku (API + worker + compose):
+  - foldery: tworzenie, podfolder, `M` + wybór celu, `Alt+↑/↓` z zachowaniem fokusu, przeciąganie, `Delete` z usunięciem zawartości;
+  - dokument z tagiem tworzonym w locie i podglądem (`<script>` jako tekst);
+  - upload PDF → ekstrakcja (2 strony) → pobranie;
+  - film YouTube → odtwarzacz youtube-nocookie od 42 s, tytuł podmieniony na żywo po ponownym przetworzeniu;
+  - notatka cloze (`Ctrl+Shift+C`) ze źródłem PDF i kotwicą strony (strona 3 odrzucona, 2 zapisana);
+  - 1013 zasobów: „1000+ zasobów”, kolejne strony przy przewijaniu.
+  - Znalezione i poprawione: brak danych locale `pl` (DatePipe/DecimalPipe), utrata fokusu po zmianie kolejności, tytuł YouTube niewidoczny dla parsera.
+- ⚠️ Komunikaty błędów kotwic pochodzą z `@memora/notes` po angielsku (do przetłumaczenia przy edytorze filtrów albo w 4d).
+- ⏳ Etapy 4c (edytor filtrów), 4d (akceptacja: Playwright, Lighthouse): nie rozpoczęte.
