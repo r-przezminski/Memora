@@ -1,0 +1,104 @@
+<div class="header">
+  <h2 id="folders-label">{{ 'library.folders.title' | transloco }}</h2>
+  <button
+    mat-icon-button
+    (click)="create(selected())"
+    [attr.aria-label]="'library.folders.new' | transloco"
+  >
+    <mat-icon aria-hidden="true">create_new_folder</mat-icon>
+  </button>
+</div>
+<ul role="tree" aria-labelledby="folders-label" class="tree">
+  <li
+    role="treeitem"
+    [attr.data-id]="ALL"
+    [attr.aria-selected]="selected() === null"
+    [attr.tabindex]="tabStop() === ALL ? 0 : -1"
+    [class.selected]="selected() === null"
+    [class.drop]="dropTarget() === ALL"
+    (click)="select(ALL)"
+    (keydown)="onKey($event, ALL)"
+    (dragover)="dragOver($event, ALL)"
+    (dragleave)="dropTarget.set(null)"
+    (drop)="drop($event, ALL)"
+  >
+    <mat-icon aria-hidden="true">folder_special</mat-icon>
+    <span class="name">{{ 'library.folders.all' | transloco }}</span>
+  </li>
+  @for (node of store.visible(); track node.folder.id) {
+    <li
+      role="treeitem"
+      [attr.data-id]="node.folder.id"
+      [attr.aria-level]="node.depth + 1"
+      [attr.aria-expanded]="node.hasChildren ? node.expanded : null"
+      [attr.aria-selected]="selected() === node.folder.id"
+      [attr.tabindex]="tabStop() === node.folder.id ? 0 : -1"
+      [class.selected]="selected() === node.folder.id"
+      [class.drop]="dropTarget() === node.folder.id"
+      [class.dragging]="dragging() === node.folder.id"
+      [style.padding-inline-start.px]="8 + node.depth * 16"
+      draggable="true"
+      (click)="select(node.folder.id)"
+      (keydown)="onKey($event, node.folder.id)"
+      (dragstart)="dragStart($event, node.folder.id)"
+      (dragend)="dragEnd()"
+      (dragover)="dragOver($event, node.folder.id)"
+      (dragleave)="dropTarget.set(null)"
+      (drop)="drop($event, node.folder.id)"
+    >
+      @if (node.hasChildren) {
+        <button
+          class="twisty"
+          tabindex="-1"
+          aria-hidden="true"
+          (click)="$event.stopPropagation(); store.toggle(node.folder.id)"
+        >
+          <mat-icon>{{ node.expanded ? 'expand_more' : 'chevron_right' }}</mat-icon>
+        </button>
+      } @else {
+        <span class="twisty-space"></span>
+      }
+      <mat-icon aria-hidden="true">{{
+        node.expanded && node.hasChildren ? 'folder_open' : 'folder'
+      }}</mat-icon>
+      <span class="name">{{ node.folder.name }}</span>
+      <button
+        mat-icon-button
+        class="more"
+        tabindex="-1"
+        [matMenuTriggerFor]="menu"
+        (click)="$event.stopPropagation()"
+        [attr.aria-label]="'library.folders.actions' | transloco: { name: node.folder.name }"
+      >
+        <mat-icon aria-hidden="true">more_vert</mat-icon>
+      </button>
+      <mat-menu #menu="matMenu">
+        <button mat-menu-item (click)="create(node.folder.id)">
+          <mat-icon aria-hidden="true">create_new_folder</mat-icon
+          >{{ 'library.folders.newSub' | transloco }}
+        </button>
+        <button mat-menu-item (click)="rename(node.folder.id)">
+          <mat-icon aria-hidden="true">edit</mat-icon>{{ 'library.folders.rename' | transloco }}
+          <kbd>F2</kbd>
+        </button>
+        <button mat-menu-item (click)="moveTo(node.folder.id)">
+          <mat-icon aria-hidden="true">drive_file_move</mat-icon
+          >{{ 'library.folders.moveTo' | transloco }} <kbd>M</kbd>
+        </button>
+        <button mat-menu-item (click)="reorder(node.folder.id, -1)">
+          <mat-icon aria-hidden="true">arrow_upward</mat-icon>{{ 'library.folders.up' | transloco }}
+          <kbd>Alt+↑</kbd>
+        </button>
+        <button mat-menu-item (click)="reorder(node.folder.id, 1)">
+          <mat-icon aria-hidden="true">arrow_downward</mat-icon
+          >{{ 'library.folders.down' | transloco }} <kbd>Alt+↓</kbd>
+        </button>
+        <button mat-menu-item (click)="remove(node.folder.id)">
+          <mat-icon aria-hidden="true">delete</mat-icon>{{ 'common.delete' | transloco }}
+          <kbd>Del</kbd>
+        </button>
+      </mat-menu>
+    </li>
+  }
+</ul>
+<p class="hint">{{ 'library.folders.keyboardHint' | transloco }}</p>

@@ -1,4 +1,6 @@
+import { registerLocaleData } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
+import localePl from '@angular/common/locales/pl';
 import {
   inject,
   Injectable,
@@ -19,6 +21,9 @@ import { IcuTranspiler } from './icu';
 // i18n PL/EN (D-75): Transloco w czasie działania, słowniki w public/i18n/<lang>.json, liczba
 // mnoga w stylu ICU przez własny transpiler (polskie formy one/few/many). Język: zapamiętany wybór → język przeglądarki
 // → polski. Klucze w kropki (np. "auth.login.title", "filters.field.text").
+
+// Dane locale Angulara (DatePipe, DecimalPipe) dla obsługiwanych języków; angielski jest wbudowany.
+registerLocaleData(localePl);
 
 export const LANGS = ['pl', 'en'] as const;
 export type Lang = (typeof LANGS)[number];

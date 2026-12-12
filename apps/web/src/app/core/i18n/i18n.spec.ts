@@ -24,3 +24,13 @@ describe('language', () => {
     expect(localStorage.getItem('memora.lang')).toBe('pl');
   });
 });
+
+describe('Angular locale data', () => {
+  it('is registered for every supported language (DatePipe, DecimalPipe)', async () => {
+    const { formatDate, formatNumber } = await import('@angular/common');
+    await import('./i18n');
+    expect(formatNumber(1234.5, 'pl', '1.0-1').replace(/\s/g, ' ')).toBe('1 234,5'); // twarda spacja tysięcy
+    expect(formatDate('2026-12-12T10:00:00Z', 'd MMMM', 'pl', 'UTC')).toBe('12 grudnia');
+    expect(formatNumber(1234.5, 'en', '1.0-1')).toBe('1,234.5');
+  });
+});

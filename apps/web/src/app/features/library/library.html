@@ -1,0 +1,151 @@
+<div class="layout">
+  <aside class="side">
+    <app-folder-tree [selected]="folderId()" (selectedChange)="navigate({ folder: $event })" />
+    <a mat-button routerLink="/library/tags" class="tags-link">
+      <mat-icon aria-hidden="true">sell</mat-icon>{{ 'library.tags.manage' | transloco }}
+    </a>
+  </aside>
+
+  <section class="main" [attr.aria-label]="'nav.library' | transloco">
+    <div class="top">
+      <nav class="crumbs" [attr.aria-label]="'library.path' | transloco">
+        <h1>
+          @if (path().length === 0) {
+            {{ 'library.folders.all' | transloco }}
+          } @else {
+            {{ path().join(' / ') }}
+          }
+        </h1>
+      </nav>
+      <button mat-flat-button [matMenuTriggerFor]="newMenu">
+        <mat-icon aria-hidden="true">add</mat-icon>{{ 'library.new' | transloco }}
+      </button>
+      <mat-menu #newMenu="matMenu">
+        <a mat-menu-item routerLink="/library/notes/new" [queryParams]="{ folder: folderId() }">
+          <mat-icon aria-hidden="true">style</mat-icon>{{ 'library.notes.new' | transloco }}
+        </a>
+        @for (type of types; track type) {
+          <a
+            mat-menu-item
+            routerLink="/library/resources/new"
+            [queryParams]="{ type, folder: folderId() }"
+          >
+            <mat-icon aria-hidden="true">{{ icons[type] }}</mat-icon>{{
+              'library.type.' + type | transloco
+            }}
+          </a>
+        }
+      </mat-menu>
+    </div>
+
+    <nav mat-tab-nav-bar [tabPanel]="panel" [attr.aria-label]="'library.views' | transloco">
+      <a
+        mat-tab-link
+        [active]="activeTab() === 'resources'"
+        [routerLink]="[]"
+        [queryParams]="{ tab: null }"
+        queryParamsHandling="merge"
+      >
+        {{ 'library.resources' | transloco }}
+      </a>
+      <a
+        mat-tab-link
+        [active]="activeTab() === 'cards'"
+        [routerLink]="[]"
+        [queryParams]="{ tab: 'cards' }"
+        queryParamsHandling="merge"
+      >
+        {{ 'library.cards' | transloco }}
+      </a>
+    </nav>
+
+    <mat-tab-nav-panel #panel>
+      <p class="count" aria-live="polite">
+        @if (pager().count(); as c) {
+          {{
+            (activeTab() === 'cards' ? 'library.cardCount' : 'library.resourceCount')
+              | transloco: { n: c.count, label: countLabel() }
+          }}
+        }
+      </p>
+
+      @if (activeTab() === 'resources') {
+        <ul class="list">
+          @for (item of resources.items(); track item.id) {
+            <li>
+              <a [routerLink]="['/library/resources', item.id]" class="row">
+                <mat-icon aria-hidden="true">{{
+                  item.embedProvider ? 'smart_display' : icons[item.type]
+                }}</mat-icon>
+                <span class="text">
+                  <span class="title">{{ item.title }}</span>
+                  <span class="sub">
+                    {{ 'library.type.' + item.type | transloco }}
+                    @if (fileInfo(item)) {
+                      · {{ fileInfo(item) }}
+                    }
+                  </span>
+                </span>
+                @if (
+                  item.processingStatus === 'pending' ||
+                  item.processingStatus === 'processing' ||
+                  item.processingStatus === 'failed'
+                ) {
+                  <span class="status" [class.failed]="item.processingStatus === 'failed'">{{
+                    'library.status.' + item.processingStatus | transloco
+                  }}</span>
+                }
+                <span class="chips">
+                  @for (id of item.tagIds; track id) {
+                    <span class="chip">{{ tags.byId().get(id)?.name }}</span>
+                  }
+                </span>
+              </a>
+            </li>
+          } @empty {
+            @if (!pager().loading()) {
+              <li class="empty">{{ 'library.emptyResources' | transloco }}</li>
+            }
+          }
+        </ul>
+      } @else {
+        <ul class="list">
+          @for (card of cards.items(); track card.id) {
+            <li>
+              <a [routerLink]="['/library/notes', card.noteId]" class="row">
+                <mat-icon aria-hidden="true">style</mat-icon>
+                <span class="text">
+                  <span class="title">{{ excerpt(card) || '…' }}</span>
+                  <span class="sub">
+                    {{ 'library.template.' + card.template | transloco }} ·
+                    {{ 'library.state.' + card.state | transloco }}
+                    @if (card.state !== 'new') {
+                      ·
+                      {{
+                        'library.due'
+                          | transloco: { date: (card.due | date: 'short' : undefined : lang()) }
+                      }}
+                    }
+                  </span>
+                </span>
+                @if (card.suspended) {
+                  <span class="status">{{ 'library.suspended' | transloco }}</span>
+                }
+              </a>
+            </li>
+          } @empty {
+            @if (!pager().loading()) {
+              <li class="empty">{{ 'library.emptyCards' | transloco }}</li>
+            }
+          }
+        </ul>
+      }
+      @if (pager().loading()) {
+        <mat-progress-bar mode="indeterminate" [attr.aria-label]="'common.loading' | transloco" />
+      }
+      @if (!pager().done()) {
+        <div (appInfiniteScroll)="pager().loadMore()" class="sentinel"></div>
+      }
+    </mat-tab-nav-panel>
+  </section>
+</div>

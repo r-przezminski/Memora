@@ -33,14 +33,14 @@ describe('module registry', () => {
   it('builds public routes at the top level and auth routes under the guarded shell', () => {
     const shellRoute = routes.find((r) => r.path === '' && r.children);
     expect(shellRoute?.canMatch).toHaveLength(1);
-    expect(shellRoute?.children?.map((r) => r.path)).toEqual(['', 'settings']);
+    expect(shellRoute?.children?.map((r) => r.path)).toEqual(['', 'library', 'settings']);
     expect(routes.find((r) => r.path === 'auth')?.loadChildren).toBeTypeOf('function');
     expect(routes.at(-1)).toEqual({ path: '**', redirectTo: '' });
   });
 
   it('a new module appears in the menu and the router without touching the shell', async () => {
     const modules = [...APP_MODULES, FAKE];
-    expect(navItems(modules).map((n) => n.id)).toEqual(['home', 'fake', 'settings']);
+    expect(navItems(modules).map((n) => n.id)).toEqual(['home', 'library', 'fake', 'settings']);
     expect(navItems(modules).find((n) => n.id === 'fake')?.link).toBe('/fake');
 
     TestBed.configureTestingModule({
@@ -48,7 +48,9 @@ describe('module registry', () => {
         provideRouter(routesFromModules(modules, async () => Shell)),
         provideHttpClient(),
         provideHttpClientTesting(),
-        provideTestI18n({ nav: { home: 'Start', settings: 'Ustawienia', fake: 'Fikcyjny' } }),
+        provideTestI18n({
+          nav: { home: 'Start', library: 'Biblioteka', settings: 'Ustawienia', fake: 'Fikcyjny' },
+        }),
         { provide: MODULE_REGISTRY, useValue: modules },
       ],
     });
@@ -67,6 +69,7 @@ describe('module registry', () => {
     ].map((a) => [a.textContent?.trim(), a.getAttribute('href')]);
     expect(links).toEqual([
       ['homeStart', '/'],
+      ['local_libraryBiblioteka', '/library'],
       ['scienceFikcyjny', '/fake'],
       ['settingsUstawienia', '/settings'],
     ]);

@@ -1,8 +1,26 @@
 {
-  "common": { "save": "Save", "close": "Close", "loading": "Loading" },
-  "lang": { "pl": "Polski", "en": "English" },
-  "theme": { "system": "System", "light": "Light", "dark": "Dark" },
-  "nav": { "home": "Home", "settings": "Settings" },
+  "common": {
+    "save": "Save",
+    "close": "Close",
+    "loading": "Loading",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "create": "Create"
+  },
+  "lang": {
+    "pl": "Polski",
+    "en": "English"
+  },
+  "theme": {
+    "system": "System",
+    "light": "Light",
+    "dark": "Dark"
+  },
+  "nav": {
+    "home": "Home",
+    "settings": "Settings",
+    "library": "Library"
+  },
   "shell": {
     "skipToContent": "Skip to content",
     "navigation": "Main navigation",
@@ -82,7 +100,11 @@
       "learnAhead": "Learn ahead (minutes)",
       "newCardOrder": "New card order",
       "burySiblings": "Bury other cards of the same note until tomorrow",
-      "order": { "mix": "Mixed with reviews", "after": "After reviews", "before": "Before reviews" }
+      "order": {
+        "mix": "Mixed with reviews",
+        "after": "After reviews",
+        "before": "Before reviews"
+      }
     }
   },
   "errors": {
@@ -95,5 +117,143 @@
     "INVALID_INPUT": "Fix the highlighted fields.",
     "PASSWORD_TOO_SHORT": "The password is too short.",
     "INVALID_TOKEN": "The link is invalid or has expired."
+  },
+  "library": {
+    "new": "Add",
+    "views": "Library view",
+    "path": "Folder path",
+    "resources": "Resources",
+    "cards": "Cards",
+    "folder": "Folder",
+    "resourceCount": "{n, plural, one {{label} resource} other {{label} resources}}",
+    "cardCount": "{n, plural, one {{label} card} other {{label} cards}}",
+    "emptyResources": "No resources in this folder.",
+    "emptyCards": "No cards in this folder.",
+    "due": "due {date}",
+    "suspended": "suspended",
+    "type": {
+      "document": "Document",
+      "link": "Link",
+      "video": "Video",
+      "file": "File",
+      "diagram": "Diagram"
+    },
+    "template": {
+      "basic": "Basic",
+      "basic_reverse": "Basic and reversed",
+      "cloze": "Cloze"
+    },
+    "state": {
+      "new": "new",
+      "learning": "learning",
+      "review": "review",
+      "relearning": "relearning"
+    },
+    "status": {
+      "none": "",
+      "pending": "waiting",
+      "processing": "processing",
+      "done": "ready",
+      "failed": "failed"
+    },
+    "folders": {
+      "title": "Folders",
+      "all": "All",
+      "root": "No folder (top level)",
+      "none": "No folder",
+      "new": "New folder",
+      "newSub": "New subfolder",
+      "name": "Folder name",
+      "rename": "Rename",
+      "moveTo": "Move to…",
+      "up": "Move up",
+      "down": "Move down",
+      "actions": "Actions for folder {name}",
+      "deleteTitle": "Delete folder \"{name}\"?",
+      "deleteBody": "Subfolders are deleted with it. What should happen to notes and resources?",
+      "moveToRoot": "Move them to the top level",
+      "deleteAll": "Delete them with the folder",
+      "keyboardHint": "Keyboard: arrows – navigate, Alt+↑/↓ – order, M – move, F2 – rename, Delete – delete. Folders can also be dragged."
+    },
+    "tags": {
+      "title": "Tags",
+      "manage": "Manage tags",
+      "add": "Add a tag…",
+      "remove": "Remove tag {name}",
+      "newName": "Tag name",
+      "color": "Color of tag {name}",
+      "rename": "Rename tag {name}",
+      "renameTitle": "Rename tag",
+      "delete": "Delete tag {name}",
+      "deleteTitle": "Delete tag?",
+      "deleteBody": "Tag \"{name}\" will be removed from all notes and resources.",
+      "empty": "You have no tags yet."
+    },
+    "resource": {
+      "new": "New resource: {type}",
+      "edit": "{type}",
+      "file": "File",
+      "fileHint": "PDF, DOCX, TXT, MD or an image (PNG, JPEG, GIF, WebP).",
+      "chooseFile": "Choose a file.",
+      "uploading": "Uploading file",
+      "url": "Address (URL)",
+      "videoHint": "YouTube and Vimeo play in place.",
+      "title": "Title",
+      "titleAuto": "Empty = page title or file name",
+      "description": "Description",
+      "content": "Content (Markdown)",
+      "preview": "Preview",
+      "mermaid": "Diagram source (Mermaid)",
+      "mermaidHint": "Diagram rendering comes with the diagrams module.",
+      "newNote": "New note from this source",
+      "details": "Resource details",
+      "fileName": "File name",
+      "fileType": "Type",
+      "fileSize": "Size",
+      "extract": "Text",
+      "extractInfo": "{chars} characters{pages, plural, =0 {} other {, # pages}}",
+      "truncated": "truncated",
+      "duplicate": "Duplicate",
+      "duplicateLink": "The same file is already in the library",
+      "download": "Download",
+      "reprocess": "Process again",
+      "updated": "Updated {date}",
+      "deleteTitle": "Delete resource?",
+      "deleteBody": "\"{title}\" will be removed from the library. Notes keep the link but cannot open the source."
+    },
+    "notes": {
+      "new": "New note",
+      "edit": "Note",
+      "template": "Template",
+      "front": "Front",
+      "back": "Back",
+      "text": "Text with gaps",
+      "extra": "Extra (on the back)",
+      "clozeHint": "Select text and press Ctrl+Shift+C (same gap: Ctrl+Shift+Alt+C).",
+      "insertCloze": "Insert gap",
+      "sameCloze": "Same gap",
+      "source": "Source",
+      "findSource": "Find a resource (title or content)",
+      "clearSource": "Unlink source",
+      "revealAlways": "Show the source before answering (by default only after revealing)",
+      "preview": "Card preview",
+      "cardCount": "{n, plural, one {# card} other {# cards}}",
+      "cardFront": "Card {n} – front",
+      "cardBack": "Answer",
+      "noPreview": "Fill in the fields to see the cards.",
+      "deleteTitle": "Delete note?",
+      "deleteBody": "Its cards ({count}) will be deleted too."
+    },
+    "anchor": {
+      "node": "Diagram node (id)",
+      "nodeHint": "Node id from the Mermaid code, e.g. A",
+      "page": "Page",
+      "pageHint": "PDF page number",
+      "time": "Video moment",
+      "timeHint": "E.g. 1:05 or 65 (seconds)",
+      "heading": "Document heading (slug)",
+      "headingHint": "E.g. krebs-cycle",
+      "none": "This resource has no anchors (the note links to all of it)."
+    }
   }
 }

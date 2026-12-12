@@ -1,0 +1,244 @@
+<a mat-button routerLink="/library" [queryParams]="{ folder: folderId() }">
+  <mat-icon aria-hidden="true">arrow_back</mat-icon>{{ 'nav.library' | transloco }}
+</a>
+
+<h1>
+  <mat-icon aria-hidden="true">{{ icons[kind()] }}</mat-icon>
+  {{
+    (isNew() ? 'library.resource.new' : 'library.resource.edit')
+      | transloco: { type: ('library.type.' + kind() | transloco) }
+  }}
+</h1>
+
+<form class="grid" (ngSubmit)="save()" novalidate>
+  <div class="fields">
+    @if (kind() === 'file' && isNew()) {
+      <div class="file">
+        <label for="file-input">{{ 'library.resource.file' | transloco }}</label>
+        <input
+          id="file-input"
+          type="file"
+          (change)="onFile($event)"
+          accept=".pdf,.docx,.txt,.md,.markdown,image/png,image/jpeg,image/gif,image/webp"
+        />
+        <p class="hint">{{ 'library.resource.fileHint' | transloco }}</p>
+        @if (errors()['fileId']) {
+          <p class="form-error" role="alert">{{ errors()['fileId'] | transloco }}</p>
+        }
+        @if (progress() !== null) {
+          <mat-progress-bar
+            mode="determinate"
+            [value]="(progress() ?? 0) * 100"
+            [attr.aria-label]="'library.resource.uploading' | transloco"
+          />
+        }
+      </div>
+    }
+
+    @if (kind() === 'link' || kind() === 'video') {
+      <mat-form-field>
+        <mat-label>{{ 'library.resource.url' | transloco }}</mat-label>
+        <input matInput type="url" name="url" [(ngModel)]="url" required maxlength="2048" />
+        @if (errors()['url']) {
+          <mat-error>{{ errors()['url'] }}</mat-error>
+        }
+        @if (kind() === 'video') {
+          <mat-hint>{{ 'library.resource.videoHint' | transloco }}</mat-hint>
+        }
+      </mat-form-field>
+    }
+
+    <mat-form-field>
+      <mat-label>{{ 'library.resource.title' | transloco }}</mat-label>
+      <input
+        matInput
+        name="title"
+        [(ngModel)]="title"
+        maxlength="500"
+        [required]="kind() === 'document' || kind() === 'diagram'"
+      />
+      @if (isNew() && kind() !== 'document' && kind() !== 'diagram') {
+        <mat-hint>{{ 'library.resource.titleAuto' | transloco }}</mat-hint>
+      }
+      @if (errors()['title']) {
+        <mat-error>{{ errors()['title'] | transloco }}</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>{{ 'library.resource.description' | transloco }}</mat-label>
+      <textarea
+        matInput
+        name="description"
+        [(ngModel)]="description"
+        rows="2"
+        maxlength="10000"
+      ></textarea>
+    </mat-form-field>
+
+    <app-folder-select [(value)]="folderId" />
+    <app-tag-picker [(value)]="tagIds" />
+  </div>
+
+  @if (kind() === 'document') {
+    <div class="body">
+      <div class="body-head">
+        <h2>{{ 'library.resource.content' | transloco }}</h2>
+        <mat-slide-toggle [checked]="preview()" (change)="preview.set($event.checked)">{{
+          'library.resource.preview' | transloco
+        }}</mat-slide-toggle>
+      </div>
+      <div class="editor" [class.split]="preview()">
+        <app-markdown-editor [(value)]="body" [label]="'library.resource.content' | transloco" />
+        @if (preview()) {
+          <mat-card appearance="outlined" class="preview"
+            ><mat-card-content><app-markdown [text]="body()" /></mat-card-content
+          ></mat-card>
+        }
+      </div>
+    </div>
+  }
+
+  @if (kind() === 'diagram') {
+    <div class="body">
+      <mat-form-field class="full">
+        <mat-label>{{ 'library.resource.mermaid' | transloco }}</mat-label>
+        <textarea
+          matInput
+          name="body"
+          [ngModel]="body()"
+          (ngModelChange)="body.set($event)"
+          rows="12"
+          class="mono"
+        ></textarea>
+        <mat-hint>{{ 'library.resource.mermaidHint' | transloco }}</mat-hint>
+      </mat-form-field>
+    </div>
+  }
+
+  <div class="actions">
+    <button mat-flat-button type="submit" [disabled]="saving()">
+      {{ (isNew() ? 'common.create' : 'common.save') | transloco }}
+    </button>
+    @if (resource(); as r) {
+      <a
+        mat-stroked-button
+        routerLink="/library/notes/new"
+        [queryParams]="{ source: r.id, folder: r.folderId }"
+      >
+        <mat-icon aria-hidden="true">style</mat-icon>{{ 'library.resource.newNote' | transloco }}
+      </a>
+      <button mat-button type="button" (click)="remove()">
+        <mat-icon aria-hidden="true">delete</mat-icon>{{ 'common.delete' | transloco }}
+      </button>
+    }
+  </div>
+</form>
+
+@if (resource(); as r) {
+  <section class="details" [attr.aria-label]="'library.resource.details' | transloco">
+    @if (processing()) {
+      <p role="status">
+        <mat-progress-bar
+          mode="indeterminate"
+          [attr.aria-label]="'library.status.processing' | transloco"
+        />{{ 'library.status.' + r.processingStatus | transloco }}
+      </p>
+    }
+    @if (r.processingStatus === 'failed') {
+      <p class="form-error" role="alert">{{ r.processingError }}</p>
+    }
+
+    @if (player(); as src) {
+      <div class="player">
+        <iframe
+          [src]="src"
+          [title]="r.title"
+          sandbox="allow-scripts allow-same-origin allow-presentation allow-popups"
+          referrerpolicy="strict-origin-when-cross-origin"
+          allow="fullscreen; picture-in-picture; encrypted-media"
+          loading="lazy"
+        ></iframe>
+      </div>
+    }
+
+    @if (r.link; as link) {
+      <mat-card appearance="outlined">
+        <mat-card-header>
+          <h2 mat-card-title>{{ link.title ?? r.title }}</h2>
+          @if (link.siteName) {
+            <p mat-card-subtitle>{{ link.siteName }}</p>
+          }
+        </mat-card-header>
+        <mat-card-content>
+          @if (link.description) {
+            <p>{{ link.description }}</p>
+          }
+          <p>
+            <a [href]="link.finalUrl" target="_blank" rel="noopener noreferrer nofollow">{{
+              link.finalUrl
+            }}</a>
+          </p>
+        </mat-card-content>
+      </mat-card>
+    }
+
+    @if (r.file; as file) {
+      <dl class="meta">
+        <dt>{{ 'library.resource.fileName' | transloco }}</dt>
+        <dd>{{ file.originalName }}</dd>
+        <dt>{{ 'library.resource.fileType' | transloco }}</dt>
+        <dd>{{ file.mime }}</dd>
+        <dt>{{ 'library.resource.fileSize' | transloco }}</dt>
+        <dd>{{ file.sizeBytes / 1024 | number: '1.0-0' : lang() }} kB</dd>
+        @if (r.extract; as ex) {
+          <dt>{{ 'library.resource.extract' | transloco }}</dt>
+          <dd>
+            {{
+              'library.resource.extractInfo' | transloco: { chars: ex.chars, pages: ex.pages ?? 0 }
+            }}
+            @if (ex.truncated) {
+              ({{ 'library.resource.truncated' | transloco }})
+            }
+          </dd>
+        }
+        @if (r.duplicateOf) {
+          <dt>{{ 'library.resource.duplicate' | transloco }}</dt>
+          <dd>
+            <a [routerLink]="['/library/resources', r.duplicateOf]">{{
+              'library.resource.duplicateLink' | transloco
+            }}</a>
+          </dd>
+        }
+      </dl>
+      <div class="actions">
+        <button
+          mat-stroked-button
+          type="button"
+          (click)="download()"
+          [disabled]="file.status !== 'ready'"
+        >
+          <mat-icon aria-hidden="true">download</mat-icon
+          >{{ 'library.resource.download' | transloco }}
+        </button>
+      </div>
+    }
+
+    @if (
+      (r.type === 'file' || r.type === 'link' || r.type === 'video') &&
+      !processing() &&
+      r.processingStatus !== 'none'
+    ) {
+      <button mat-button type="button" (click)="reprocess()">
+        <mat-icon aria-hidden="true">refresh</mat-icon
+        >{{ 'library.resource.reprocess' | transloco }}
+      </button>
+    }
+    <p class="hint">
+      {{
+        'library.resource.updated'
+          | transloco: { date: (r.updatedAt | date: 'medium' : undefined : lang()) }
+      }}
+    </p>
+  </section>
+}

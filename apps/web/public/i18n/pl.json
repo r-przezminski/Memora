@@ -1,8 +1,26 @@
 {
-  "common": { "save": "Zapisz", "close": "Zamknij", "loading": "Wczytywanie" },
-  "lang": { "pl": "Polski", "en": "English" },
-  "theme": { "system": "Jak w systemie", "light": "Jasny", "dark": "Ciemny" },
-  "nav": { "home": "Start", "settings": "Ustawienia" },
+  "common": {
+    "save": "Zapisz",
+    "close": "Zamknij",
+    "loading": "Wczytywanie",
+    "cancel": "Anuluj",
+    "delete": "Usuń",
+    "create": "Utwórz"
+  },
+  "lang": {
+    "pl": "Polski",
+    "en": "English"
+  },
+  "theme": {
+    "system": "Jak w systemie",
+    "light": "Jasny",
+    "dark": "Ciemny"
+  },
+  "nav": {
+    "home": "Start",
+    "settings": "Ustawienia",
+    "library": "Biblioteka"
+  },
   "shell": {
     "skipToContent": "Przejdź do treści",
     "navigation": "Nawigacja główna",
@@ -99,5 +117,143 @@
     "INVALID_INPUT": "Popraw zaznaczone pola.",
     "PASSWORD_TOO_SHORT": "Hasło jest za krótkie.",
     "INVALID_TOKEN": "Link jest nieprawidłowy albo wygasł."
+  },
+  "library": {
+    "new": "Dodaj",
+    "views": "Widok biblioteki",
+    "path": "Ścieżka folderu",
+    "resources": "Zasoby",
+    "cards": "Karty",
+    "folder": "Folder",
+    "resourceCount": "{n, plural, one {{label} zasób} few {{label} zasoby} many {{label} zasobów} other {{label} zasobu}}",
+    "cardCount": "{n, plural, one {{label} karta} few {{label} karty} many {{label} kart} other {{label} karty}}",
+    "emptyResources": "Brak zasobów w tym folderze.",
+    "emptyCards": "Brak kart w tym folderze.",
+    "due": "termin {date}",
+    "suspended": "zawieszona",
+    "type": {
+      "document": "Dokument",
+      "link": "Link",
+      "video": "Film",
+      "file": "Plik",
+      "diagram": "Diagram"
+    },
+    "template": {
+      "basic": "Zwykła",
+      "basic_reverse": "Dwustronna",
+      "cloze": "Luki (cloze)"
+    },
+    "state": {
+      "new": "nowa",
+      "learning": "w nauce",
+      "review": "powtórka",
+      "relearning": "ponowna nauka"
+    },
+    "status": {
+      "none": "",
+      "pending": "oczekuje",
+      "processing": "przetwarzanie",
+      "done": "gotowe",
+      "failed": "błąd"
+    },
+    "folders": {
+      "title": "Foldery",
+      "all": "Wszystkie",
+      "root": "Bez folderu (poziom główny)",
+      "none": "Bez folderu",
+      "new": "Nowy folder",
+      "newSub": "Nowy podfolder",
+      "name": "Nazwa folderu",
+      "rename": "Zmień nazwę",
+      "moveTo": "Przenieś do…",
+      "up": "W górę",
+      "down": "W dół",
+      "actions": "Akcje folderu {name}",
+      "deleteTitle": "Usunąć folder „{name}”?",
+      "deleteBody": "Podfoldery zostaną usunięte razem z nim. Co zrobić z notatkami i zasobami?",
+      "moveToRoot": "Przenieś je do poziomu głównego",
+      "deleteAll": "Usuń je razem z folderem",
+      "keyboardHint": "Klawiatura: strzałki – nawigacja, Alt+↑/↓ – kolejność, M – przenieś, F2 – nazwa, Delete – usuń. Foldery można też przeciągać."
+    },
+    "tags": {
+      "title": "Tagi",
+      "manage": "Zarządzaj tagami",
+      "add": "Dodaj tag…",
+      "remove": "Usuń tag {name}",
+      "newName": "Nazwa tagu",
+      "color": "Kolor tagu {name}",
+      "rename": "Zmień nazwę tagu {name}",
+      "renameTitle": "Zmień nazwę tagu",
+      "delete": "Usuń tag {name}",
+      "deleteTitle": "Usunąć tag?",
+      "deleteBody": "Tag „{name}” zniknie ze wszystkich notatek i zasobów.",
+      "empty": "Nie masz jeszcze tagów."
+    },
+    "resource": {
+      "new": "Nowy zasób: {type}",
+      "edit": "{type}",
+      "file": "Plik",
+      "fileHint": "PDF, DOCX, TXT, MD albo obraz (PNG, JPEG, GIF, WebP).",
+      "chooseFile": "Wybierz plik.",
+      "uploading": "Wysyłanie pliku",
+      "url": "Adres (URL)",
+      "videoHint": "YouTube i Vimeo będą odtwarzane na miejscu.",
+      "title": "Tytuł",
+      "titleAuto": "Puste = tytuł strony albo nazwa pliku",
+      "description": "Opis",
+      "content": "Treść (Markdown)",
+      "preview": "Podgląd",
+      "mermaid": "Źródło diagramu (Mermaid)",
+      "mermaidHint": "Podgląd diagramu pojawi się w module diagramów.",
+      "newNote": "Nowa notatka z tego źródła",
+      "details": "Szczegóły zasobu",
+      "fileName": "Nazwa pliku",
+      "fileType": "Typ",
+      "fileSize": "Rozmiar",
+      "extract": "Tekst",
+      "extractInfo": "{chars} znaków{pages, plural, =0 {} other {, # str.}}",
+      "truncated": "obcięty",
+      "duplicate": "Duplikat",
+      "duplicateLink": "Ten sam plik jest już w bibliotece",
+      "download": "Pobierz",
+      "reprocess": "Przetwórz ponownie",
+      "updated": "Zmieniono {date}",
+      "deleteTitle": "Usunąć zasób?",
+      "deleteBody": "„{title}” zniknie z biblioteki. Notatki zachowają powiązanie, ale nie otworzą źródła."
+    },
+    "notes": {
+      "new": "Nowa notatka",
+      "edit": "Notatka",
+      "template": "Szablon",
+      "front": "Przód",
+      "back": "Tył",
+      "text": "Tekst z lukami",
+      "extra": "Dodatkowe informacje (na odwrocie)",
+      "clozeHint": "Zaznacz fragment i naciśnij Ctrl+Shift+C (ta sama luka: Ctrl+Shift+Alt+C).",
+      "insertCloze": "Wstaw lukę",
+      "sameCloze": "Ta sama luka",
+      "source": "Źródło",
+      "findSource": "Szukaj zasobu (tytuł lub treść)",
+      "clearSource": "Odłącz źródło",
+      "revealAlways": "Pokazuj źródło przed odpowiedzią (domyślnie dopiero po odsłonięciu)",
+      "preview": "Podgląd kart",
+      "cardCount": "{n, plural, one {# karta} few {# karty} many {# kart} other {# karty}}",
+      "cardFront": "Karta {n} – przód",
+      "cardBack": "Odpowiedź",
+      "noPreview": "Uzupełnij pola, aby zobaczyć karty.",
+      "deleteTitle": "Usunąć notatkę?",
+      "deleteBody": "Usunięte zostaną też jej karty ({count})."
+    },
+    "anchor": {
+      "node": "Węzeł diagramu (id)",
+      "nodeHint": "Identyfikator węzła z kodu Mermaid, np. A",
+      "page": "Strona",
+      "pageHint": "Numer strony PDF",
+      "time": "Moment filmu",
+      "timeHint": "Np. 1:05 albo 65 (sekundy)",
+      "heading": "Nagłówek dokumentu (slug)",
+      "headingHint": "Np. cykl-krebsa",
+      "none": "Ten zasób nie ma kotwic (linkujemy do całości)."
+    }
   }
 }
