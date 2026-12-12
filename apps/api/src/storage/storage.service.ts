@@ -84,6 +84,7 @@ export class StorageService implements OnApplicationShutdown {
   async presignDownload(
     key: string,
     filename: string,
+    contentType?: string,
   ): Promise<{ url: string; expiresAt: string }> {
     const safeName = filename.replace(/[^A-Za-z0-9._-]/g, '_');
     const url = await getSignedUrl(
@@ -92,6 +93,8 @@ export class StorageService implements OnApplicationShutdown {
         Bucket: this.bucket,
         Key: key,
         ResponseContentDisposition: `attachment; filename="${safeName}"`,
+        // Typ ustalony po zawartości (nie ten zadeklarowany przy uploadzie).
+        ...(contentType ? { ResponseContentType: contentType } : {}),
       }),
       { expiresIn: this.ttl },
     );
@@ -112,6 +115,18 @@ export class StorageService implements OnApplicationShutdown {
   async read(key: string): Promise<Readable> {
     const res = await this.s3.send(new GetObjectCommand({ Bucket: this.bucket, Key: key }));
     return res.Body as Readable;
+  }
+
+  /** Bajty z zakresu [start, endInclusive] (nagłówek Range). */
+  async readRange(key: string, start: number, endInclusive: number): Promise<Uint8Array> {
+    const res = await this.s3.send(
+      new GetObjectCommand({
+        Bucket: this.bucket,
+        Key: key,
+        Range: `bytes=${start}-${endInclusive}`,
+      }),
+    );
+    return res.Body ? await res.Body.transformToByteArray() : new Uint8Array();
   }
 
   /** Zapis strumieniowy (multipart dla dużych plików), bez trzymania całości w pamięci. */

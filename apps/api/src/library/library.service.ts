@@ -8,26 +8,35 @@ import type { DB, Resources } from '../db/schema.js';
 import { ApiError } from '../http/problem.js';
 import { DATABASE } from '../infra/infra.module.js';
 import { OrganizationService } from '../organization/organization.service.js';
+import {
+  ResourceFilesService,
+  type FileRow,
+  type InspectedFile,
+} from './resource-files.service.js';
 import { normalizeUrl } from './url.js';
 
-// Zasoby biblioteki: dokument (Markdown), link, diagram (źródło Mermaid). Pliki i filmy: faza 3.
+// Zasoby biblioteki: dokument (Markdown), link, diagram (źródło Mermaid), plik (faza 3a,
+// ResourceFilesService). Filmy: etap 3d.
 // Tagi zasobu: resource_tags (tabela tego modułu); własność tagów i folderów sprawdza organization.
 
 export type ResourceRow = Selectable<Resources>;
-export type EditableType = 'document' | 'link' | 'diagram';
+export type EditableType = 'document' | 'link' | 'diagram' | 'file';
 
 export interface ResourceWithTags extends ResourceRow {
   tagIds: string[];
+  file: FileRow | null;
 }
 
 export interface ResourceInput {
   id?: string | undefined;
   type: EditableType;
-  title: string;
+  /** Dla plików opcjonalny (domyślnie nazwa pliku). */
+  title?: string | undefined;
   description?: string | null | undefined;
   folderId?: string | null | undefined;
   url?: string | null | undefined;
   bodyMd?: string | undefined;
+  fileId?: string | undefined;
   tagIds?: string[] | undefined;
 }
 
@@ -54,6 +63,7 @@ export class LibraryService implements OnModuleInit {
     private readonly org: OrganizationService,
     private readonly folderContent: FolderContentRegistry,
     private readonly quota: QuotaService,
+    private readonly files: ResourceFilesService,
   ) {}
 
   onModuleInit(): void {
@@ -109,7 +119,11 @@ export class LibraryService implements OnModuleInit {
       .where('deleted_at', 'is', null)
       .executeTakeFirst();
     if (!row) throw notFound('Resource');
-    return { ...row, tagIds: await this.tagIds(this.db, userId, id) };
+    return {
+      ...row,
+      tagIds: await this.tagIds(this.db, userId, id),
+      file: await this.files.fileOf(userId, row.file_id),
+    };
   }
 
   async create(userId: string, input: ResourceInput): Promise<ResourceWithTags> {
@@ -117,23 +131,34 @@ export class LibraryService implements OnModuleInit {
     await this.org.assertTagsOwned(userId, input.tagIds ?? [], 'body.tagIds');
     await this.quota.assertCanCreate(userId, 'resources');
     const id = input.id ?? newId();
+    let file: InspectedFile | null = null;
+    if (input.type === 'file') {
+      if (!input.fileId)
+        throw invalidReference([{ path: 'body.fileId', message: 'required for files' }]);
+      file = await this.files.inspect(userId, input.fileId);
+    }
+    const title = input.title ?? file?.originalName ?? '';
     await this.db.transaction().execute(async (trx) => {
+      if (file) await this.files.markInspected(trx, userId, file);
       await trx
         .insertInto('resources')
         .values({
           user_id: userId,
           id,
           type: input.type,
-          title: input.title,
+          title,
           description: input.description ?? null,
           folder_id: input.folderId ?? null,
           url: input.url ?? null,
           url_normalized: input.url ? normalizeUrl(input.url) : null,
           body_md: input.bodyMd ?? '',
+          file_id: file?.id ?? null,
+          processing_status: file ? 'pending' : 'none',
         })
         .execute();
       await this.setTags(trx, userId, id, input.tagIds ?? []);
     });
+    if (file) await this.files.enqueue(userId, file.id);
     return this.get(userId, id);
   }
 
@@ -180,6 +205,18 @@ export class LibraryService implements OnModuleInit {
       if (patch.tagIds !== undefined) await this.setTags(trx, userId, id, patch.tagIds);
     });
     return this.get(userId, id);
+  }
+
+  /** Krótkotrwały link do pobrania pliku zasobu. */
+  async download(
+    userId: string,
+    id: string,
+  ): Promise<{ url: string; expiresAt: string; fileName: string }> {
+    const resource = await this.get(userId, id);
+    if (resource.type !== 'file' || !resource.file) {
+      throw new ApiError(422, 'FIELD_NOT_APPLICABLE', `A ${resource.type} resource has no file`);
+    }
+    return this.files.download(resource.file);
   }
 
   /** Soft delete. Notatki zachowują source_resource_id (zasób można przywrócić); filtry pomijają usunięte. */

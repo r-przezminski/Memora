@@ -1,6 +1,6 @@
 import { Controller, Get, HttpCode, Patch, Post } from '@nestjs/common';
 import { z } from 'zod';
-import { cleanText, idParams, iso } from '../common/api.js';
+import { cleanText, downloadSchema, idParams, iso } from '../common/api.js';
 import { Endpoint, ValidBody, ValidParams } from '../http/endpoint.js';
 import { CurrentUser, type UserContext } from '../identity/session.guard.js';
 import { EXPORT_FORMATS, ExportService, type ExportJobRow } from './export.service.js';
@@ -92,9 +92,6 @@ const createExport = z.strictObject({
     description: 'Card filter (not for native_json): notes with at least one matching card',
   }),
 });
-const downloadSchema = z
-  .object({ url: z.string(), expiresAt: timestamp, fileName: z.string() })
-  .meta({ id: 'Download' });
 
 const importDto = (j: ImportJobRow) => ({
   id: j.id,

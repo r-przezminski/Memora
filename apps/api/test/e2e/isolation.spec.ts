@@ -31,6 +31,8 @@ const ids = {} as {
   importJob: string;
   importFile: string;
   exportJob: string;
+  pendingFile: string;
+  fileResource: string;
 };
 
 type Res = { status: number; body: unknown };
@@ -51,6 +53,7 @@ const aIds = (): string[] => [
   ids.savedFilter,
   ids.importJob,
   ids.exportJob,
+  ids.fileResource,
 ];
 const expectNoAData = (body: unknown, label: string) => {
   const found = listIds(body).filter((id) => aIds().includes(id));
@@ -250,7 +253,15 @@ const CASES: Record<string, Case> = {
       422,
       'resource with A tag',
     );
+    const res = await B.post('/api/v1/resources').send({ type: 'file', fileId: ids.pendingFile });
+    status(res, 422, 'resource from A uploaded file');
+    expect(code(res)).toBe('INVALID_REFERENCE');
   },
+  'POST /api/v1/resources/uploads': NOT_USER_SCOPED(
+    "reserves space under the caller's own quota and key prefix",
+  ),
+  'GET /api/v1/resources/{id}/download': async () =>
+    status(await B.get(`/api/v1/resources/${ids.fileResource}/download`), 404, 'download A file'),
   'GET /api/v1/resources/{id}': async () =>
     status(await B.get(`/api/v1/resources/${ids.resource}`), 404, 'get A resource'),
   'PATCH /api/v1/resources/{id}': async () => {
@@ -497,6 +508,29 @@ beforeAll(async () => {
   form.append('file', new Blob(['front,back\nA import,sekret\n'], { type: 'text/csv' }));
   await fetch(up.upload.url, { method: 'POST', body: form });
   ids.importFile = up.fileId;
+
+  // Pliki A: jeden wgrany i czekający na zasób, drugi już jako zasób (gotowy).
+  const uploadFile = async (text: string): Promise<string> => {
+    const r = (
+      await A.post('/api/v1/resources/uploads').send({
+        fileName: 'a.txt',
+        contentType: 'text/plain',
+        sizeBytes: Buffer.byteLength(text),
+      })
+    ).body as { fileId: string; upload: { url: string; fields: Record<string, string> } };
+    const f = new FormData();
+    for (const [k, v] of Object.entries(r.upload.fields)) f.append(k, v);
+    f.append('file', new Blob([text], { type: 'text/plain' }));
+    await fetch(r.upload.url, { method: 'POST', body: f });
+    return r.fileId;
+  };
+  ids.pendingFile = await uploadFile('A sekret oczekujący');
+  ids.fileResource = body(
+    await A.post('/api/v1/resources').send({
+      type: 'file',
+      fileId: await uploadFile('A sekret w pliku'),
+    }),
+  ).id;
   ids.importJob = body(
     await A.post('/api/v1/imports').send({
       fileId: up.fileId,
@@ -508,7 +542,11 @@ beforeAll(async () => {
   for (let i = 0; i < 150; i++) {
     const imp = (await A.get(`/api/v1/imports/${ids.importJob}`)).body as { status: string };
     const exp = (await A.get(`/api/v1/exports/${ids.exportJob}`)).body as { status: string };
-    if (imp.status === 'preview_ready' && exp.status === 'done') break;
+    const file = (await A.get(`/api/v1/resources/${ids.fileResource}`)).body as {
+      processingStatus: string;
+    };
+    if (imp.status === 'preview_ready' && exp.status === 'done' && file.processingStatus === 'done')
+      break;
     await new Promise((r) => setTimeout(r, 100));
   }
 

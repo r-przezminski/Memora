@@ -30,3 +30,8 @@ export const invalidReference = (issues: readonly ProblemIssue[]): ApiError =>
 
 export const timestamps = { createdAt: z.iso.datetime(), updatedAt: z.iso.datetime() };
 export const iso = (d: Date): string => d.toISOString();
+
+/** Krótkotrwały link do pobrania (presigned GET). */
+export const downloadSchema = z
+  .object({ url: z.string(), expiresAt: z.iso.datetime(), fileName: z.string() })
+  .meta({ id: 'Download' });

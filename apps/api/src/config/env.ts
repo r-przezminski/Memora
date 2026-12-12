@@ -85,6 +85,19 @@ export const envSchema = z.object({
   /** Czas ważności presigned URL (sekundy). */
   PRESIGN_TTL_SEC: z.coerce.number().int().min(30).max(3600).default(300),
 
+  // Pliki zasobów (D-70, D-71).
+  FILE_MAX_BYTES: z.coerce
+    .number()
+    .int()
+    .min(1024)
+    .default(50 * 1024 * 1024),
+  /** Suma rozmiarów plików zasobów jednego użytkownika. */
+  FILE_QUOTA_BYTES: z.coerce
+    .number()
+    .int()
+    .min(1024)
+    .default(2 * 1024 * 1024 * 1024),
+
   // Import i eksport (D-63).
   IMPORT_MAX_BYTES: z.coerce
     .number()

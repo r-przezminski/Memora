@@ -1,11 +1,21 @@
 import { Controller, Delete, Get, HttpCode, Patch, Post } from '@nestjs/common';
 import { z } from 'zod';
-import { cleanText, clientId, idParams, iso, longText, timestamps } from '../common/api.js';
+import {
+  cleanText,
+  clientId,
+  downloadSchema,
+  idParams,
+  iso,
+  longText,
+  timestamps,
+} from '../common/api.js';
 import { Endpoint, ValidBody, ValidParams } from '../http/endpoint.js';
 import { CurrentUser, type UserContext } from '../identity/session.guard.js';
 import { LibraryService, type ResourceWithTags } from './library.service.js';
+import { ResourceFilesService } from './resource-files.service.js';
 
-// Zasoby: dokument, link, diagram (/api/v1/resources). Listy z filtrem: POST /resources/query (etap 1d).
+// Zasoby: dokument, link, diagram, plik (/api/v1/resources). Listy z filtrem: POST /resources/query (etap 1d).
+// Plik: POST /resources/uploads → upload do S3 (presigned POST) → POST /resources {type:'file', fileId}.
 
 const title = cleanText(1, 500);
 const description = cleanText(0, 10_000).nullable();
@@ -27,7 +37,50 @@ const createResource = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('document'), ...common, bodyMd: bodyMd.optional() }),
   z.strictObject({ type: z.literal('diagram'), ...common, bodyMd: bodyMd.optional() }),
   z.strictObject({ type: z.literal('link'), ...common, url }),
+  z.strictObject({
+    type: z.literal('file'),
+    ...common,
+    title: title.optional().meta({ description: 'Defaults to the file name' }),
+    fileId: z
+      .uuid()
+      .meta({ description: 'From POST /resources/uploads, after the upload finished' }),
+  }),
 ]);
+const mime = z
+  .string()
+  .max(127)
+  .regex(/^[a-z0-9][a-z0-9!#$&^_.+-]*\/[a-z0-9][a-z0-9!#$&^_.+-]*$/)
+  .meta({
+    description: 'Declared type sent with the upload; the real type is detected from the content',
+  });
+const uploadRequest = z.strictObject({
+  fileName: cleanText(1, 255),
+  contentType: mime,
+  sizeBytes: z.int().min(1),
+});
+const uploadResponse = z
+  .object({
+    fileId: z.uuid(),
+    maxBytes: z.int(),
+    upload: z.object({
+      url: z.string().meta({
+        description: 'POST a multipart form: all fields, then the file as the last field "file"',
+      }),
+      fields: z.record(z.string(), z.string()),
+      expiresAt: z.iso.datetime(),
+    }),
+  })
+  .meta({ id: 'FileUpload' });
+const fileSchema = z
+  .object({
+    id: z.uuid(),
+    originalName: z.string(),
+    mime: z.string().meta({ description: 'Detected from the content' }),
+    sizeBytes: z.int(),
+    sha256: z.string().nullable(),
+    status: z.enum(['pending', 'ready', 'failed']),
+  })
+  .meta({ id: 'ResourceFile' });
 const updateResource = z
   .strictObject({
     title: title.optional(),
@@ -49,7 +102,13 @@ const resourceSchema = z
     url: z.string().nullable(),
     urlHost: z.string().nullable(),
     bodyMd: z.string(),
-    processingStatus: z.string(),
+    processingStatus: z.enum(['none', 'pending', 'processing', 'done', 'failed']),
+    processingError: z.string().nullable(),
+    file: fileSchema.nullable(),
+    duplicateOf: z
+      .uuid()
+      .nullable()
+      .meta({ description: 'Older resource with a file of identical content' }),
     tagIds: z.array(z.uuid()),
     ...timestamps,
   })
@@ -64,7 +123,22 @@ const resourceDto = (r: ResourceWithTags) => ({
   url: r.url,
   urlHost: r.url_host,
   bodyMd: r.body_md,
-  processingStatus: r.processing_status,
+  processingStatus: r.processing_status as z.infer<typeof resourceSchema>['processingStatus'],
+  processingError: r.processing_error,
+  file: r.file
+    ? {
+        id: r.file.id,
+        originalName: r.file.original_name,
+        mime: r.file.mime,
+        sizeBytes: Number(r.file.size_bytes),
+        sha256: r.file.sha256,
+        status: r.file.status as 'pending' | 'ready' | 'failed',
+      }
+    : null,
+  duplicateOf:
+    typeof (r.metadata as Record<string, unknown>)['duplicateOf'] === 'string'
+      ? ((r.metadata as Record<string, unknown>)['duplicateOf'] as string)
+      : null,
   tagIds: r.tagIds,
   createdAt: iso(r.created_at),
   updatedAt: iso(r.updated_at),
@@ -72,12 +146,42 @@ const resourceDto = (r: ResourceWithTags) => ({
 
 @Controller('resources')
 export class ResourcesController {
-  constructor(private readonly library: LibraryService) {}
+  constructor(
+    private readonly library: LibraryService,
+    private readonly files: ResourceFilesService,
+  ) {}
+
+  @Post('uploads')
+  @HttpCode(201)
+  @Endpoint({
+    summary:
+      'Start a file upload (reserves storage space; returns a presigned POST to object storage)',
+    tags: ['Resources'],
+    body: uploadRequest,
+    response: uploadResponse,
+    status: 201,
+    errors: [422],
+  })
+  async upload(@CurrentUser() user: UserContext, @ValidBody() body: z.infer<typeof uploadRequest>) {
+    return this.files.requestUpload(user.userId, body);
+  }
+
+  @Get(':id/download')
+  @Endpoint({
+    summary: 'Short-lived download link for the file of a file resource',
+    tags: ['Resources'],
+    params: idParams,
+    response: downloadSchema,
+    errors: [404, 409, 422],
+  })
+  async download(@CurrentUser() user: UserContext, @ValidParams() { id }: { id: string }) {
+    return this.library.download(user.userId, id);
+  }
 
   @Post()
   @HttpCode(201)
   @Endpoint({
-    summary: 'Create a document, link or diagram (files and videos: later phases)',
+    summary: 'Create a document, link, diagram or file (videos: later)',
     tags: ['Resources'],
     body: createResource,
     response: resourceSchema,
