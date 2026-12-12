@@ -93,4 +93,20 @@ describe('dedupeKey', () => {
     expect(dedupeKey('cloze', { text: 'Kolor {{c1::ŁĄKI}}' })).toBe('cloze:kolor {{c1::laki}}');
     expect(dedupeKey('basic', { front: 'x'.repeat(400), back: '' })).toHaveLength(255);
   });
+
+  it('cardSides can mark the answer of the current cloze on the back', () => {
+    const fields = { text: 'Stolica {{c1::Polski}} to {{c2::Warszawa::miasto}}', extra: 'Notatka' };
+    expect(cardSides('cloze', fields, 1, { markAnswer: true })).toEqual({
+      front: 'Stolica Polski to [miasto]',
+      back: 'Stolica Polski to **Warszawa**\n\nNotatka',
+    });
+    expect(cardSides('cloze', fields, 0, { markAnswer: true }).back).toBe(
+      'Stolica **Polski** to Warszawa\n\nNotatka',
+    );
+    expect(cardSides('cloze', fields, 0).back).toBe('Stolica Polski to Warszawa\n\nNotatka');
+    expect(cardSides('basic', { front: 'a', back: 'b' }, 0, { markAnswer: true })).toEqual({
+      front: 'a',
+      back: 'b',
+    });
+  });
 });

@@ -133,7 +133,20 @@ export interface CardSides {
  * zakryta ("[…]" albo "[podpowiedź]"), pozostałe luki pokazują odpowiedź; na odwrocie wszystkie
  * odpowiedzi plus pole extra.
  */
-export function cardSides(template: NoteTemplate, fields: NoteFields, ord: number): CardSides {
+export interface CardSidesOptions {
+  /**
+   * Odwrót karty cloze: odpowiedź bieżącej luki pogrubiona w Markdown (**odpowiedź**), żeby było
+   * widać, o którą lukę chodziło (D-80). Pozostałe luki jako zwykły tekst.
+   */
+  readonly markAnswer?: boolean;
+}
+
+export function cardSides(
+  template: NoteTemplate,
+  fields: NoteFields,
+  ord: number,
+  options: CardSidesOptions = {},
+): CardSides {
   if (template !== 'cloze') {
     const f = fields as BasicFields;
     return template === 'basic_reverse' && ord === 1
@@ -145,7 +158,9 @@ export function cardSides(template: NoteTemplate, fields: NoteFields, ord: numbe
   const front = f.text.replace(CLOZE_RE, (_m, num: string, answer: string, hint?: string) =>
     Number(num) === n ? `[${hint && hint !== '' ? hint : '…'}]` : answer,
   );
-  const answers = f.text.replace(CLOZE_RE, (_m, _num: string, answer: string) => answer);
+  const answers = f.text.replace(CLOZE_RE, (_m, num: string, answer: string) =>
+    options.markAnswer && Number(num) === n && answer.trim() !== '' ? `**${answer}**` : answer,
+  );
   return { front, back: f.extra && f.extra.trim() !== '' ? `${answers}\n\n${f.extra}` : answers };
 }
 
