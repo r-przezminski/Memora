@@ -8,7 +8,7 @@ import { AUTH_UI } from './auth-ui';
   selector: 'app-check-email',
   imports: [...AUTH_UI],
   template: `
-    <div class="form-page">
+    <main class="form-page">
       <mat-card class="form-card" appearance="outlined">
         <h1>{{ 'auth.checkEmail.title' | transloco }}</h1>
         <p>{{ 'auth.checkEmail.body' | transloco: { email: email() ?? '' } }}</p>
@@ -21,7 +21,7 @@ import { AUTH_UI } from './auth-ui';
           <a mat-button routerLink="/auth/login">{{ 'auth.login.link' | transloco }}</a>
         </div>
       </mat-card>
-    </div>
+    </main>
   `,
 })
 export class CheckEmailPage {

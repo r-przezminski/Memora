@@ -253,7 +253,15 @@
       "timeHint": "E.g. 1:05 or 65 (seconds)",
       "heading": "Document heading (slug)",
       "headingHint": "E.g. krebs-cycle",
-      "none": "This resource has no anchors (the note links to all of it)."
+      "none": "This resource has no anchors (the note links to all of it).",
+      "error": {
+        "pages": "The document has {n, plural, one {# page} other {# pages}}",
+        "page": "The page must be a whole number from 1",
+        "time": "Enter the time as m:ss, h:mm:ss or seconds",
+        "node": "Node id: letters, digits, _ . : - (up to 200 characters)",
+        "heading": "Heading slug: letters, digits, _ - (up to 200 characters)",
+        "invalid": "Invalid anchor"
+      }
     },
     "noMatches": "Nothing matches the filter."
   },
@@ -268,7 +276,7 @@
     "and": "All (AND)",
     "or": "Any (OR)",
     "not": "NOT",
-    "notLabel": "Negate condition",
+    "notLabel": "NOT – negate condition",
     "fieldLabel": "Field",
     "opLabel": "Condition",
     "values": "Values",

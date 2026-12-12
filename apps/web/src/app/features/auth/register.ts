@@ -11,7 +11,7 @@ import { AUTH_UI, PASSWORD_MAX, PASSWORD_MIN } from './auth-ui';
   selector: 'app-register',
   imports: [...AUTH_UI],
   template: `
-    <div class="form-page">
+    <main class="form-page">
       <mat-card class="form-card" appearance="outlined">
         <h1>{{ 'auth.register.title' | transloco }}</h1>
         @if (pending()) {
@@ -68,7 +68,7 @@ import { AUTH_UI, PASSWORD_MAX, PASSWORD_MIN } from './auth-ui';
           <a routerLink="/auth/login">{{ 'auth.login.link' | transloco }}</a>
         </p>
       </mat-card>
-    </div>
+    </main>
   `,
 })
 export class RegisterPage {

@@ -11,7 +11,7 @@ import { AUTH_UI } from './auth-ui';
   selector: 'app-login',
   imports: [...AUTH_UI],
   template: `
-    <div class="form-page">
+    <main class="form-page">
       <mat-card class="form-card" appearance="outlined">
         <h1>{{ 'auth.login.title' | transloco }}</h1>
         @if (pending()) {
@@ -65,7 +65,7 @@ import { AUTH_UI } from './auth-ui';
           <a routerLink="/auth/register">{{ 'auth.register.link' | transloco }}</a>
         </p>
       </mat-card>
-    </div>
+    </main>
   `,
 })
 export class LoginPage {

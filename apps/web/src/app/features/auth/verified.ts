@@ -6,7 +6,7 @@ import { AUTH_UI } from './auth-ui';
   selector: 'app-verified',
   imports: [...AUTH_UI],
   template: `
-    <div class="form-page">
+    <main class="form-page">
       <mat-card class="form-card" appearance="outlined">
         @if (error()) {
           <h1>{{ 'auth.verified.failedTitle' | transloco }}</h1>
@@ -24,7 +24,7 @@ import { AUTH_UI } from './auth-ui';
           </div>
         }
       </mat-card>
-    </div>
+    </main>
   `,
 })
 export class VerifiedPage {

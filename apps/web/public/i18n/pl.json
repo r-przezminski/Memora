@@ -253,7 +253,15 @@
       "timeHint": "Np. 1:05 albo 65 (sekundy)",
       "heading": "Nagłówek dokumentu (slug)",
       "headingHint": "Np. cykl-krebsa",
-      "none": "Ten zasób nie ma kotwic (linkujemy do całości)."
+      "none": "Ten zasób nie ma kotwic (linkujemy do całości).",
+      "error": {
+        "pages": "Dokument ma {n, plural, one {# stronę} few {# strony} many {# stron} other {# strony}}",
+        "page": "Numer strony musi być liczbą całkowitą od 1",
+        "time": "Podaj czas jako m:ss, h:mm:ss albo liczbę sekund",
+        "node": "Identyfikator węzła: litery, cyfry, _ . : - (do 200 znaków)",
+        "heading": "Slug nagłówka: litery, cyfry, _ - (do 200 znaków)",
+        "invalid": "Nieprawidłowa kotwica"
+      }
     },
     "noMatches": "Nic nie pasuje do filtra."
   },
@@ -268,7 +276,7 @@
     "and": "Wszystkie (AND)",
     "or": "Dowolny (OR)",
     "not": "NIE",
-    "notLabel": "Zaprzeczenie warunku",
+    "notLabel": "NIE – zaprzeczenie warunku",
     "fieldLabel": "Pole",
     "opLabel": "Warunek",
     "values": "Wartości",

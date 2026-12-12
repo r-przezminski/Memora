@@ -9,7 +9,7 @@ import { AUTH_UI, PASSWORD_MAX, PASSWORD_MIN } from './auth-ui';
   selector: 'app-reset',
   imports: [...AUTH_UI],
   template: `
-    <div class="form-page">
+    <main class="form-page">
       <mat-card class="form-card" appearance="outlined">
         <h1>{{ 'auth.reset.title' | transloco }}</h1>
         @if (error() || !token()) {
@@ -51,7 +51,7 @@ import { AUTH_UI, PASSWORD_MAX, PASSWORD_MIN } from './auth-ui';
           </form>
         }
       </mat-card>
-    </div>
+    </main>
   `,
 })
 export class ResetPage {
