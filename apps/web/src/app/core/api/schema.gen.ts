@@ -1216,7 +1216,12 @@ export interface components {
             url: string | null;
             urlHost: string | null;
             fileId: string | null;
-            processingStatus: string;
+            /** @enum {string} */
+            processingStatus: "none" | "pending" | "processing" | "done" | "failed";
+            mime: string | null;
+            sizeBytes: number | null;
+            embedProvider: ("youtube" | "vimeo") | null;
+            tagIds: string[];
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */

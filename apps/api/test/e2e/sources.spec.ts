@@ -94,6 +94,37 @@ describe.skipIf(!e2eAvailable)('video resources', () => {
   });
 });
 
+describe.skipIf(!e2eAvailable)('resource list items', () => {
+  it('carry file type and size, video provider and tags', async () => {
+    const tag = (await a.post('/api/v1/tags').send({ name: 'lista' })).body as { id: string };
+    await a.patch(`/api/v1/resources/${R['link']}`).send({ tagIds: [tag.id] });
+    const res = await a.post('/api/v1/resources/query').send({ limit: 50 });
+    expect(res.status).toBe(200);
+    type Item = {
+      id: string;
+      mime: string | null;
+      sizeBytes: number | null;
+      embedProvider: string | null;
+      tagIds: string[];
+      processingStatus: string;
+    };
+    const byId = new Map((res.body as { items: Item[] }).items.map((i) => [i.id, i]));
+    expect(byId.get(R['pdf'] ?? '')).toMatchObject({
+      mime: 'application/pdf',
+      processingStatus: 'done',
+      embedProvider: null,
+    });
+    expect(byId.get(R['pdf'] ?? '')?.sizeBytes).toBeGreaterThan(100);
+    expect(byId.get(R['video'] ?? '')).toMatchObject({
+      embedProvider: 'youtube',
+      mime: null,
+      sizeBytes: null,
+    });
+    expect(byId.get(R['link'] ?? '')?.tagIds).toEqual([tag.id]);
+    expect(byId.get(R['diagram'] ?? '')?.tagIds).toEqual([]);
+  });
+});
+
 describe.skipIf(!e2eAvailable)('source anchors by resource type', () => {
   it('accepts the anchor kind of each type and stores it normalized', async () => {
     for (const [source, anchor] of [

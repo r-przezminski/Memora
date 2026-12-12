@@ -261,6 +261,12 @@ export interface ResourceListItem {
   url_host: string | null;
   file_id: string | null;
   processing_status: string;
+  /** Plik: typ wykryty po zawartości i rozmiar (podzapytanie do files). */
+  mime: string | null;
+  size_bytes: string | null;
+  /** Film: dostawca osadzenia (metadata.embed.provider). */
+  embed_provider: string | null;
+  tag_ids: string[];
   created_at: Date;
   updated_at: Date;
 }
@@ -289,6 +295,21 @@ export async function listResources(
     'r.processing_status',
     'r.created_at',
     'r.updated_at',
+    // Dane do wiersza listy (faza 4b): podzapytania skorelowane po user_id, strona ≤ 100 wierszy.
+    sql<
+      string | null
+    >`(SELECT f.mime FROM files f WHERE f.user_id = r.user_id AND f.id = r.file_id)`.as('mime'),
+    sql<
+      string | null
+    >`(SELECT f.size_bytes::text FROM files f WHERE f.user_id = r.user_id AND f.id = r.file_id)`.as(
+      'size_bytes',
+    ),
+    sql<string | null>`r.metadata #>> '{embed,provider}'`.as('embed_provider'),
+    sql<
+      string[]
+    >`coalesce((SELECT array_agg(rt.tag_id ORDER BY rt.tag_id) FROM resource_tags rt WHERE rt.user_id = r.user_id AND rt.resource_id = r.id), '{}')`.as(
+      'tag_ids',
+    ),
   ]);
   parts.forEach((p, i) => {
     query = query.select(sql<string>`${p.asText}`.as(`__k${i}`));

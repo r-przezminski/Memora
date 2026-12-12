@@ -79,7 +79,11 @@ const resourceItem = z
     url: z.string().nullable(),
     urlHost: z.string().nullable(),
     fileId: z.uuid().nullable(),
-    processingStatus: z.string(),
+    processingStatus: z.enum(['none', 'pending', 'processing', 'done', 'failed']),
+    mime: z.string().nullable(),
+    sizeBytes: z.int().nullable(),
+    embedProvider: z.enum(['youtube', 'vimeo']).nullable(),
+    tagIds: z.array(z.uuid()),
     createdAt: z.iso.datetime(),
     updatedAt: z.iso.datetime(),
   })
@@ -122,7 +126,12 @@ const resourceDto = (r: ResourceListItem) => ({
   url: r.url,
   urlHost: r.url_host,
   fileId: r.file_id,
-  processingStatus: r.processing_status,
+  processingStatus: r.processing_status as z.infer<typeof resourceItem>['processingStatus'],
+  mime: r.mime,
+  sizeBytes: r.size_bytes === null ? null : Number(r.size_bytes),
+  embedProvider:
+    r.embed_provider === 'youtube' || r.embed_provider === 'vimeo' ? r.embed_provider : null,
+  tagIds: r.tag_ids,
   createdAt: iso(r.created_at),
   updatedAt: iso(r.updated_at),
 });
