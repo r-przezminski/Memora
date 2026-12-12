@@ -1,6 +1,8 @@
 // Metadane strony z HTML (D-73): tytuł, opis, nazwa witryny, adres obrazka og:image.
-// HTML jest niezaufany: czytamy tylko <head> (najwyżej 512 KB), wynik to czysty tekst
-// z ograniczoną długością (bez znaczników i znaków sterujących). Obrazka nie pobieramy –
+// HTML jest niezaufany: najpierw usuwamy <script>/<style> (np. YouTube ma ok. 900 KB skryptów
+// przed <title>, a w skryptach mogą być fałszywe "<meta"), potem czytamy <head>. Rozmiar wejścia
+// ogranicza limit pobierania (LINK_FETCH_MAX_BYTES). Wynik to czysty tekst z ograniczoną długością
+// (bez znaczników i znaków sterujących). Obrazka nie pobieramy –
 // zapisujemy tylko jego absolutny adres http(s).
 
 export interface LinkMetadata {
@@ -9,8 +11,6 @@ export interface LinkMetadata {
   readonly siteName: string | null;
   readonly image: string | null;
 }
-
-const HEAD_LIMIT = 512 * 1024;
 
 const NAMED: Record<string, string> = {
   amp: '&',
@@ -56,8 +56,12 @@ function attributes(tag: string): Map<string, string> {
 }
 
 export function parseLinkMetadata(html: string, baseUrl: string): LinkMetadata {
-  const end = html.search(/<\/head\s*>|<body[\s>]/i);
-  const head = html.slice(0, end > 0 ? Math.min(end, HEAD_LIMIT) : HEAD_LIMIT);
+  const stripped = html.replace(
+    /<(script|style|noscript|template)\b[\s\S]*?(?:<\/\1\s*>|$)/gi,
+    ' ',
+  );
+  const end = stripped.search(/<\/head\s*>|<body[\s>]/i);
+  const head = end > 0 ? stripped.slice(0, end) : stripped;
   const meta = new Map<string, string>();
   for (const m of head.matchAll(/<meta\b[^>]*>/gi)) {
     const attrs = attributes(m[0]);

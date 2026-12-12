@@ -21,12 +21,21 @@ describe('parseLinkMetadata', () => {
     );
   });
 
+  it('finds the title after very large inline scripts and ignores tags inside scripts', () => {
+    const script = `<script>var x = "${'a'.repeat(900_000)}"; document.write('<meta property="og:title" content="FAKE">');</script>`;
+    const html = `<html><head>${script}<style>.x{content:"<title>FAKE</title>"}</style><title>Prawdziwy tytuł</title></head></html>`;
+    expect(parseLinkMetadata(html, 'https://e.com/').title).toBe('Prawdziwy tytuł');
+    expect(
+      parseLinkMetadata('<head><script>unclosed <title>X</title>', 'https://e.com/').title,
+    ).toBeNull();
+  });
+
   it('returns plain, bounded text and rejects non-http images', () => {
     const html = `<head><title><script>alert(1)</script>Tytuł\u0000\u202e</title>
       <meta property="og:description" content="${'x'.repeat(5000)}">
       <meta property="og:image" content="javascript:alert(1)"></head>`;
     const m = parseLinkMetadata(html, 'https://e.com/');
-    expect(m.title).toBe('alert(1) Tytuł');
+    expect(m.title).toBe('Tytuł'); // zawartość <script> usuwana w całości
     expect(m.description).toHaveLength(2000);
     expect(m.image).toBeNull();
     expect(
