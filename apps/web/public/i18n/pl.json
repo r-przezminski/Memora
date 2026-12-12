@@ -1,0 +1,103 @@
+{
+  "common": { "save": "Zapisz", "close": "Zamknij", "loading": "Wczytywanie" },
+  "lang": { "pl": "Polski", "en": "English" },
+  "theme": { "system": "Jak w systemie", "light": "Jasny", "dark": "Ciemny" },
+  "nav": { "home": "Start", "settings": "Ustawienia" },
+  "shell": {
+    "skipToContent": "Przejdź do treści",
+    "navigation": "Nawigacja główna",
+    "menu": "Menu",
+    "language": "Język",
+    "theme": "Motyw"
+  },
+  "validation": {
+    "required": "To pole jest wymagane",
+    "email": "Podaj poprawny adres e-mail",
+    "range": "Wartość od {min} do {max}"
+  },
+  "auth": {
+    "email": "E-mail",
+    "password": "Hasło",
+    "newPassword": "Nowe hasło",
+    "name": "Imię lub nazwa",
+    "passwordHint": "Co najmniej {min} znaków",
+    "signOut": "Wyloguj",
+    "login": {
+      "title": "Logowanie",
+      "submit": "Zaloguj się",
+      "link": "Zaloguj się",
+      "forgot": "Nie pamiętam hasła",
+      "noAccount": "Nie masz konta?",
+      "resend": "Wyślij ponownie link weryfikacyjny"
+    },
+    "register": {
+      "title": "Załóż konto",
+      "submit": "Załóż konto",
+      "link": "Załóż konto",
+      "haveAccount": "Masz już konto?"
+    },
+    "checkEmail": {
+      "title": "Sprawdź pocztę",
+      "body": "Wysłaliśmy link potwierdzający na adres {email}. Otwórz go, aby aktywować konto.",
+      "resend": "Wyślij link ponownie",
+      "sent": "Wysłano ponownie"
+    },
+    "verified": {
+      "title": "Adres potwierdzony",
+      "body": "Konto jest aktywne. Możesz się zalogować.",
+      "failedTitle": "Nie udało się potwierdzić adresu",
+      "failed": "Link jest nieprawidłowy albo wygasł. Wyślij nowy."
+    },
+    "forgot": {
+      "title": "Reset hasła",
+      "submit": "Wyślij link",
+      "sent": "Jeśli konto z tym adresem istnieje, wysłaliśmy link do ustawienia nowego hasła."
+    },
+    "reset": {
+      "title": "Nowe hasło",
+      "submit": "Ustaw hasło",
+      "invalid": "Link jest nieprawidłowy albo wygasł. Poproś o nowy.",
+      "done": "Hasło zmienione. Zaloguj się nowym hasłem."
+    }
+  },
+  "home": {
+    "title": "Witaj, {name}",
+    "intro": "Biblioteka, fiszki i nauka pojawią się tu w kolejnych etapach. Na razie możesz ustawić strefę czasową i preferencje nauki."
+  },
+  "settings": {
+    "title": "Ustawienia",
+    "saved": "Zapisano",
+    "profile": {
+      "title": "Profil",
+      "timezone": "Strefa czasowa",
+      "dayStartHour": "Początek dnia nauki",
+      "dayStartHint": "Powtórki „na dziś” liczą się od tej godziny"
+    },
+    "study": {
+      "title": "Nauka",
+      "newPerDay": "Nowe karty dziennie",
+      "reviewsPerDay": "Powtórki dziennie",
+      "desiredRetention": "Docelowa skuteczność",
+      "retentionHint": "Od 0,70 do 0,99; wyżej = częstsze powtórki",
+      "learnAhead": "Nauka z wyprzedzeniem (minuty)",
+      "newCardOrder": "Kolejność nowych kart",
+      "burySiblings": "Odkładaj pozostałe karty tej samej notatki do jutra",
+      "order": {
+        "mix": "Przemieszane z powtórkami",
+        "after": "Po powtórkach",
+        "before": "Przed powtórkami"
+      }
+    }
+  },
+  "errors": {
+    "NETWORK": "Brak połączenia z serwerem. Spróbuj ponownie.",
+    "SERVER": "Błąd serwera. Spróbuj ponownie za chwilę.",
+    "RATE_LIMITED": "Za dużo prób. Spróbuj ponownie za {seconds, plural, one {# sekundę} few {# sekundy} many {# sekund} other {# sekundy}}.",
+    "INVALID_EMAIL_OR_PASSWORD": "Nieprawidłowy e-mail lub hasło.",
+    "EMAIL_NOT_VERIFIED": "Adres e-mail nie jest jeszcze potwierdzony.",
+    "UNTRUSTED_ORIGIN": "Żądanie z niedozwolonego adresu.",
+    "INVALID_INPUT": "Popraw zaznaczone pola.",
+    "PASSWORD_TOO_SHORT": "Hasło jest za krótkie.",
+    "INVALID_TOKEN": "Link jest nieprawidłowy albo wygasł."
+  }
+}

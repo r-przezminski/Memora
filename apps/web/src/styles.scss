@@ -1,1 +1,83 @@
-/* You can add global styles to this file, and also import other style files */
+// Motyw Material 3 (D-75): `theme-type: color-scheme` generuje kolory przez light-dark(),
+// więc tryb jasny/ciemny przełącza samo `color-scheme` na <html> (ThemeService).
+@use '@angular/material' as mat;
+
+html {
+  color-scheme: light dark;
+  @include mat.theme(
+    (
+      color: (
+        primary: mat.$azure-palette,
+        tertiary: mat.$violet-palette,
+        theme-type: color-scheme,
+      ),
+      typography: (
+        plain-family: #{"system-ui, 'Segoe UI', Roboto, sans-serif"},
+        brand-family: #{"system-ui, 'Segoe UI', Roboto, sans-serif"},
+      ),
+      density: 0,
+    )
+  );
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--mat-sys-surface);
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-large);
+}
+
+a {
+  color: var(--mat-sys-primary);
+}
+
+// Widoczny fokus dla nawigacji klawiaturą (a11y).
+:focus-visible {
+  outline: 2px solid var(--mat-sys-primary);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+// Wspólny układ formularzy na kartach (ekrany auth i ustawienia).
+.form-page {
+  display: grid;
+  place-items: start center;
+  padding: 48px 16px;
+}
+
+.form-card {
+  width: min(440px, 100%);
+  padding: 24px;
+  display: grid;
+  gap: 8px;
+}
+
+.form-card mat-form-field {
+  width: 100%;
+}
+
+.form-actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.form-error {
+  color: var(--mat-sys-error);
+  margin: 0;
+}

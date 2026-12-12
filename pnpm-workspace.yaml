@@ -11,3 +11,8 @@ onlyBuiltDependencies:
   - cpu-features
   - ssh2
   - protobufjs
+
+# openapi-typescript deklaruje typescript ^5; działa z 6.0 (sprawdzone przy planie fazy 4, D-75).
+peerDependencyRules:
+  allowedVersions:
+    openapi-typescript>typescript: '6'

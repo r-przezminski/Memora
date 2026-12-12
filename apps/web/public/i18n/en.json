@@ -1,0 +1,99 @@
+{
+  "common": { "save": "Save", "close": "Close", "loading": "Loading" },
+  "lang": { "pl": "Polski", "en": "English" },
+  "theme": { "system": "System", "light": "Light", "dark": "Dark" },
+  "nav": { "home": "Home", "settings": "Settings" },
+  "shell": {
+    "skipToContent": "Skip to content",
+    "navigation": "Main navigation",
+    "menu": "Menu",
+    "language": "Language",
+    "theme": "Theme"
+  },
+  "validation": {
+    "required": "This field is required",
+    "email": "Enter a valid email address",
+    "range": "Value from {min} to {max}"
+  },
+  "auth": {
+    "email": "Email",
+    "password": "Password",
+    "newPassword": "New password",
+    "name": "Name",
+    "passwordHint": "At least {min} characters",
+    "signOut": "Sign out",
+    "login": {
+      "title": "Sign in",
+      "submit": "Sign in",
+      "link": "Sign in",
+      "forgot": "Forgot password",
+      "noAccount": "No account yet?",
+      "resend": "Resend the verification link"
+    },
+    "register": {
+      "title": "Create an account",
+      "submit": "Create account",
+      "link": "Create an account",
+      "haveAccount": "Already have an account?"
+    },
+    "checkEmail": {
+      "title": "Check your email",
+      "body": "We sent a confirmation link to {email}. Open it to activate your account.",
+      "resend": "Resend the link",
+      "sent": "Sent again"
+    },
+    "verified": {
+      "title": "Email confirmed",
+      "body": "Your account is active. You can sign in now.",
+      "failedTitle": "Could not confirm the email",
+      "failed": "The link is invalid or has expired. Request a new one."
+    },
+    "forgot": {
+      "title": "Reset password",
+      "submit": "Send link",
+      "sent": "If an account with this address exists, we sent a link to set a new password."
+    },
+    "reset": {
+      "title": "New password",
+      "submit": "Set password",
+      "invalid": "The link is invalid or has expired. Request a new one.",
+      "done": "Password changed. Sign in with the new password."
+    }
+  },
+  "home": {
+    "title": "Welcome, {name}",
+    "intro": "Library, flashcards and study will appear here in the next stages. For now you can set your time zone and study preferences."
+  },
+  "settings": {
+    "title": "Settings",
+    "saved": "Saved",
+    "profile": {
+      "title": "Profile",
+      "timezone": "Time zone",
+      "dayStartHour": "Study day starts at",
+      "dayStartHint": "\"Due today\" counts from this hour"
+    },
+    "study": {
+      "title": "Study",
+      "newPerDay": "New cards per day",
+      "reviewsPerDay": "Reviews per day",
+      "desiredRetention": "Desired retention",
+      "retentionHint": "From 0.70 to 0.99; higher means more frequent reviews",
+      "learnAhead": "Learn ahead (minutes)",
+      "newCardOrder": "New card order",
+      "burySiblings": "Bury other cards of the same note until tomorrow",
+      "order": { "mix": "Mixed with reviews", "after": "After reviews", "before": "Before reviews" }
+    }
+  },
+  "errors": {
+    "NETWORK": "Cannot reach the server. Try again.",
+    "SERVER": "Server error. Try again in a moment.",
+    "RATE_LIMITED": "Too many attempts. Try again in {seconds, plural, one {# second} other {# seconds}}.",
+    "INVALID_EMAIL_OR_PASSWORD": "Invalid email or password.",
+    "EMAIL_NOT_VERIFIED": "Your email address is not confirmed yet.",
+    "UNTRUSTED_ORIGIN": "Request from a disallowed address.",
+    "INVALID_INPUT": "Fix the highlighted fields.",
+    "PASSWORD_TOO_SHORT": "The password is too short.",
+    "INVALID_TOKEN": "The link is invalid or has expired."
+  }
+}

@@ -1,0 +1,101 @@
+<a class="skip-link" href="#main">{{ 'shell.skipToContent' | transloco }}</a>
+<mat-sidenav-container class="container">
+  <mat-sidenav
+    #drawer
+    [mode]="handset() ? 'over' : 'side'"
+    [opened]="!handset()"
+    class="sidenav"
+    [attr.aria-label]="'shell.navigation' | transloco"
+  >
+    <div class="brand">Memora</div>
+    <mat-nav-list>
+      @for (item of nav; track item.id) {
+        <a
+          mat-list-item
+          [routerLink]="item.link"
+          routerLinkActive
+          #rla="routerLinkActive"
+          [routerLinkActiveOptions]="{ exact: item.link === '/' }"
+          [activated]="rla.isActive"
+          [attr.aria-current]="rla.isActive ? 'page' : null"
+          (click)="handset() && drawer.close()"
+        >
+          <mat-icon matListItemIcon aria-hidden="true">{{ item.icon }}</mat-icon>
+          <span matListItemTitle>{{ item.labelKey | transloco }}</span>
+        </a>
+      }
+    </mat-nav-list>
+  </mat-sidenav>
+
+  <mat-sidenav-content>
+    <mat-toolbar class="toolbar">
+      @if (handset()) {
+        <button
+          mat-icon-button
+          (click)="drawer.toggle()"
+          [attr.aria-label]="'shell.menu' | transloco"
+        >
+          <mat-icon aria-hidden="true">menu</mat-icon>
+        </button>
+      }
+      <span class="spacer"></span>
+
+      <button
+        mat-icon-button
+        [matMenuTriggerFor]="langMenu"
+        [matTooltip]="'shell.language' | transloco"
+        [attr.aria-label]="'shell.language' | transloco"
+      >
+        <mat-icon aria-hidden="true">translate</mat-icon>
+      </button>
+      <mat-menu #langMenu="matMenu">
+        @for (lang of langs; track lang) {
+          <button
+            mat-menu-item
+            (click)="setLang(lang)"
+            [attr.aria-pressed]="language.lang() === lang"
+          >
+            {{ 'lang.' + lang | transloco }}
+          </button>
+        }
+      </mat-menu>
+
+      <button
+        mat-icon-button
+        [matMenuTriggerFor]="themeMenu"
+        [matTooltip]="'shell.theme' | transloco"
+        [attr.aria-label]="'shell.theme' | transloco"
+      >
+        <mat-icon aria-hidden="true">contrast</mat-icon>
+      </button>
+      <mat-menu #themeMenu="matMenu">
+        @for (mode of themes; track mode) {
+          <button
+            mat-menu-item
+            (click)="theme.set(mode)"
+            [attr.aria-pressed]="theme.mode() === mode"
+          >
+            {{ 'theme.' + mode | transloco }}
+          </button>
+        }
+      </mat-menu>
+
+      <button mat-button [matMenuTriggerFor]="userMenu" class="user">
+        <mat-icon aria-hidden="true">account_circle</mat-icon>
+        <span class="user-label">{{ userLabel() }}</span>
+      </button>
+      <mat-menu #userMenu="matMenu">
+        <a mat-menu-item routerLink="/settings">
+          <mat-icon aria-hidden="true">settings</mat-icon>{{ 'nav.settings' | transloco }}
+        </a>
+        <button mat-menu-item (click)="signOut()">
+          <mat-icon aria-hidden="true">logout</mat-icon>{{ 'auth.signOut' | transloco }}
+        </button>
+      </mat-menu>
+    </mat-toolbar>
+
+    <main id="main" tabindex="-1" class="content">
+      <router-outlet />
+    </main>
+  </mat-sidenav-content>
+</mat-sidenav-container>

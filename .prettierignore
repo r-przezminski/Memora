@@ -8,3 +8,4 @@ memora-prompt-claude-code.md
 .data
 docs/perf/phase0-results.md
 docs/perf/phase0-plans.md
+apps/web/src/app/core/api/schema.gen.ts

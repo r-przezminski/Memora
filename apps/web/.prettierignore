@@ -1,0 +1,3 @@
+# Prettier czyta .prettierignore z katalogu, z którego jest uruchamiany.
+dist
+src/app/core/api/schema.gen.ts

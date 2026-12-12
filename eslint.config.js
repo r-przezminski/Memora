@@ -4,7 +4,17 @@ import tseslint from 'typescript-eslint';
 import globals from 'globals';
 
 export default tseslint.config(
-  { ignores: ['**/dist/**', '**/coverage/**', '**/.angular/**', '.nx/**', '.data/**', 'tmp/**'] },
+  {
+    ignores: [
+      '**/dist/**',
+      'apps/web/src/app/core/api/schema.gen.ts',
+      '**/coverage/**',
+      '**/.angular/**',
+      '.nx/**',
+      '.data/**',
+      'tmp/**',
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.strict,
   {
