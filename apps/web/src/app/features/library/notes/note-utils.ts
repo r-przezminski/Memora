@@ -41,3 +41,18 @@ export function formatTime(seconds: number): string {
   const pad = (x: number) => String(x).padStart(2, '0');
   return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
 }
+
+/**
+ * Komunikat checkAnchor (@memora/notes, po angielsku) → klucz tłumaczenia i parametry.
+ * Nieznany komunikat → ogólny klucz.
+ */
+export function anchorErrorKey(message: string): { key: string; params: Record<string, unknown> } {
+  const pages = /the document has (\d+) pages/.exec(message);
+  if (pages) return { key: 'library.anchor.error.pages', params: { n: Number(pages[1]) } };
+  if (/^page must be/.test(message)) return { key: 'library.anchor.error.page', params: {} };
+  if (/^seconds must be/.test(message)) return { key: 'library.anchor.error.time', params: {} };
+  if (/^id must be/.test(message)) return { key: 'library.anchor.error.node', params: {} };
+  if (/^slug must be/.test(message)) return { key: 'library.anchor.error.heading', params: {} };
+  if (/takes no anchor/.test(message)) return { key: 'library.anchor.none', params: {} };
+  return { key: 'library.anchor.error.invalid', params: {} };
+}

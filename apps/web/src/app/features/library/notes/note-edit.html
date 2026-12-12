@@ -106,7 +106,8 @@
           <mat-hint>{{ 'library.anchor.' + kind + 'Hint' | transloco }}</mat-hint>
         </mat-form-field>
         @if (anchor().error) {
-          <p class="form-error" role="alert">{{ anchor().error }}</p>
+          @let ae = anchorError();
+          <p class="form-error" role="alert">{{ ae.key | transloco: ae.params }}</p>
         }
       } @else {
         <p class="hint">{{ 'library.anchor.none' | transloco }}</p>

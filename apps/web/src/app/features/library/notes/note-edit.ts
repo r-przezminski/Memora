@@ -33,7 +33,7 @@ import { confirm } from '../shared/dialogs';
 import { FolderSelect } from '../shared/folder-select';
 import { MarkdownView } from '../shared/markdown';
 import { TagPicker } from '../shared/tag-picker';
-import { formatTime, parseTime, wrapCloze } from './note-utils';
+import { anchorErrorKey, formatTime, parseTime, wrapCloze } from './note-utils';
 
 // Notatka: szablon (basic / basic_reverse / cloze), pola, podgląd kart na żywo (te same funkcje
 // co serwer: @memora/notes), źródło (zasób + kotwica według typu zasobu, D-74) i widoczność
@@ -138,6 +138,8 @@ export class NoteEditPage implements OnInit {
     const check = checkAnchor(candidate, target);
     return check.ok ? { value: check.anchor, error: null } : { value: null, error: check.message };
   });
+
+  protected readonly anchorError = computed(() => anchorErrorKey(this.anchor().error ?? ''));
 
   async ngOnInit(): Promise<void> {
     void this.folders.load().catch(() => undefined);
