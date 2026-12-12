@@ -9,7 +9,7 @@ import {
   longText,
   timestamps,
 } from '../common/api.js';
-import { Endpoint, ValidBody, ValidParams } from '../http/endpoint.js';
+import { Endpoint, ValidBody, ValidParams, ValidQuery } from '../http/endpoint.js';
 import { CurrentUser, type UserContext } from '../identity/session.guard.js';
 import { LibraryService, type ResourceWithTags } from './library.service.js';
 import { ResourceFilesService } from './resource-files.service.js';
@@ -108,6 +108,13 @@ const updateResource = z
     tagIds: tagIds.optional(),
   })
   .refine((v) => Object.keys(v).length > 0, { message: 'at least one field is required' });
+
+const downloadQuery = z.object({
+  disposition: z
+    .enum(['attachment', 'inline'])
+    .default('attachment')
+    .meta({ description: 'inline: open in the browser (PDF and images only)' }),
+});
 
 const resourceSchema = z
   .object({
@@ -279,11 +286,16 @@ export class ResourcesController {
     summary: 'Short-lived download link for the file of a file resource',
     tags: ['Resources'],
     params: idParams,
+    query: downloadQuery,
     response: downloadSchema,
     errors: [404, 409, 422],
   })
-  async download(@CurrentUser() user: UserContext, @ValidParams() { id }: { id: string }) {
-    return this.library.download(user.userId, id);
+  async download(
+    @CurrentUser() user: UserContext,
+    @ValidParams() { id }: { id: string },
+    @ValidQuery() q: z.infer<typeof downloadQuery>,
+  ) {
+    return this.library.download(user.userId, id, q.disposition);
   }
 
   @Post()

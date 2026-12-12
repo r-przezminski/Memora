@@ -44,6 +44,15 @@ export interface InspectedFile {
   readonly size: number;
 }
 
+/** Typy, które wolno otworzyć w przeglądarce zamiast pobrać (bez SVG i HTML). */
+const INLINE_MIME: ReadonlySet<string> = new Set([
+  'application/pdf',
+  'image/png',
+  'image/jpeg',
+  'image/gif',
+  'image/webp',
+]);
+
 /** Komunikaty dla użytkownika (bez szczegółów parsera). */
 const EXTRACTION_MESSAGES: Record<ExtractionFailure, string> = {
   timeout: 'Text extraction took too long',
@@ -245,13 +254,29 @@ export class ResourceFilesService implements OnModuleInit {
     );
   }
 
-  async download(file: FileRow): Promise<{ url: string; expiresAt: string; fileName: string }> {
+  /**
+   * Link do pobrania. `inline` (podgląd w panelu nauki, D-80) tylko dla PDF i obrazów, których typ
+   * ustalono po zawartości; reszta zawsze jako załącznik.
+   */
+  async download(
+    file: FileRow,
+    disposition: 'attachment' | 'inline' = 'attachment',
+  ): Promise<{ url: string; expiresAt: string; fileName: string }> {
     if (file.status !== 'ready')
       throw new ApiError(409, 'FILE_NOT_READY', `The file is ${file.status}`);
+    if (disposition === 'inline' && !INLINE_MIME.has(file.mime)) {
+      throw new ApiError(
+        422,
+        'INLINE_NOT_ALLOWED',
+        'Only PDF files and images can be shown inline',
+        [{ path: 'query.disposition', message: 'allowed for PDF and images only' }],
+      );
+    }
     const link = await this.storage.presignDownload(
       file.storage_key,
       file.original_name,
       file.mime,
+      disposition,
     );
     return { ...link, fileName: file.original_name };
   }

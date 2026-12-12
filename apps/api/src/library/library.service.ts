@@ -278,12 +278,13 @@ export class LibraryService implements OnModuleInit {
   async download(
     userId: string,
     id: string,
+    disposition: 'attachment' | 'inline' = 'attachment',
   ): Promise<{ url: string; expiresAt: string; fileName: string }> {
     const resource = await this.get(userId, id);
     if (resource.type !== 'file' || !resource.file) {
       throw new ApiError(422, 'FIELD_NOT_APPLICABLE', `A ${resource.type} resource has no file`);
     }
-    return this.files.download(resource.file);
+    return this.files.download(resource.file, disposition);
   }
 
   /** Ponowne przetworzenie pliku zasobu (sha256, duplikaty, ekstrakcja). */

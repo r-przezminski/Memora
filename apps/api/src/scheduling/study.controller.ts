@@ -1,8 +1,10 @@
 import { Controller, Get, HttpCode, Post } from '@nestjs/common';
+import { parseFilter, type FilterIR } from '@memora/filters';
 import { z } from 'zod';
 import { idParams, iso } from '../common/api.js';
 import { filterSource, resolveFilter } from '../filters/filter-input.js';
 import { Endpoint, ValidBody, ValidParams, ValidQuery } from '../http/endpoint.js';
+import { ApiError } from '../http/problem.js';
 import { CurrentUser, type UserContext } from '../identity/session.guard.js';
 import { OrganizationService } from '../organization/organization.service.js';
 import {
@@ -63,9 +65,17 @@ const countsSchema = z
   })
   .meta({ id: 'StudyCounts' });
 
-const queueQuery = z.object({ savedFilterId: z.uuid().optional() });
-const batchQuery = z.object({
+// Źródło kolejki (D-80): wszystko, folder (z podfolderami) albo zapisany filtr kart.
+const queueSource = {
   savedFilterId: z.uuid().optional(),
+  folderId: z
+    .uuid()
+    .optional()
+    .meta({ description: 'Only cards of notes in this folder (with subfolders)' }),
+};
+const queueQuery = z.object(queueSource);
+const batchQuery = z.object({
+  ...queueSource,
   limit: z.coerce.number().int().min(1).max(MAX_BATCH_SIZE).default(DEFAULT_BATCH_SIZE),
 });
 const cramBody = z.strictObject({
@@ -141,10 +151,26 @@ export class StudyController {
     private readonly org: OrganizationService,
   ) {}
 
-  private async optionalFilter(user: UserContext, savedFilterId: string | undefined) {
-    return savedFilterId === undefined
+  private async optionalFilter(
+    user: UserContext,
+    q: { savedFilterId?: string | undefined; folderId?: string | undefined },
+  ): Promise<FilterIR | null> {
+    if (q.savedFilterId !== undefined && q.folderId !== undefined) {
+      throw new ApiError(400, 'INVALID_INPUT', 'Use either folderId or savedFilterId, not both', [
+        { path: 'query.folderId', message: 'cannot be combined with savedFilterId' },
+      ]);
+    }
+    if (q.folderId !== undefined) {
+      await this.org.assertFolderOwned(user.userId, q.folderId, 'query.folderId');
+      return parseFilter({
+        v: 1,
+        target: 'card',
+        where: { field: 'folder', cond: 'in', value: [q.folderId], includeDescendants: true },
+      });
+    }
+    return q.savedFilterId === undefined
       ? null
-      : resolveFilter(this.org, user.userId, { savedFilterId }, 'card');
+      : resolveFilter(this.org, user.userId, { savedFilterId: q.savedFilterId }, 'card');
   }
 
   @Get('study/counts')
@@ -156,11 +182,7 @@ export class StudyController {
     errors: [422],
   })
   async counts(@CurrentUser() user: UserContext, @ValidQuery() q: z.infer<typeof queueQuery>) {
-    return this.study.getStudyCounts(
-      user.userId,
-      new Date(),
-      await this.optionalFilter(user, q.savedFilterId),
-    );
+    return this.study.getStudyCounts(user.userId, new Date(), await this.optionalFilter(user, q));
   }
 
   @Get('study/batch')
@@ -174,7 +196,7 @@ export class StudyController {
   async batch(@CurrentUser() user: UserContext, @ValidQuery() q: z.infer<typeof batchQuery>) {
     const cards = await this.study.getStudyBatch(user.userId, new Date(), {
       limit: q.limit,
-      filter: await this.optionalFilter(user, q.savedFilterId),
+      filter: await this.optionalFilter(user, q),
     });
     return cards.map(studyCardDto);
   }

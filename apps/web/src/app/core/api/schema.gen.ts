@@ -5046,7 +5046,9 @@ export interface operations {
     };
     Resources_download: {
         parameters: {
-            query?: never;
+            query?: {
+                disposition?: "attachment" | "inline";
+            };
             header?: never;
             path: {
                 id: string;
@@ -5830,6 +5832,7 @@ export interface operations {
         parameters: {
             query?: {
                 savedFilterId?: string;
+                folderId?: string;
                 limit?: number;
             };
             header?: never;
@@ -5898,6 +5901,7 @@ export interface operations {
         parameters: {
             query?: {
                 savedFilterId?: string;
+                folderId?: string;
             };
             header?: never;
             path?: never;

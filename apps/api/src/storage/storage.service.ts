@@ -85,6 +85,7 @@ export class StorageService implements OnApplicationShutdown {
     key: string,
     filename: string,
     contentType?: string,
+    disposition: 'attachment' | 'inline' = 'attachment',
   ): Promise<{ url: string; expiresAt: string }> {
     const safeName = filename.replace(/[^A-Za-z0-9._-]/g, '_');
     const url = await getSignedUrl(
@@ -92,7 +93,7 @@ export class StorageService implements OnApplicationShutdown {
       new GetObjectCommand({
         Bucket: this.bucket,
         Key: key,
-        ResponseContentDisposition: `attachment; filename="${safeName}"`,
+        ResponseContentDisposition: `${disposition}; filename="${safeName}"`,
         // Typ ustalony po zawartości (nie ten zadeklarowany przy uploadzie).
         ...(contentType ? { ResponseContentType: contentType } : {}),
       }),

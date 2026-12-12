@@ -266,8 +266,14 @@ const CASES: Record<string, Case> = {
       404,
       'reprocess A file',
     ),
-  'GET /api/v1/resources/{id}/download': async () =>
-    status(await B.get(`/api/v1/resources/${ids.fileResource}/download`), 404, 'download A file'),
+  'GET /api/v1/resources/{id}/download': async () => {
+    status(await B.get(`/api/v1/resources/${ids.fileResource}/download`), 404, 'download A file');
+    status(
+      await B.get(`/api/v1/resources/${ids.fileResource}/download?disposition=inline`),
+      404,
+      'inline A file',
+    );
+  },
   'GET /api/v1/resources/{id}': async () =>
     status(await B.get(`/api/v1/resources/${ids.resource}`), 404, 'get A resource'),
   'PATCH /api/v1/resources/{id}': async () => {
@@ -369,6 +375,7 @@ const CASES: Record<string, Case> = {
       422,
       'counts with A saved filter',
     );
+    status(await B.get(`/api/v1/study/counts?folderId=${ids.folder}`), 422, 'counts in A folder');
     status(await B.get('/api/v1/study/counts'), 200, 'own counts');
   },
   'GET /api/v1/study/batch': async () => {
@@ -378,6 +385,7 @@ const CASES: Record<string, Case> = {
       422,
       'batch with A saved filter',
     );
+    status(await B.get(`/api/v1/study/batch?folderId=${ids.folder}`), 422, 'batch in A folder');
   },
   'POST /api/v1/study/cram': async () => {
     expectNoAData(
