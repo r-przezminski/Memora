@@ -181,4 +181,9 @@ Faza 3, etap 3b (ekstrakcja): **zamknięty** (stan na 2026-12-12):
 - ✅ Ekstrakcja PDF (`unpdf`), DOCX (`mammoth`), TXT/MD w osobnym wątku z limitem pamięci i czasu (D-72); `resource_extracts` + `metadata.extract`; `POST /api/v1/resources/{id}/reprocess`.
 - ✅ Testy: unit 6 (`extract.spec.ts`: strony PDF, DOCX, BOM/NUL, obcięcie, uszkodzone i podrobione pliki, timeout, OOM wątku i dalsza praca; api unit 37/37), e2e 5 (`extract.spec.ts`: filtr `text` znajduje treść z PDF i DOCX, uszkodzony PDF → `failed` i worker działa dalej, obcięcie, reprocess, izolacja). Smoke ekstrakcji z `dist`. Cały `test:db`: 239/239.
 - ⚠️ Filtr `text` widzi tylko pierwsze 100 tys. znaków wyciągu (trigger z migracji 004; D-72).
-- ⏳ Etapy 3c (linki, SSRF), 3d (filmy, kotwice), 3e (akceptacja): nie rozpoczęte.
+
+Faza 3, etap 3c (linki, SSRF): **zamknięty** (stan na 2026-12-12):
+
+- ✅ Metadane linków w workerze (kolejka `links`) przez `safeFetchHtml` z ochroną SSRF (D-73): polityka adresów `ipaddr.js`, DNS sprawdzany w hooku `lookup` przy połączeniu (rebinding), ręczne przekierowania sprawdzane od nowa, limity czasu i rozmiaru, bez kompresji i cookies; parser `<head>` (tytuł, opis, witryna, adres `og:image` bez pobierania).
+- ✅ Testy: unit 12 (`ssrf.spec.ts` 10: ok. 30 zakazanych adresów IPv4/IPv6, w tym kodowania `0x7f.1`, `2130706433`, `127.1`, ósemkowe, pełnej szerokości, IPv4 zmapowane, NAT64, 6to4, metadata chmury; schematy, porty, dane logowania; nazwy rozwiązywane na adresy wewnętrzne, także mieszane; przekierowania na adresy wewnętrzne, inny port, `file:`; limit przekierowań; rebinding w obie strony; rozmiar, czas, typ, status, cp1250; `html-meta.spec.ts` 2), e2e 5 (`links.spec.ts`). Sprawdzone mutacyjnie: hook DNS bez kontroli → 3 testy padają; przekierowania bez kontroli → 1. Smoke z `dist` z prawdziwym DNS: `example.com` pobrane, `localhost.localdomain` i `127.0.0.1.nip.io` zablokowane. Cały `test:db`: 244/244.
+- ⏳ Etapy 3d (filmy, kotwice), 3e (akceptacja): nie rozpoczęte.
