@@ -60,7 +60,10 @@
           <div class="cond">
             <mat-form-field class="field">
               <mat-label>{{ 'filters.fieldLabel' | transloco }}</mat-label>
-              <mat-select [ngModel]="node.field" (ngModelChange)="setField(i, $event)">
+              <mat-select [value]="node.field" (selectionChange)="setField(i, $event.value)">
+                <mat-select-trigger>{{
+                  def(node.field)?.label ?? node.field | transloco
+                }}</mat-select-trigger>
                 @for (f of fields(); track f) {
                   <mat-option [value]="f">{{ def(f)?.label ?? f | transloco }}</mat-option>
                 }
@@ -69,7 +72,8 @@
 
             <mat-form-field class="op">
               <mat-label>{{ 'filters.opLabel' | transloco }}</mat-label>
-              <mat-select [ngModel]="node.cond" (ngModelChange)="setCond(i, node, $event)">
+              <mat-select [value]="node.cond" (selectionChange)="setCond(i, node, $event.value)">
+                <mat-select-trigger>{{ 'filters.op.' + node.cond | transloco }}</mat-select-trigger>
                 @for (op of ops(node.field); track op) {
                   <mat-option [value]="op">{{ 'filters.op.' + op | transloco }}</mat-option>
                 }
@@ -83,9 +87,12 @@
                     <mat-label>{{ 'filters.values' | transloco }}</mat-label>
                     <mat-select
                       multiple
-                      [ngModel]="asArray(node.value)"
-                      (ngModelChange)="setValue(i, node, $event)"
+                      [value]="asArray(node.value)"
+                      (selectionChange)="setValue(i, node, $event.value)"
                     >
+                      <mat-select-trigger>{{
+                        enumLabels(node.field, node.value)
+                      }}</mat-select-trigger>
                       @for (v of fd.values ?? []; track v) {
                         <mat-option [value]="v">{{
                           'filters.value.' + node.field + '.' + v | transloco
@@ -183,8 +190,8 @@
                     <mat-label>{{ 'filters.tags' | transloco }}</mat-label>
                     <mat-select
                       multiple
-                      [ngModel]="asArray(node.value)"
-                      (ngModelChange)="setValue(i, node, $event)"
+                      [value]="asArray(node.value)"
+                      (selectionChange)="setValue(i, node, $event.value)"
                     >
                       @for (tag of tags.tags(); track tag.id) {
                         <mat-option [value]="tag.id">{{ tag.name }}</mat-option>
@@ -195,7 +202,13 @@
                 @case ('bool') {
                   <mat-form-field class="op">
                     <mat-label>{{ 'filters.values' | transloco }}</mat-label>
-                    <mat-select [ngModel]="node.value" (ngModelChange)="setValue(i, node, $event)">
+                    <mat-select
+                      [value]="node.value"
+                      (selectionChange)="setValue(i, node, $event.value)"
+                    >
+                      <mat-select-trigger>{{
+                        (node.value ? 'filters.yes' : 'filters.no') | transloco
+                      }}</mat-select-trigger>
                       <mat-option [value]="true">{{ 'filters.yes' | transloco }}</mat-option>
                       <mat-option [value]="false">{{ 'filters.no' | transloco }}</mat-option>
                     </mat-select>
@@ -206,8 +219,8 @@
                     <mat-label>{{ 'filters.folders' | transloco }}</mat-label>
                     <mat-select
                       multiple
-                      [ngModel]="asArray(node.value)"
-                      (ngModelChange)="setValue(i, node, $event)"
+                      [value]="asArray(node.value)"
+                      (selectionChange)="setValue(i, node, $event.value)"
                     >
                       @for (f of folderOptions(); track f.folder.id) {
                         <mat-option [value]="f.folder.id">

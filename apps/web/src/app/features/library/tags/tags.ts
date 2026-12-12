@@ -34,7 +34,7 @@ import { confirm, prompt } from '../shared/dialogs';
         <mat-label>{{ 'library.tags.newName' | transloco }}</mat-label>
         <input matInput name="name" [(ngModel)]="name" maxlength="100" />
       </mat-form-field>
-      <button mat-flat-button type="submit" [disabled]="!name.trim() || busy()">
+      <button mat-flat-button type="submit" [disabled]="!name().trim() || busy()">
         {{ 'common.create' | transloco }}
       </button>
     </form>
@@ -105,7 +105,7 @@ export class TagsPage implements OnInit {
   protected readonly store = inject(TagsStore);
   private readonly dialog = inject(MatDialog);
   private readonly notify = inject(NotifyService);
-  protected name = '';
+  protected readonly name = signal('');
   protected readonly busy = signal(false);
 
   async ngOnInit(): Promise<void> {
@@ -113,11 +113,11 @@ export class TagsPage implements OnInit {
   }
 
   protected async create(): Promise<void> {
-    const name = this.name.trim();
+    const name = this.name().trim();
     if (!name) return;
     await this.run(async () => {
       await this.store.create(name);
-      this.name = '';
+      this.name.set('');
     });
   }
 

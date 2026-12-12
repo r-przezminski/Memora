@@ -35,7 +35,8 @@ export function isoToLocal(iso: string): string {
   template: `
     <mat-form-field class="anchor">
       <mat-label>{{ label() | transloco }}</mat-label>
-      <mat-select [ngModel]="mode()" (ngModelChange)="setMode($event)">
+      <mat-select [value]="mode()" (selectionChange)="setMode($event.value)">
+        <mat-select-trigger>{{ 'filters.anchor.' + mode() | transloco }}</mat-select-trigger>
         @for (a of anchors; track a) {
           <mat-option [value]="a">{{ 'filters.anchor.' + a | transloco }}</mat-option>
         }

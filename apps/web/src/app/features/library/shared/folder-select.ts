@@ -13,7 +13,7 @@ import { buildTree, visibleNodes } from '../data/tree';
   template: `
     <mat-form-field class="full">
       <mat-label>{{ labelKey() | transloco }}</mat-label>
-      <mat-select [(ngModel)]="value" [ngModelOptions]="{ standalone: true }">
+      <mat-select [value]="value()" (selectionChange)="value.set($event.value)">
         <mat-option [value]="null">{{ 'library.folders.none' | transloco }}</mat-option>
         @for (node of nodes(); track node.folder.id) {
           <mat-option [value]="node.folder.id">

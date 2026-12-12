@@ -17,7 +17,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatSelectModule } from '@angular/material/select';
-import { TranslocoPipe } from '@jsverse/transloco';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { FilterValidationError, parseFilter, type FilterIssue, type Target } from '@memora/filters';
 import { ApiClient, type ResponseOf } from '../core/api/api-client';
 import { NotifyService } from '../core/ui/notify.service';
@@ -86,6 +86,7 @@ export class FilterBar {
   private readonly notify = inject(NotifyService);
   private readonly dialog = inject(MatDialog);
   protected readonly tags = inject(TagsStore);
+  private readonly t = inject(TranslocoService);
 
   protected readonly draft = signal<FilterDraft>(emptyDraft('resource'));
   protected readonly advanced = signal(false);
@@ -266,5 +267,16 @@ export class FilterBar {
     } catch (err) {
       this.notify.error(err);
     }
+  }
+  /** Etykiety wybranych wartości enuma (do <mat-select-trigger>, D-81). */
+  protected enumLabels(field: string, value: unknown): string {
+    const values = Array.isArray(value) ? (value as string[]) : [];
+    return values
+      .map((v) => {
+        const key = `filters.value.${field}.${v}`;
+        const text = this.t.translate(key);
+        return text === key ? v : text;
+      })
+      .join(', ');
   }
 }

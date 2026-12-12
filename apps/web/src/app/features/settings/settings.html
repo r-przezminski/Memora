@@ -113,6 +113,9 @@
         <mat-form-field>
           <mat-label>{{ 'settings.study.newCardOrder' | transloco }}</mat-label>
           <mat-select formControlName="newCardOrder">
+            <mat-select-trigger>{{
+              'settings.study.order.' + study.controls.newCardOrder.value | transloco
+            }}</mat-select-trigger>
             @for (o of orders; track o) {
               <mat-option [value]="o">{{ 'settings.study.order.' + o | transloco }}</mat-option>
             }

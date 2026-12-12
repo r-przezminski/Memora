@@ -207,4 +207,15 @@ export class FilterGroupEditor {
   protected pairPart(value: unknown, part: 0 | 1): unknown {
     return Array.isArray(value) ? value[part] : undefined;
   }
+  /** Etykiety wybranych wartości enuma (do <mat-select-trigger>, D-81). */
+  protected enumLabels(field: string, value: unknown): string {
+    const values = Array.isArray(value) ? (value as string[]) : [];
+    return values
+      .map((v) => {
+        const key = `filters.value.${field}.${v}`;
+        const text = this.t.translate(key);
+        return text === key ? v : text;
+      })
+      .join(', ');
+  }
 }

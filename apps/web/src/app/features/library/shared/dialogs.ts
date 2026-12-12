@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import type { MatDialog } from '@angular/material/dialog';
@@ -48,7 +48,7 @@ interface PromptData {
       </mat-dialog-content>
       <mat-dialog-actions align="end">
         <button mat-button type="button" mat-dialog-close>{{ 'common.cancel' | transloco }}</button>
-        <button mat-flat-button type="submit" [disabled]="!value.trim()">
+        <button mat-flat-button type="submit" [disabled]="!value().trim()">
           {{ 'common.save' | transloco }}
         </button>
       </mat-dialog-actions>
@@ -59,9 +59,10 @@ interface PromptData {
 export class PromptDialog {
   protected readonly data = inject<PromptData>(MAT_DIALOG_DATA);
   private readonly ref = inject(MatDialogRef<PromptDialog, string>);
-  protected value = this.data.value;
+  protected readonly value = signal(this.data.value);
   protected save(): void {
-    if (this.value.trim()) this.ref.close(this.value.trim());
+    const value = this.value().trim();
+    if (value) this.ref.close(value);
   }
 }
 
@@ -159,7 +160,7 @@ export class FolderPickerDialog {
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button mat-button mat-dialog-close>{{ 'common.cancel' | transloco }}</button>
-      <button mat-flat-button [mat-dialog-close]="contents">
+      <button mat-flat-button [mat-dialog-close]="contents()">
         {{ 'common.delete' | transloco }}
       </button>
     </mat-dialog-actions>
@@ -168,7 +169,7 @@ export class FolderPickerDialog {
 })
 export class DeleteFolderDialog {
   protected readonly data = inject<{ name: string }>(MAT_DIALOG_DATA);
-  protected contents: 'moveToRoot' | 'delete' = 'moveToRoot';
+  protected readonly contents = signal<'moveToRoot' | 'delete'>('moveToRoot');
 }
 
 /** Skróty do otwierania dialogów z wynikiem jako Promise. */

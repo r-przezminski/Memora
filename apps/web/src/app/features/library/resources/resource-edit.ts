@@ -91,9 +91,9 @@ export class ResourceEditPage implements OnInit, OnDestroy {
   protected readonly isNew = computed(() => !this.id());
 
   // formularz
-  protected title = '';
-  protected description = '';
-  protected url = '';
+  protected readonly title = signal('');
+  protected readonly description = signal('');
+  protected readonly url = signal('');
   protected readonly body = signal('');
   protected readonly folderId = signal<string | null>(null);
   protected readonly tagIds = signal<string[]>([]);
@@ -142,9 +142,9 @@ export class ResourceEditPage implements OnInit, OnDestroy {
 
   private fill(r: Resource): void {
     this.resource.set(r);
-    this.title = r.title;
-    this.description = r.description ?? '';
-    this.url = r.url ?? '';
+    this.title.set(r.title);
+    this.description.set(r.description ?? '');
+    this.url.set(r.url ?? '');
     this.body.set(r.bodyMd);
     this.folderId.set(r.folderId);
     this.tagIds.set([...r.tagIds]);
@@ -161,7 +161,7 @@ export class ResourceEditPage implements OnInit, OnDestroy {
         const fresh = await this.api.get('/api/v1/resources/{id}', { params: { id: r.id } });
         // Zmieniamy tylko dane z przetwarzania (bez nadpisywania edytowanych pól formularza).
         this.resource.set(fresh);
-        if (!this.title || this.title === r.title) this.title = fresh.title;
+        if (!this.title() || this.title() === r.title) this.title.set(fresh.title);
       } catch {
         // kolejna próba przy następnym cyklu
       }
@@ -183,11 +183,11 @@ export class ResourceEditPage implements OnInit, OnDestroy {
         const updated = await this.api.patch('/api/v1/resources/{id}', {
           params: { id: r.id },
           body: {
-            title: this.title.trim(),
-            description: this.description.trim() || null,
+            title: this.title().trim(),
+            description: this.description().trim() || null,
             folderId: this.folderId(),
             tagIds: this.tagIds(),
-            ...(r.type === 'link' || r.type === 'video' ? { url: this.url.trim() } : {}),
+            ...(r.type === 'link' || r.type === 'video' ? { url: this.url().trim() } : {}),
             ...(r.type === 'document' || r.type === 'diagram' ? { bodyMd: this.body() } : {}),
           },
         });
@@ -209,8 +209,8 @@ export class ResourceEditPage implements OnInit, OnDestroy {
 
   private async create(): Promise<Resource | null> {
     const common = {
-      ...(this.title.trim() ? { title: this.title.trim() } : {}),
-      description: this.description.trim() || null,
+      ...(this.title().trim() ? { title: this.title().trim() } : {}),
+      description: this.description().trim() || null,
       folderId: this.folderId(),
       tagIds: this.tagIds(),
     };
@@ -226,7 +226,7 @@ export class ResourceEditPage implements OnInit, OnDestroy {
     }
     if (kind === 'link' || kind === 'video') {
       return this.api.post('/api/v1/resources', {
-        body: { type: kind, url: this.url.trim(), ...common },
+        body: { type: kind, url: this.url().trim(), ...common },
       });
     }
     if (!common.title) {

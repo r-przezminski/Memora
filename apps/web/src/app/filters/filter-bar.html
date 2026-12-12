@@ -19,9 +19,10 @@
             <mat-label>{{ f.label | transloco }}</mat-label>
             <mat-select
               multiple
-              [ngModel]="asArray(facetValue(f))"
-              (ngModelChange)="setFacetValue(f, $event)"
+              [value]="asArray(facetValue(f))"
+              (selectionChange)="setFacetValue(f, $event.value)"
             >
+              <mat-select-trigger>{{ enumLabels(f.field, facetValue(f)) }}</mat-select-trigger>
               @for (v of f.values; track v) {
                 <mat-option [value]="v">{{
                   'filters.value.' + f.field + '.' + v | transloco
@@ -35,8 +36,8 @@
             <mat-label>{{ f.label | transloco }}</mat-label>
             <mat-select
               multiple
-              [ngModel]="asArray(facetValue(f))"
-              (ngModelChange)="setFacetValue(f, $event)"
+              [value]="asArray(facetValue(f))"
+              (selectionChange)="setFacetValue(f, $event.value)"
             >
               @for (tag of tags.tags(); track tag.id) {
                 <mat-option [value]="tag.id">{{ tag.name }}</mat-option>
@@ -124,9 +125,12 @@
         <mat-form-field subscriptSizing="dynamic">
           <mat-label>{{ 'filters.sortBy' | transloco }}</mat-label>
           <mat-select
-            [ngModel]="draft().sort[0]?.field"
-            (ngModelChange)="setSort($event, draft().sort[0]?.dir ?? 'desc')"
+            [value]="draft().sort[0]?.field"
+            (selectionChange)="setSort($event.value, draft().sort[0]?.dir ?? 'desc')"
           >
+            <mat-select-trigger>{{
+              'filters.field.' + (draft().sort[0]?.field ?? 'updatedAt') | transloco
+            }}</mat-select-trigger>
             @for (f of sortFields(); track f) {
               <mat-option [value]="f">{{ 'filters.field.' + f | transloco }}</mat-option>
             }
@@ -135,9 +139,12 @@
         <mat-form-field subscriptSizing="dynamic">
           <mat-label>{{ 'filters.direction' | transloco }}</mat-label>
           <mat-select
-            [ngModel]="draft().sort[0]?.dir ?? 'desc'"
-            (ngModelChange)="setSort(draft().sort[0]?.field ?? 'updatedAt', $event)"
+            [value]="draft().sort[0]?.dir ?? 'desc'"
+            (selectionChange)="setSort(draft().sort[0]?.field ?? 'updatedAt', $event.value)"
           >
+            <mat-select-trigger>{{
+              'filters.' + (draft().sort[0]?.dir ?? 'desc') | transloco
+            }}</mat-select-trigger>
             <mat-option value="asc">{{ 'filters.asc' | transloco }}</mat-option>
             <mat-option value="desc">{{ 'filters.desc' | transloco }}</mat-option>
           </mat-select>
