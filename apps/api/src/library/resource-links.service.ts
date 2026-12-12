@@ -84,7 +84,7 @@ export class ResourceLinksService implements OnModuleInit {
       .select(['id', 'url', 'metadata'])
       .where('user_id', '=', data.userId)
       .where('id', '=', data.resourceId)
-      .where('type', '=', 'link')
+      .where('type', 'in', ['link', 'video'])
       .where('deleted_at', 'is', null)
       .executeTakeFirst();
     if (!resource?.url) return;

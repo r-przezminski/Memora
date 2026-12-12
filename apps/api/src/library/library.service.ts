@@ -14,14 +14,19 @@ import {
   type InspectedFile,
 } from './resource-files.service.js';
 import { ResourceLinksService } from './resource-links.service.js';
+import type { AnchorTarget } from '@memora/notes';
 import { normalizeUrl } from './url.js';
+import { videoEmbed } from './video.js';
 
 // Zasoby biblioteki: dokument (Markdown), link, diagram (źródło Mermaid), plik (faza 3a,
 // ResourceFilesService). Filmy: etap 3d.
 // Tagi zasobu: resource_tags (tabela tego modułu); własność tagów i folderów sprawdza organization.
 
 export type ResourceRow = Selectable<Resources>;
-export type EditableType = 'document' | 'link' | 'diagram' | 'file';
+export type EditableType = 'document' | 'link' | 'video' | 'diagram' | 'file';
+
+/** Zasoby z adresem, dla których worker pobiera metadane strony. */
+const isWebType = (type: string): boolean => type === 'link' || type === 'video';
 
 export interface ResourceWithTags extends ResourceRow {
   tagIds: string[];
@@ -112,6 +117,36 @@ export class LibraryService implements OnModuleInit {
     if (!row) throw invalidReference([{ path, message: 'resource does not exist' }]);
   }
 
+  /**
+   * Dane zasobu potrzebne do sprawdzenia kotwicy notatki (D-74): typ, typ pliku i liczba stron
+   * (gdy już znana z ekstrakcji). 422, jeśli zasób nie istnieje, jest usunięty albo cudzy.
+   */
+  async anchorTarget(
+    userId: string,
+    resourceId: string,
+    db: Database | Transaction<DB> = this.db,
+  ): Promise<AnchorTarget> {
+    const row = await db
+      .selectFrom('resources as r')
+      .leftJoin('files as f', (j) =>
+        j.onRef('f.user_id', '=', 'r.user_id').onRef('f.id', '=', 'r.file_id'),
+      )
+      .select([
+        'r.type',
+        'f.mime',
+        sql<number | null>`(r.metadata #>> '{extract,pages}')::int`.as('pages'),
+      ])
+      .where('r.user_id', '=', userId)
+      .where('r.id', '=', resourceId)
+      .where('r.deleted_at', 'is', null)
+      .executeTakeFirst();
+    if (!row)
+      throw invalidReference([
+        { path: 'body.sourceResourceId', message: 'resource does not exist' },
+      ]);
+    return { resourceType: row.type, mime: row.mime, pages: row.pages };
+  }
+
   async get(userId: string, id: string): Promise<ResourceWithTags> {
     const row = await this.db
       .selectFrom('resources')
@@ -140,9 +175,10 @@ export class LibraryService implements OnModuleInit {
       file = await this.files.inspect(userId, input.fileId);
     }
     // Link bez tytułu: tymczasowo host; worker zastąpi go tytułem strony (metadata.titleFromUrl).
-    const linkHost = input.type === 'link' && input.url ? new URL(input.url).hostname : null;
+    const linkHost = isWebType(input.type) && input.url ? new URL(input.url).hostname : null;
+    const embed = input.type === 'video' && input.url ? videoEmbed(input.url) : null;
     const title = input.title ?? file?.originalName ?? linkHost ?? '';
-    const fetchLink = input.type === 'link' && this.links.enabled;
+    const fetchLink = isWebType(input.type) && this.links.enabled;
     await this.db.transaction().execute(async (trx) => {
       if (file) await this.files.markInspected(trx, userId, file);
       await trx
@@ -159,9 +195,10 @@ export class LibraryService implements OnModuleInit {
           body_md: input.bodyMd ?? '',
           file_id: file?.id ?? null,
           processing_status: file || fetchLink ? 'pending' : 'none',
-          ...(input.type === 'link' && input.title === undefined
-            ? { metadata: JSON.stringify({ titleFromUrl: true }) }
-            : {}),
+          metadata: JSON.stringify({
+            ...(isWebType(input.type) && input.title === undefined ? { titleFromUrl: true } : {}),
+            ...(embed ? { embed } : {}),
+          }),
         })
         .execute();
       await this.setTags(trx, userId, id, input.tagIds ?? []);
@@ -196,16 +233,24 @@ export class LibraryService implements OnModuleInit {
     const urlChanged = patch.url !== undefined && patch.url !== current.url;
     // Ręcznie ustawiony tytuł nie zostanie nadpisany tytułem strony; nowy adres unieważnia
     // stare metadane i (dla linków) zleca ponowne pobranie.
-    const dropKeys = [
+    const dropKeys: string[] = [
       ...(urlChanged ? ['link'] : []),
       ...(patch.title !== undefined ? ['titleFromUrl'] : []),
     ];
-    const refetch = urlChanged && current.type === 'link' && this.links.enabled;
+    const refetch = urlChanged && isWebType(current.type) && this.links.enabled;
+    // Film: osadzenie liczone od nowa z nowego adresu (albo usuwane, gdy adres nie jest YouTube/Vimeo).
+    if (urlChanged && current.type === 'video') dropKeys.push('embed');
+    const embed =
+      urlChanged && current.type === 'video' && patch.url ? videoEmbed(patch.url) : null;
     await this.db.transaction().execute(async (trx) => {
       const set = {
         ...(patch.title !== undefined ? { title: patch.title } : {}),
         ...(dropKeys.length > 0
-          ? { metadata: sql<Json>`metadata - ${sql.val(dropKeys)}::text[]` }
+          ? {
+              metadata: sql<Json>`(metadata - ${sql.val(dropKeys)}::text[]) || ${JSON.stringify(
+                embed ? { embed } : {},
+              )}::jsonb`,
+            }
           : {}),
         ...(refetch ? { processing_status: 'pending', processing_error: null } : {}),
         ...(patch.description !== undefined ? { description: patch.description } : {}),
@@ -244,7 +289,7 @@ export class LibraryService implements OnModuleInit {
   /** Ponowne przetworzenie pliku zasobu (sha256, duplikaty, ekstrakcja). */
   async reprocess(userId: string, id: string): Promise<ResourceWithTags> {
     const resource = await this.get(userId, id);
-    if (resource.type === 'link') {
+    if (isWebType(resource.type)) {
       await this.links.reprocess(userId, id, resource.processing_status);
       return this.get(userId, id);
     }

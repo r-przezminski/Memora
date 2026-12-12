@@ -45,6 +45,16 @@ const createResource = z.discriminatedUnion('type', [
     url,
   }),
   z.strictObject({
+    type: z.literal('video'),
+    ...common,
+    title: title
+      .optional()
+      .meta({ description: 'Defaults to the page title (fetched in the background)' }),
+    url: url.meta({
+      description: 'YouTube and Vimeo URLs get an embeddable player; others stay plain links',
+    }),
+  }),
+  z.strictObject({
     type: z.literal('file'),
     ...common,
     title: title.optional().meta({ description: 'Defaults to the file name' }),
@@ -112,6 +122,15 @@ const resourceSchema = z
     processingStatus: z.enum(['none', 'pending', 'processing', 'done', 'failed']),
     processingError: z.string().nullable(),
     file: fileSchema.nullable(),
+    embed: z
+      .object({
+        provider: z.enum(['youtube', 'vimeo']),
+        videoId: z.string(),
+        embedUrl: z.string().meta({ description: 'The only URL a client may put in an iframe' }),
+        startSeconds: z.int().nullable(),
+      })
+      .nullable()
+      .meta({ description: 'Videos: player for YouTube (youtube-nocookie) or Vimeo (dnt=1)' }),
     link: z
       .object({
         title: z.string().nullable(),
@@ -159,6 +178,21 @@ const linkOf = (metadata: unknown) => {
   };
 };
 
+const embedOf = (metadata: unknown) => {
+  const e = (metadata as Record<string, unknown>)['embed'] as Record<string, unknown> | undefined;
+  const provider = e?.['provider'];
+  const videoId = str(e?.['videoId']);
+  const embedUrl = str(e?.['embedUrl']);
+  if ((provider !== 'youtube' && provider !== 'vimeo') || !videoId || !embedUrl) return null;
+  const start = e?.['startSeconds'];
+  return {
+    provider,
+    videoId,
+    embedUrl,
+    startSeconds: typeof start === 'number' ? start : null,
+  } as const;
+};
+
 const extractOf = (
   metadata: unknown,
 ): { chars: number; truncated: boolean; pages: number | null } | null => {
@@ -193,6 +227,7 @@ const resourceDto = (r: ResourceWithTags) => ({
         status: r.file.status as 'pending' | 'ready' | 'failed',
       }
     : null,
+  embed: embedOf(r.metadata),
   link: linkOf(r.metadata),
   extract: extractOf(r.metadata),
   duplicateOf:
@@ -254,7 +289,7 @@ export class ResourcesController {
   @Post()
   @HttpCode(201)
   @Endpoint({
-    summary: 'Create a document, link, diagram or file (videos: later)',
+    summary: 'Create a document, link, video, diagram or file',
     tags: ['Resources'],
     body: createResource,
     response: resourceSchema,

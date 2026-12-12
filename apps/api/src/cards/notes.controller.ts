@@ -18,7 +18,7 @@ const anchor = z
   .refine((v) => JSON.stringify(v).length <= 2000, { message: 'anchor is too large' })
   .meta({
     description:
-      'Position in the source, e.g. {"type":"node","id":"A"}, {"type":"page","page":3}, {"type":"time","seconds":42}',
+      'Position in the source; the kind depends on the resource type: diagram {"type":"node","id":"A"}, PDF file {"type":"page","page":3}, video {"type":"time","seconds":42}, document {"type":"heading","slug":"intro"}; links and other files take no anchor',
   });
 const tagIds = z.array(z.uuid()).max(100);
 

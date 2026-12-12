@@ -1,7 +1,9 @@
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import {
   cardOrdinals,
+  checkAnchor,
   dedupeKey,
+  type SourceAnchor,
   validateNoteFields,
   type NoteFields,
   type NoteTemplate,
@@ -179,7 +181,7 @@ export class NotesService implements OnModuleInit {
 
   async create(userId: string, input: NoteInput): Promise<NoteWithCards> {
     const fields = cleanFields(input.template, input.fields);
-    await this.checkReferences(userId, input, null);
+    const anchor = await this.checkReferences(userId, input, null);
     await this.quota.assertCanCreate(userId, 'notes');
     const id = input.id ?? newId();
     await this.db.transaction().execute(async (trx) => {
@@ -192,7 +194,7 @@ export class NotesService implements OnModuleInit {
           fields: JSON.stringify(fields),
           folder_id: input.folderId ?? null,
           source_resource_id: input.sourceResourceId ?? null,
-          source_anchor: input.sourceAnchor ? JSON.stringify(input.sourceAnchor) : null,
+          source_anchor: anchor ? JSON.stringify(anchor) : null,
           source_reveal: input.sourceReveal ?? 'after_answer',
           dedupe_key: dedupeKey(input.template, fields),
         })
@@ -215,7 +217,7 @@ export class NotesService implements OnModuleInit {
         .forUpdate()
         .executeTakeFirst();
       if (!current) throw notFound('Note');
-      await this.checkReferences(userId, patch, current.source_resource_id, trx);
+      const anchor = await this.checkReferences(userId, patch, current, trx);
 
       const template = current.template as NoteTemplate;
       const fields = patch.fields !== undefined ? cleanFields(template, patch.fields) : undefined;
@@ -227,9 +229,7 @@ export class NotesService implements OnModuleInit {
         ...(patch.sourceResourceId !== undefined
           ? { source_resource_id: patch.sourceResourceId }
           : {}),
-        ...(patch.sourceAnchor !== undefined
-          ? { source_anchor: patch.sourceAnchor ? JSON.stringify(patch.sourceAnchor) : null }
-          : {}),
+        ...(anchor !== undefined ? { source_anchor: anchor ? JSON.stringify(anchor) : null } : {}),
         ...(patch.sourceReveal !== undefined ? { source_reveal: patch.sourceReveal } : {}),
         // Odpięcie źródła czyści też kotwicę (trigger robi to samo; tu jawnie, by CHECK nie zgłosił błędu).
         ...(patch.sourceResourceId === null ? { source_anchor: null } : {}),
@@ -450,12 +450,18 @@ export class NotesService implements OnModuleInit {
 
   // ---------------------------------------------------------------------------
 
+  /**
+   * Sprawdza odwołania notatki. Zwraca kotwicę do zapisania (znormalizowaną przez checkAnchor):
+   * undefined = bez zmian, null = brak kotwicy. Kotwica jest sprawdzana względem typu zasobu
+   * (D-74) zawsze, gdy zmienia się kotwica albo źródło (wtedy także dotychczasowa kotwica).
+   */
   private async checkReferences(
     userId: string,
     input: Pick<NoteInput, 'folderId' | 'tagIds' | 'sourceResourceId' | 'sourceAnchor'>,
-    currentSource: string | null,
+    current: { source_resource_id: string | null; source_anchor: unknown } | null,
     db: Database | Transaction<DB> = this.db,
-  ): Promise<void> {
+  ): Promise<SourceAnchor | null | undefined> {
+    const currentSource = current?.source_resource_id ?? null;
     if (input.folderId !== undefined)
       await this.org.assertFolderOwned(userId, input.folderId, 'body.folderId', db);
     if (input.tagIds !== undefined)
@@ -475,6 +481,28 @@ export class NotesService implements OnModuleInit {
         { path: 'body.sourceAnchor', message: 'an anchor requires sourceResourceId' },
       ]);
     }
+    const sourceChanged =
+      input.sourceResourceId !== undefined && input.sourceResourceId !== currentSource;
+    if (input.sourceAnchor === undefined && !sourceChanged) return undefined;
+    const effectiveAnchor =
+      input.sourceAnchor !== undefined ? input.sourceAnchor : (current?.source_anchor ?? null);
+    if (!effectiveSource || effectiveAnchor === null) {
+      return input.sourceAnchor !== undefined || sourceChanged ? null : undefined;
+    }
+    const target = await this.library.anchorTarget(userId, effectiveSource, db);
+    const check = checkAnchor(effectiveAnchor, target);
+    if (!check.ok) {
+      throw new ApiError(422, 'INVALID_ANCHOR', 'The anchor does not fit the source', [
+        {
+          path: 'body.sourceAnchor',
+          message:
+            input.sourceAnchor === undefined
+              ? `the current anchor does not fit the new source (${check.message}); send sourceAnchor`
+              : check.message,
+        },
+      ]);
+    }
+    return check.anchor;
   }
 
   /** Doprowadza karty notatki do zbioru `ords`: dodaje brakujące, przywraca usunięte (ze stanem), usuwa zbędne. */

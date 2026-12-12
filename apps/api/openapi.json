@@ -4139,7 +4139,7 @@
                           "type": "string"
                         },
                         "additionalProperties": {},
-                        "description": "Position in the source, e.g. {\"type\":\"node\",\"id\":\"A\"}, {\"type\":\"page\",\"page\":3}, {\"type\":\"time\",\"seconds\":42}"
+                        "description": "Position in the source; the kind depends on the resource type: diagram {\"type\":\"node\",\"id\":\"A\"}, PDF file {\"type\":\"page\",\"page\":3}, video {\"type\":\"time\",\"seconds\":42}, document {\"type\":\"heading\",\"slug\":\"intro\"}; links and other files take no anchor"
                       },
                       {
                         "type": "null"
@@ -4385,7 +4385,7 @@
                           "type": "string"
                         },
                         "additionalProperties": {},
-                        "description": "Position in the source, e.g. {\"type\":\"node\",\"id\":\"A\"}, {\"type\":\"page\",\"page\":3}, {\"type\":\"time\",\"seconds\":42}"
+                        "description": "Position in the source; the kind depends on the resource type: diagram {\"type\":\"node\",\"id\":\"A\"}, PDF file {\"type\":\"page\",\"page\":3}, video {\"type\":\"time\",\"seconds\":42}, document {\"type\":\"heading\",\"slug\":\"intro\"}; links and other files take no anchor"
                       },
                       {
                         "type": "null"
@@ -4551,7 +4551,7 @@
     "/api/v1/resources": {
       "post": {
         "operationId": "Resources_create",
-        "summary": "Create a document, link, diagram or file (videos: later)",
+        "summary": "Create a document, link, video, diagram or file",
         "tags": ["Resources"],
         "requestBody": {
           "required": true,
@@ -4699,6 +4699,56 @@
                         "type": "string",
                         "maxLength": 2048,
                         "format": "uri"
+                      }
+                    },
+                    "required": ["type", "url"],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "const": "video"
+                      },
+                      "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                      },
+                      "title": {
+                        "description": "Defaults to the page title (fetched in the background)",
+                        "type": "string"
+                      },
+                      "description": {
+                        "type": ["string", "null"]
+                      },
+                      "folderId": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "tagIds": {
+                        "maxItems": 100,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        }
+                      },
+                      "url": {
+                        "type": "string",
+                        "maxLength": 2048,
+                        "format": "uri",
+                        "description": "YouTube and Vimeo URLs get an embeddable player; others stay plain links"
                       }
                     },
                     "required": ["type", "url"],
@@ -8115,6 +8165,44 @@
               }
             ]
           },
+          "embed": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "provider": {
+                    "type": "string",
+                    "enum": ["youtube", "vimeo"]
+                  },
+                  "videoId": {
+                    "type": "string"
+                  },
+                  "embedUrl": {
+                    "type": "string",
+                    "description": "The only URL a client may put in an iframe"
+                  },
+                  "startSeconds": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": ["provider", "videoId", "embedUrl", "startSeconds"],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Videos: player for YouTube (youtube-nocookie) or Vimeo (dnt=1)"
+          },
           "link": {
             "anyOf": [
               {
@@ -8230,6 +8318,7 @@
           "processingStatus",
           "processingError",
           "file",
+          "embed",
           "link",
           "extract",
           "duplicateOf",
@@ -8403,6 +8492,44 @@
               }
             ]
           },
+          "embed": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "provider": {
+                    "type": "string",
+                    "enum": ["youtube", "vimeo"]
+                  },
+                  "videoId": {
+                    "type": "string"
+                  },
+                  "embedUrl": {
+                    "type": "string",
+                    "description": "The only URL a client may put in an iframe"
+                  },
+                  "startSeconds": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": ["provider", "videoId", "embedUrl", "startSeconds"],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Videos: player for YouTube (youtube-nocookie) or Vimeo (dnt=1)"
+          },
           "link": {
             "anyOf": [
               {
@@ -8518,6 +8645,7 @@
           "processingStatus",
           "processingError",
           "file",
+          "embed",
           "link",
           "extract",
           "duplicateOf",
