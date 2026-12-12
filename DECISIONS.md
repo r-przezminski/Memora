@@ -452,3 +452,23 @@ Odpowiedzi właściciela na pytania planu fazy 2 (2026-12-12): zgoda na wszystki
 - **Bez zone.js, dwa wnioski (poprawione w całej aplikacji):**
   - `mat-select` z etykietami opcji tłumaczonymi pipe'em pokazywał pustą wartość: stan był poprawny, widok się nie odświeżał (też w ustawieniach od 4a). Takie selecty mają jawny `<mat-select-trigger>` z przetłumaczoną etykietą;
   - `mat-select` nie używa `ngModel` (asynchroniczny zapis wartości), tylko `[value]` + `(selectionChange)`. Pola wiązane `[(ngModel)]` są sygnałami.
+
+**D-82: skrzynka nadawcza odpowiedzi i cofanie** (etap 5c, wdrożone; `core/outbox/answer-outbox.ts`).
+
+- **Przepływ:** ocena trafia najpierw do skrzynki (`localStorage`, klucz `memora.outbox.<userId>`), sesja od razu pokazuje następną kartę. Wysyłka idzie po kolei (najstarsza pierwsza), zawsze z tym samym `logId`; `duplicate: true` to sukces.
+- **Błędy:**
+  - sieć, 408, 5xx → ponowienie z wykładniczym odstępem (1 s … 60 s);
+  - 429 → czeka `Retry-After`;
+  - 401 → pauza do ponownego zalogowania tego samego konta;
+  - inne 4xx (np. 404) → odpowiedź „odrzucona”, widoczna do ręcznego usunięcia i nieblokująca kolejnych; nigdy nie znika sama.
+  - Wysyłka startuje też po zdarzeniu `online` i przyciskiem „Wyślij teraz”.
+- **Trwałość:** po przeładowaniu niewysłane odpowiedzi są wczytywane. Te, które były w trakcie wysyłki, idą ponownie (idempotentnie).
+- **Widoczność:** licznik przy sesji („N odpowiedzi czeka na wysłanie”) i odznaka w pasku powłoki z menu (wyślij teraz, usuń odrzucone).
+- **Wylogowanie:** najpierw próba wysłania (do 5 s). Gdy coś zostaje, dialog z liczbą niewysłanych; dopiero zgoda je usuwa.
+- **Cofanie (`z`, przycisk):**
+  - niewysłana → usunięcie ze skrzynki bez API;
+  - w trakcie wysyłki → czekamy na wynik;
+  - wysłana → `POST /study/undo`; 409 (`UNDO_NOT_LATEST`, `ALREADY_UNDONE`) → komunikat, wpis znika z historii sesji.
+  - Karta wraca na początek kolejki w stanie sprzed odpowiedzi razem z rodzeństwem odłożonym tą odpowiedzią; liczniki się odświeżają.
+- **Dialog potwierdzenia** przeniesiony do `core/ui` (używa go powłoka i biblioteka).
+- **Znane ograniczenie (z 4a):** gdy API w ogóle nie odpowiada przy wejściu na stronę, strażnik tras traktuje to jak brak sesji i prowadzi do logowania. Skrzynka zostaje nietknięta i rusza po powrocie API. Lepsza obsługa: faza 7 (offline).

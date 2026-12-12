@@ -298,4 +298,11 @@ Faza 5, etap 5b (moduł nauki): **zamknięty** (stan na 2026-12-12):
   - liczniki 0/0/6 → 1/0/5 → 3/0/0; rodzeństwo karty dwustronnej i drugiej luki odłożone;
   - nowa sesja zaczyna od kart w nauce; cram z banerem nie zmienia liczników.
   - Znalezione i poprawione: puste `mat-select` z tłumaczonymi opcjami (także w ustawieniach od 4a), `ngModel` na `mat-select`, obsługa skrótów odporna na cel zdarzenia niebędący elementem, układ przycisków ocen.
-- ⏳ Etapy 5c (skrzynka odpowiedzi, cofanie), 5d (źródło w panelu), 5e (akceptacja): nie rozpoczęte.
+
+Faza 5, etap 5c (odpowiedzi bez gubienia, cofanie): **zamknięty** (stan na 2026-12-12):
+
+- ✅ Skrzynka nadawcza (D-82): `localStorage` per konto, wysyłka po kolei z tym samym `logId`, ponawianie (sieć/5xx/429), pauza przy 401, odrzucone widoczne i usuwane tylko ręcznie, wznowienie po przeładowaniu; wskaźnik w sesji i w pasku; wylogowanie z niewysłanymi wymaga zgody. Cofanie (`z`) niewysłanych lokalnie, wysłanych przez `/study/undo` (409 obsłużone), z przywróceniem rodzeństwa.
+- ✅ Testy web: 50 (skrzynka 5: kolejność i ten sam `logId` po błędzie sieci, duplikat = sukces, trwałość i wysyłka „w locie” po przeładowaniu, odrzucone nie blokują i nie znikają, 401/429, usuwanie niewysłanych; sesja: ocena nie czeka na sieć, cofanie z rodzeństwem). Testy Playwright z 4d przechodzą.
+- ✅ Smoke w przeglądarce: API zatrzymane → 2 odpowiedzi w skrzynce (licznik i odznaka), nauka trwa → przeładowanie (skrzynka w `localStorage`) → API wraca → wysyłka sama, **suma `reps` 5 → 7 (bez duplikatów)**; cofnięcie wysłanej odpowiedzi przywraca kartę i liczniki.
+- Po drodze: uszkodzony `apps/web/package.json` (zmiana spoza sesji) przywrócony z gita za zgodą właściciela.
+- ⏳ Etapy 5d (źródło w panelu), 5e (akceptacja): nie rozpoczęte.
