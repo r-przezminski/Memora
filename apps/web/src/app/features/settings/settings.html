@@ -1,0 +1,137 @@
+<h1>{{ 'settings.title' | transloco }}</h1>
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" [attr.aria-label]="'common.loading' | transloco" />
+}
+
+<div class="sections">
+  <mat-card appearance="outlined">
+    <mat-card-header
+      ><h2 mat-card-title>{{ 'settings.profile.title' | transloco }}</h2></mat-card-header
+    >
+    <mat-card-content>
+      <form [formGroup]="profile" (ngSubmit)="saveProfile()" novalidate id="profile-form">
+        <mat-form-field>
+          <mat-label>{{ 'auth.name' | transloco }}</mat-label>
+          <input matInput formControlName="displayName" autocomplete="name" required />
+          @if (profile.controls.displayName.invalid) {
+            <mat-error>{{
+              profile.controls.displayName.getError('server') ?? ('validation.required' | transloco)
+            }}</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'settings.profile.timezone' | transloco }}</mat-label>
+          <mat-select formControlName="timezone">
+            @for (zone of zones(); track zone) {
+              <mat-option [value]="zone">{{ zone }}</mat-option>
+            }
+          </mat-select>
+          @if (profile.controls.timezone.hasError('server')) {
+            <mat-error>{{ profile.controls.timezone.getError('server') }}</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'settings.profile.dayStartHour' | transloco }}</mat-label>
+          <mat-select formControlName="dayStartHour">
+            @for (h of hours; track h) {
+              <mat-option [value]="h">{{ h }}:00</mat-option>
+            }
+          </mat-select>
+          <mat-hint>{{ 'settings.profile.dayStartHint' | transloco }}</mat-hint>
+        </mat-form-field>
+      </form>
+    </mat-card-content>
+    <mat-card-actions>
+      <button
+        mat-flat-button
+        type="submit"
+        form="profile-form"
+        [disabled]="savingProfile() || profile.pristine"
+      >
+        {{ 'common.save' | transloco }}
+      </button>
+    </mat-card-actions>
+  </mat-card>
+
+  <mat-card appearance="outlined">
+    <mat-card-header
+      ><h2 mat-card-title>{{ 'settings.study.title' | transloco }}</h2></mat-card-header
+    >
+    <mat-card-content>
+      <form [formGroup]="study" (ngSubmit)="saveStudy()" novalidate id="study-form">
+        <mat-form-field>
+          <mat-label>{{ 'settings.study.newPerDay' | transloco }}</mat-label>
+          <input matInput type="number" min="0" max="9999" formControlName="newPerDay" required />
+          @if (study.controls.newPerDay.invalid) {
+            <mat-error>{{ 'validation.range' | transloco: { min: 0, max: 9999 } }}</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'settings.study.reviewsPerDay' | transloco }}</mat-label>
+          <input
+            matInput
+            type="number"
+            min="0"
+            max="99999"
+            formControlName="reviewsPerDay"
+            required
+          />
+          @if (study.controls.reviewsPerDay.invalid) {
+            <mat-error>{{ 'validation.range' | transloco: { min: 0, max: 99999 } }}</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'settings.study.desiredRetention' | transloco }}</mat-label>
+          <input
+            matInput
+            type="number"
+            min="0.7"
+            max="0.99"
+            step="0.01"
+            formControlName="desiredRetention"
+            required
+          />
+          <mat-hint>{{ 'settings.study.retentionHint' | transloco }}</mat-hint>
+          @if (study.controls.desiredRetention.invalid) {
+            <mat-error>{{ 'validation.range' | transloco: { min: 0.7, max: 0.99 } }}</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'settings.study.learnAhead' | transloco }}</mat-label>
+          <input
+            matInput
+            type="number"
+            min="0"
+            max="120"
+            formControlName="learnAheadMinutes"
+            required
+          />
+          @if (study.controls.learnAheadMinutes.invalid) {
+            <mat-error>{{ 'validation.range' | transloco: { min: 0, max: 120 } }}</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'settings.study.newCardOrder' | transloco }}</mat-label>
+          <mat-select formControlName="newCardOrder">
+            @for (o of orders; track o) {
+              <mat-option [value]="o">{{ 'settings.study.order.' + o | transloco }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-slide-toggle formControlName="burySiblings">{{
+          'settings.study.burySiblings' | transloco
+        }}</mat-slide-toggle>
+      </form>
+    </mat-card-content>
+    <mat-card-actions>
+      <button
+        mat-flat-button
+        type="submit"
+        form="study-form"
+        [disabled]="savingStudy() || study.pristine"
+      >
+        {{ 'common.save' | transloco }}
+      </button>
+    </mat-card-actions>
+  </mat-card>
+</div>
