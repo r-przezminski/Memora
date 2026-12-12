@@ -320,3 +320,19 @@ Odpowiedzi właściciela na pytania planu fazy 2 (2026-12-12): zgoda na wszystki
 - **Duplikaty:** `metadata.duplicateOf` = najstarszy (po id) inny żywy zasób z plikiem o tym samym sha256.
 - **Plik należy do jednego zasobu:** unikalny indeks `resources (user_id, file_id)` (migracja 011); równoległe próby → jeden 201, reszta 409/422. Plik importu (inna kategoria klucza) albo cudzy → 422 `INVALID_REFERENCE`.
 - **Limity:** `FILE_MAX_BYTES` (50 MB) → 422 `FILE_TOO_LARGE`; `FILE_QUOTA_BYTES` (2 GB) → 422 `STORAGE_QUOTA_EXCEEDED`. Liczą się pliki zasobów poza `failed` oraz rezerwacje bez zasobu młodsze niż godzina. Rezerwacje są serializowane blokadą doradczą per użytkownik, więc równoległe żądania nie przekroczą limitu (sprawdzone mutacyjnie). Miękko usunięty zasób nadal zajmuje miejsce do twardego usunięcia (faza 7).
+
+**D-72: ekstrakcja tekstu** (etap 3b, wdrożone; `src/files/extract.ts`, `extract.worker.ts`).
+
+- **Gdzie:** w pipeline kolejki `files`, po sha256: PDF (`unpdf`), DOCX (`mammoth.extractRawText`), TXT/MD (UTF-8, bez BOM). Wynik trafia do `resource_extracts`, a liczba znaków, flaga obcięcia i liczba stron do `metadata.extract`. Obrazy: `done` bez wyciągu.
+- **Izolacja parsera:** każda ekstrakcja w nowym `worker_thread`:
+  - `resourceLimits` (sterta `EXTRACT_MAX_MEMORY_MB`, domyślnie 512);
+  - `terminate()` po `EXTRACT_TIMEOUT_MS` (60 s);
+  - czyste `execArgv` (flagi procesu-rodzica nie psują wątku);
+  - wyjście konsoli wątku przechwycone.
+    Błąd, zapętlenie albo brak pamięci kończy tylko wątek (testy: uszkodzone pliki, timeout, OOM, a potem kolejna ekstrakcja działa).
+- **pdf.js:** `isEvalSupported: false` (bez kompilowania kodu z czcionek, por. CVE-2024-4367).
+- **Tekst:** strony PDF rozdzielone `\f` (podstawa przyszłych kotwic stron); znaki NUL usuwane; obcięcie do `EXTRACT_MAX_CHARS` (5 mln) z `truncated: true`.
+- **Błędy:** błąd treści pliku (`timeout`, `memory`, `unreadable`) → `processing_status = failed` z ogólnym komunikatem, **bez ponawiania**; stary wyciąg usuwany. Błędy infrastruktury (S3, baza) ponawia BullMQ (3 próby). Sam plik zostaje `ready` i można go pobrać.
+- **`POST /resources/{id}/reprocess`:** ponowne przetworzenie; 409 `ALREADY_PROCESSING`, gdy zadanie czeka lub trwa; 422 dla zasobów bez pliku.
+- **Ograniczenie wyszukiwania (do decyzji później):** trigger z migracji 004 indeksuje tylko pierwsze 100 tys. znaków wyciągu (`left(content, 100000)`), więc filtr `text` nie znajdzie treści dalej w długich plikach. Zmiana wymaga nowej migracji i pomiaru kosztu indeksu trigramowego (faza 7: ocena Meilisearch/Typesense).
+- **Pamięć poza stertą:** limit V8 nie obejmuje buforów `ArrayBuffer` poza stertą; plik wejściowy jest ograniczony przez `FILE_MAX_BYTES`, a współbieżność przez `QUEUE_CONCURRENCY`.

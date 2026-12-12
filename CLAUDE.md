@@ -175,4 +175,10 @@ Faza 3, etap 3a (pliki): **zamknięty** (stan na 2026-12-12):
 
 - ✅ `POST /api/v1/resources/uploads`, zasób `file`, `GET /api/v1/resources/{id}/download` (D-70, D-71): typ po zawartości (PDF, DOCX bez makr, TXT/MD w UTF-8, PNG, JPEG, GIF, WebP), sha256 i duplikaty w workerze (kolejka `files`), limit na plik i na użytkownika. Migracja 011 (unikalny `file_id` zasobu; zastosowana na dev, zamrożona; 11 migracji).
 - ✅ Testy: unit 4 (`sniff`; api unit 31/31), e2e 8 (`files.spec.ts`; m.in. podszyty plik wykonywalny, upload większy niż deklaracja, równoległe przypięcie, limit przy równoległych rezerwacjach), macierz izolacji 63/63. Sprawdzone mutacyjnie: bez blokady limitu i bez odrzucania typu padają po 1 teście (2/2 przebiegi). Cały `test:db`: 233/233.
-- ⏳ Etapy 3b (ekstrakcja), 3c (linki, SSRF), 3d (filmy, kotwice), 3e (akceptacja): nie rozpoczęte.
+
+Faza 3, etap 3b (ekstrakcja): **zamknięty** (stan na 2026-12-12):
+
+- ✅ Ekstrakcja PDF (`unpdf`), DOCX (`mammoth`), TXT/MD w osobnym wątku z limitem pamięci i czasu (D-72); `resource_extracts` + `metadata.extract`; `POST /api/v1/resources/{id}/reprocess`.
+- ✅ Testy: unit 6 (`extract.spec.ts`: strony PDF, DOCX, BOM/NUL, obcięcie, uszkodzone i podrobione pliki, timeout, OOM wątku i dalsza praca; api unit 37/37), e2e 5 (`extract.spec.ts`: filtr `text` znajduje treść z PDF i DOCX, uszkodzony PDF → `failed` i worker działa dalej, obcięcie, reprocess, izolacja). Smoke ekstrakcji z `dist`. Cały `test:db`: 239/239.
+- ⚠️ Filtr `text` widzi tylko pierwsze 100 tys. znaków wyciągu (trigger z migracji 004; D-72).
+- ⏳ Etapy 3c (linki, SSRF), 3d (filmy, kotwice), 3e (akceptacja): nie rozpoczęte.
