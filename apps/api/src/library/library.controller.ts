@@ -105,6 +105,12 @@ const resourceSchema = z
     processingStatus: z.enum(['none', 'pending', 'processing', 'done', 'failed']),
     processingError: z.string().nullable(),
     file: fileSchema.nullable(),
+    extract: z
+      .object({ chars: z.int(), truncated: z.boolean(), pages: z.int().nullable() })
+      .nullable()
+      .meta({
+        description: 'Text extracted from the file (searchable with the "text" filter field)',
+      }),
     duplicateOf: z
       .uuid()
       .nullable()
@@ -113,6 +119,19 @@ const resourceSchema = z
     ...timestamps,
   })
   .meta({ id: 'Resource' });
+
+const extractOf = (
+  metadata: unknown,
+): { chars: number; truncated: boolean; pages: number | null } | null => {
+  const e = (metadata as Record<string, unknown>)['extract'] as
+    { chars?: unknown; truncated?: unknown; pages?: unknown } | undefined;
+  if (!e || typeof e.chars !== 'number') return null;
+  return {
+    chars: e.chars,
+    truncated: e.truncated === true,
+    pages: typeof e.pages === 'number' ? e.pages : null,
+  };
+};
 
 const resourceDto = (r: ResourceWithTags) => ({
   id: r.id,
@@ -135,6 +154,7 @@ const resourceDto = (r: ResourceWithTags) => ({
         status: r.file.status as 'pending' | 'ready' | 'failed',
       }
     : null,
+  extract: extractOf(r.metadata),
   duplicateOf:
     typeof (r.metadata as Record<string, unknown>)['duplicateOf'] === 'string'
       ? ((r.metadata as Record<string, unknown>)['duplicateOf'] as string)
@@ -164,6 +184,19 @@ export class ResourcesController {
   })
   async upload(@CurrentUser() user: UserContext, @ValidBody() body: z.infer<typeof uploadRequest>) {
     return this.files.requestUpload(user.userId, body);
+  }
+
+  @Post(':id/reprocess')
+  @HttpCode(200)
+  @Endpoint({
+    summary: 'Process the file of a file resource again (hash, duplicates, text extraction)',
+    tags: ['Resources'],
+    params: idParams,
+    response: resourceSchema,
+    errors: [404, 409, 422],
+  })
+  async reprocess(@CurrentUser() user: UserContext, @ValidParams() { id }: { id: string }) {
+    return resourceDto(await this.library.reprocess(user.userId, id));
   }
 
   @Get(':id/download')

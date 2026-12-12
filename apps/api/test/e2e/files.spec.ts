@@ -1,12 +1,12 @@
 import type supertest from 'supertest';
 import { createHash } from 'node:crypto';
-import { setTimeout as sleep } from 'node:timers/promises';
 import { v7 as uuidv7 } from 'uuid';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { StorageService } from '../../src/storage/storage.service.js';
 import { registeredUser } from '../support/auth.js';
 import { createTestApp, e2eAvailable, type TestApp } from '../support/e2e.js';
 import { docx, pdf, PNG_1PX } from '../support/fixtures.js';
+import { put, reserve, settled, uploaded, type Resource, type Upload } from '../support/files.js';
 
 // Etap 3a: upload plików, typ po zawartości, sha256 i duplikaty w workerze, limity, pobieranie.
 
@@ -28,69 +28,11 @@ afterAll(async () => {
   await t?.close();
 });
 
-type Upload = { fileId: string; upload: { url: string; fields: Record<string, string> } };
-type Resource = {
-  id: string;
-  title: string;
-  processingStatus: string;
-  duplicateOf: string | null;
-  file: {
-    id: string;
-    mime: string;
-    sizeBytes: number;
-    sha256: string | null;
-    status: string;
-  } | null;
-};
-
-async function reserve(
-  agent: supertest.Agent,
-  fileName: string,
-  sizeBytes: number,
-  contentType = 'application/octet-stream',
-) {
-  return agent.post('/api/v1/resources/uploads').send({ fileName, contentType, sizeBytes });
-}
-
-async function put(
-  up: Upload,
-  bytes: Uint8Array,
-  contentType = 'application/octet-stream',
-): Promise<number> {
-  const form = new FormData();
-  for (const [k, v] of Object.entries(up.upload.fields)) form.append(k, v);
-  form.append('file', new Blob([bytes], { type: contentType }));
-  return (await fetch(up.upload.url, { method: 'POST', body: form })).status;
-}
-
-/** Rezerwacja + upload; zwraca fileId. */
-async function uploaded(
-  agent: supertest.Agent,
-  fileName: string,
-  bytes: Uint8Array,
-  contentType = 'application/octet-stream',
-): Promise<string> {
-  const res = await reserve(agent, fileName, bytes.length, contentType);
-  expect(res.status, JSON.stringify(res.body)).toBe(201);
-  const up = res.body as Upload;
-  expect(await put(up, bytes, contentType)).toBeLessThan(300);
-  return up.fileId;
-}
-
-async function settled(agent: supertest.Agent, id: string): Promise<Resource> {
-  for (let i = 0; i < 100; i++) {
-    const r = (await agent.get(`/api/v1/resources/${id}`)).body as Resource;
-    if (r.processingStatus === 'done' || r.processingStatus === 'failed') return r;
-    await sleep(100);
-  }
-  throw new Error('processing did not finish');
-}
-
 const sha = (b: Uint8Array) => createHash('sha256').update(b).digest('hex');
 
 describe.skipIf(!e2eAvailable)('file resources', () => {
   it('upload → resource: type from content, sha256 in the worker, download with the detected type', async () => {
-    const bytes = pdf(['Mitochondrium to centrum energetyczne komórki']);
+    const bytes = pdf(['Mitochondrium to centrum energetyczne komorki']);
     const fileId = await uploaded(A.agent, 'wyklad 1.pdf', bytes);
     const created = await A.agent.post('/api/v1/resources').send({ type: 'file', fileId });
     expect(created.status, JSON.stringify(created.body)).toBe(201);

@@ -70,6 +70,8 @@ export function pdf(pages: readonly string[]): Buffer {
   const font = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
   const kids: number[] = [];
   for (const text of pages) {
+    // Helvetica ze standardowym kodowaniem nie ma polskich znaków: fixture tylko dla ASCII.
+    if (!/^[\x20-\x7e]*$/.test(text)) throw new Error('pdf() fixture supports ASCII text only');
     const esc = text.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
     const stream = `BT /F1 12 Tf 72 720 Td (${esc}) Tj ET`;
     const content = add(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);

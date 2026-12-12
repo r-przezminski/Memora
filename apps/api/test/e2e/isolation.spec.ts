@@ -260,6 +260,12 @@ const CASES: Record<string, Case> = {
   'POST /api/v1/resources/uploads': NOT_USER_SCOPED(
     "reserves space under the caller's own quota and key prefix",
   ),
+  'POST /api/v1/resources/{id}/reprocess': async () =>
+    status(
+      await B.post(`/api/v1/resources/${ids.fileResource}/reprocess`),
+      404,
+      'reprocess A file',
+    ),
   'GET /api/v1/resources/{id}/download': async () =>
     status(await B.get(`/api/v1/resources/${ids.fileResource}/download`), 404, 'download A file'),
   'GET /api/v1/resources/{id}': async () =>

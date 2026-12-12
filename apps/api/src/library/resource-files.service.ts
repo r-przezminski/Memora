@@ -6,6 +6,13 @@ import { invalidReference, newId } from '../common/api.js';
 import { ENV, type Env } from '../config/env.js';
 import type { Database } from '../db/database.js';
 import type { DB, Files } from '../db/schema.js';
+import {
+  EXTRACTABLE_MIME,
+  ExtractionError,
+  runExtraction,
+  type Extracted,
+  type ExtractionFailure,
+} from '../files/extract.js';
 import { SNIFF_HEAD_BYTES, sniffFile, type AllowedMime } from '../files/sniff.js';
 import { ApiError } from '../http/problem.js';
 import { DATABASE } from '../infra/infra.module.js';
@@ -19,7 +26,8 @@ import { StorageService, type PresignedUpload } from '../storage/storage.service
 //    (magic bytes) – niedozwolony typ = 422 i usunięcie obiektu; zasób dostaje
 //    processing_status 'pending';
 // 3. worker (kolejka "files"): sha256 strumieniowo, files.status 'ready', wykrycie duplikatu
-//    (ten sam sha256 u użytkownika → metadata.duplicateOf), processing_status 'done'.
+//    (ten sam sha256 u użytkownika → metadata.duplicateOf), ekstrakcja tekstu PDF/DOCX/TXT/MD
+//    do resource_extracts w osobnym wątku z limitami (D-72), processing_status 'done'/'failed'.
 // Pobranie: presigned GET z typem ustalonym po zawartości i Content-Disposition: attachment.
 
 export type FileRow = Selectable<Files>;
@@ -35,6 +43,13 @@ export interface InspectedFile {
   readonly mime: AllowedMime;
   readonly size: number;
 }
+
+/** Komunikaty dla użytkownika (bez szczegółów parsera). */
+const EXTRACTION_MESSAGES: Record<ExtractionFailure, string> = {
+  timeout: 'Text extraction took too long',
+  memory: 'Text extraction needed too much memory',
+  unreadable: 'The file is damaged or cannot be read',
+};
 
 /** Rezerwacje miejsca bez dokończonego uploadu przestają się liczyć po tym czasie. */
 const PENDING_RESERVATION = sql`interval '1 hour'`;
@@ -256,35 +271,86 @@ export class ResourceFilesService implements OnModuleInit {
     if (!file || !resource || file.status === 'failed') return;
     try {
       await this.setStatus(data.userId, resource.id, 'processing');
-      if (file.status === 'pending') {
+      const extractable = EXTRACTABLE_MIME.has(file.mime);
+      // Plik ma najwyżej FILE_MAX_BYTES, więc do ekstrakcji trzymamy go w pamięci (jeden odczyt).
+      const chunks: Buffer[] = [];
+      if (file.status === 'pending' || extractable) {
         const hash = createHash('sha256');
         let size = 0;
         for await (const chunk of await this.storage.read(file.storage_key)) {
           const buf = chunk as Buffer;
           hash.update(buf);
           size += buf.length;
+          if (extractable) chunks.push(buf);
         }
-        await this.db
-          .updateTable('files')
-          .set({ sha256: hash.digest('hex'), size_bytes: size, status: 'ready' })
-          .where('user_id', '=', data.userId)
-          .where('id', '=', file.id)
-          .where('status', '=', 'pending')
-          .execute();
+        if (file.status === 'pending') {
+          await this.db
+            .updateTable('files')
+            .set({ sha256: hash.digest('hex'), size_bytes: size, status: 'ready' })
+            .where('user_id', '=', data.userId)
+            .where('id', '=', file.id)
+            .where('status', '=', 'pending')
+            .execute();
+        }
       }
       const duplicate = await this.findDuplicate(data.userId, file.id, resource.id);
-      await this.db
-        .updateTable('resources')
-        .set({
-          processing_status: 'done',
-          processing_error: null,
-          ...(duplicate
-            ? { metadata: sql`metadata || jsonb_build_object('duplicateOf', ${duplicate}::text)` }
-            : {}),
-        })
-        .where('user_id', '=', data.userId)
-        .where('id', '=', resource.id)
-        .execute();
+
+      let extract: Extracted | null = null;
+      let failure: ExtractionError | null = null;
+      if (extractable) {
+        try {
+          extract = await runExtraction(Buffer.concat(chunks), file.mime, {
+            timeoutMs: this.env.EXTRACT_TIMEOUT_MS,
+            maxMemoryMb: this.env.EXTRACT_MAX_MEMORY_MB,
+            maxChars: this.env.EXTRACT_MAX_CHARS,
+          });
+        } catch (err) {
+          if (!(err instanceof ExtractionError)) throw err;
+          failure = err; // treść pliku: bez ponawiania
+          this.logger.warn({ fileId: file.id, reason: err.message }, 'Text extraction failed');
+        }
+      }
+
+      const meta = {
+        ...(duplicate ? { duplicateOf: duplicate } : {}),
+        ...(extract
+          ? {
+              extract: {
+                chars: extract.text.length,
+                truncated: extract.truncated,
+                pages: extract.pages,
+              },
+            }
+          : {}),
+      };
+      await this.db.transaction().execute(async (trx) => {
+        if (extract) {
+          await trx
+            .insertInto('resource_extracts')
+            .values({ user_id: data.userId, resource_id: resource.id, content: extract.text })
+            .onConflict((oc) =>
+              oc.columns(['user_id', 'resource_id']).doUpdateSet({ content: extract.text }),
+            )
+            .execute();
+        } else {
+          // Nieudana ekstrakcja (albo typ bez tekstu) nie zostawia starego wyciągu.
+          await trx
+            .deleteFrom('resource_extracts')
+            .where('user_id', '=', data.userId)
+            .where('resource_id', '=', resource.id)
+            .execute();
+        }
+        await trx
+          .updateTable('resources')
+          .set({
+            processing_status: failure ? 'failed' : 'done',
+            processing_error: failure ? EXTRACTION_MESSAGES[failure.reason] : null,
+            metadata: sql`(metadata - 'duplicateOf' - 'extract') || ${JSON.stringify(meta)}::jsonb`,
+          })
+          .where('user_id', '=', data.userId)
+          .where('id', '=', resource.id)
+          .execute();
+      });
     } catch (err) {
       const last = !job || job.attemptsMade + 1 >= (job.opts.attempts ?? 1);
       this.logger.warn({ err, fileId: file.id, last }, 'File processing failed');
@@ -296,6 +362,28 @@ export class ResourceFilesService implements OnModuleInit {
         .where('id', '=', resource.id)
         .execute();
     }
+  }
+
+  /** Ponowne przetworzenie (np. po zmianie limitów albo po błędzie). */
+  async reprocess(
+    userId: string,
+    resourceId: string,
+    fileId: string,
+    status: string,
+  ): Promise<void> {
+    if (status === 'pending' || status === 'processing') {
+      throw new ApiError(409, 'ALREADY_PROCESSING', 'The file is being processed');
+    }
+    await this.db
+      .updateTable('resources')
+      .set({ processing_status: 'pending', processing_error: null })
+      .where('user_id', '=', userId)
+      .where('id', '=', resourceId)
+      .execute();
+    await this.jobs.enqueue<FileJobData>('files', `${fileId}-process-${newId()}`, {
+      userId,
+      fileId,
+    });
   }
 
   private async setStatus(userId: string, resourceId: string, status: 'processing'): Promise<void> {

@@ -35,7 +35,7 @@ describe('sniffFile', () => {
 
   it('accepts UTF-8 text (markdown by extension) and rejects binary or invalid UTF-8', async () => {
     expect(await sniff(Buffer.from('# Tytuł\nzażółć'), 'notatki.md')).toBe('text/markdown');
-    expect(await sniff(Buffer.from('﻿zwykły tekst'), 'a.TXT')).toBe('text/plain');
+    expect(await sniff(Buffer.from('\ufeffzwykły tekst'), 'a.TXT')).toBe('text/plain');
     expect(await sniff(Buffer.from('tekst\0binarny'), 'a.txt')).toBeNull();
     expect(await sniff(Buffer.from([0x61, 0xff, 0xfe, 0x62]), 'a.txt')).toBeNull(); // nie UTF-8
     expect(await sniff(Buffer.from('za\xbf\xf3\xb3\xe6', 'latin1'), 'a.txt')).toBeNull(); // cp1250

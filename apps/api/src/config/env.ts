@@ -98,6 +98,12 @@ export const envSchema = z.object({
     .min(1024)
     .default(2 * 1024 * 1024 * 1024),
 
+  // Ekstrakcja tekstu (D-72): limity jednego pliku, wątek z twardym limitem czasu i pamięci.
+  EXTRACT_TIMEOUT_MS: z.coerce.number().int().min(50).default(60_000),
+  EXTRACT_MAX_MEMORY_MB: z.coerce.number().int().min(16).max(4096).default(512),
+  /** Dłuższy tekst jest obcinany (metadata.extract.truncated); CHECK w bazie: 20 mln. */
+  EXTRACT_MAX_CHARS: z.coerce.number().int().min(1000).max(20_000_000).default(5_000_000),
+
   // Import i eksport (D-63).
   IMPORT_MAX_BYTES: z.coerce
     .number()

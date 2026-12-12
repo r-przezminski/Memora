@@ -219,6 +219,16 @@ export class LibraryService implements OnModuleInit {
     return this.files.download(resource.file);
   }
 
+  /** Ponowne przetworzenie pliku zasobu (sha256, duplikaty, ekstrakcja). */
+  async reprocess(userId: string, id: string): Promise<ResourceWithTags> {
+    const resource = await this.get(userId, id);
+    if (resource.type !== 'file' || !resource.file) {
+      throw new ApiError(422, 'FIELD_NOT_APPLICABLE', `A ${resource.type} resource has no file`);
+    }
+    await this.files.reprocess(userId, id, resource.file.id, resource.processing_status);
+    return this.get(userId, id);
+  }
+
   /** Soft delete. Notatki zachowują source_resource_id (zasób można przywrócić); filtry pomijają usunięte. */
   async remove(userId: string, id: string): Promise<void> {
     const res = await this.db
