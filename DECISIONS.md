@@ -364,3 +364,29 @@ Odpowiedzi właściciela na pytania planu fazy 2 (2026-12-12): zgoda na wszystki
 - **Ograniczenia:**
   - import natywny przenosi kotwice bez tej walidacji (plik z naszego eksportu); kotwice zapisane przed 3d nie są poprawiane wstecz;
   - po zmianie zasobu (np. inny PDF o mniejszej liczbie stron) kotwica może wskazywać poza zakres – klient ma to traktować jak brak kotwicy.
+
+**D-75: faza 4, ustalenia** (plan fazy 4 zaakceptowany 2026-12-12).
+
+- **Edytor treści:** zwykły Markdown w CodeMirror 6 (leniwy chunk, tylko dokumenty) z podglądem `markdown-it` (`html: false`) + DOMPurify. Pola notatek to zwykłe pola tekstowe z pomocnikami. Tiptap odrzucony: WYSIWYG i Markdown w obie strony gubią szczegóły.
+- **Biblioteka UI:** Angular Material 22 + CDK (motywy M3 z trybem ciemnym, a11y, drzewo, drag&drop, virtual scroll).
+- **Klient API:**
+  - typy z `apps/api/openapi.json` generowane przez `openapi-typescript` (tylko typy, zero kodu w bundlu); plik w repo, test aktualności;
+  - cienka nakładka na `HttpClient` Angulara;
+  - paczka deklaruje TS 5, dopuszczona z TS 6 przez `peerDependencyRules` (działa, sprawdzone).
+- **Stan:** serwisy na sygnałach i `resource`/`httpResource`; NgRx SignalStore tylko przy złożonym stanie.
+- **i18n:** Transloco (w czasie działania, PL domyślnie, EN), klucze jak w rejestrze pól; plan B: własne i18n na sygnałach.
+- **Topologia:** jedno źródło. W dev `ng serve` przekazuje `/api` do API; w produkcji reverse proxy. Ciasteczka `SameSite=Lax` i kontrola Origin (D-49) bez CORS.
+- **Testy przeglądarkowe:** Playwright i Lighthouse na zainstalowanym Google Chrome (`channel: 'chrome'`); maile z Mailpita.
+- **Osadzenia:** `iframe` wyłącznie z `embed.embedUrl` (z `sandbox`); `og:image` nie wyświetlamy automatycznie.
+- **Budżet bundla startowego:** ostrzeżenie 400 kB, błąd 500 kB.
+
+**D-76: szkielet frontendu** (etap 4a, wdrożone; `apps/web`).
+
+- **Liczba mnoga bez `@messageformat/core`:** własny transpiler Transloco (`core/i18n/icu.ts`) dla podzbioru ICU: `{param}`, `plural` (`=n`, formy z `Intl.PluralRules`, `#`), `select`. Wtyczka messageformat dodawała ok. 100 kB do bundla startowego (414 → 343 kB). Doprecyzowuje D-75.
+- **Ikony:** font Material Symbols hostowany lokalnie (`@material-symbols/font-400`, woff2 ok. 500 kB, ładowany jako zasób), bez zapytań do Google Fonts.
+- **Rejestr modułów** (`core/modules/registry.ts`, wpisy w `app.modules.ts`): `access: 'auth'` (pod powłoką z menu i `authGuard`) albo `'public'` (bez powłoki; moduł sam zakłada `guestGuard`). Test: fikcyjny moduł pojawia się w menu i routingu bez zmian w powłoce.
+- **Sesja:** stan z `GET /api/v1/me` (`unknown` → `authenticated`/`anonymous`). Każde 401 poza trasami auth kończy sesję i prowadzi do `/auth/login?returnUrl=…`; `returnUrl` przyjmowany tylko jako ścieżka wewnętrzna (bez open redirect).
+- **Trasy konta:** `/auth/login`, `/register`, `/check-email`, `/verified` (cel `callbackURL` weryfikacji), `/forgot`, `/reset` (cel `redirectTo` resetu).
+- **Klient API:** `ApiClient` (ścieżki, parametry, ciała i odpowiedzi z typów), błędy jako `ApiProblem`; `issues` z `body.<pole>` przypinane do kontrolek (`applyProblemToForm`), komunikaty tłumaczone po kodzie (`errors.<CODE>`).
+- **Typy API:** `pnpm --filter @memora/web api:types`; `pnpm test` (web) kończy się błędem, gdy `schema.gen.ts` nie odpowiada `openapi.json`. Plik jest wyłączony z Prettiera i ESLinta (też w `apps/web/.prettierignore`, bo Prettier czyta ignorowanie z bieżącego katalogu).
+- **Konto do testów przeglądarkowych:** `SMOKE_EMAIL`/`SMOKE_PASSWORD` w `.env.example` (tylko lokalnie, maile w Mailpicie).

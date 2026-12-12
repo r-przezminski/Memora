@@ -17,7 +17,7 @@ pnpm workspaces (bez Nx) · Node 24 · TypeScript 6.0 · NestJS 12 (ESM) · Angu
 ```
 apps/api          NestJS + Kysely; dist/main.js = API, dist/worker.js = worker kolejek BullMQ (D-64)
                   (test/db, test/e2e: Postgres 17 + Redis + MinIO z Testcontainers; openapi.json w repo)
-apps/web          Angular 22 (zoneless, standalone; na razie szkielet)
+apps/web          Angular 22 (zoneless, standalone, Material 3, Transloco); rejestr modułów, typy API z openapi.json
 packages/filters      rejestr pól, AST, walidacja (zod), daty (resolveDay); neutralny (przeglądarka + Node)
 packages/scheduling   typy, applyAnswer, kolejka, adapter FSRS (osobny punkt wejścia /fsrs); neutralny
 packages/notes        szablony notatek, walidacja pól, parser cloze, wyznaczanie kart; neutralny (D-44)
@@ -61,6 +61,8 @@ corepack pnpm test:perf              # pomiary wydajności (seed ok. 25 s + EXPL
 corepack pnpm --filter @memora/api openapi:generate   # odśwież apps/api/openapi.json (test pilnuje aktualności)
 corepack pnpm --filter @memora/api start:dev          # build + start API z ../../.env
 corepack pnpm --filter @memora/api start:worker:dev   # build + start workera kolejek z ../../.env
+corepack pnpm --filter @memora/web start             # ng serve :4200, /api → :3000 (proxy.conf.json)
+corepack pnpm --filter @memora/web api:types         # odśwież typy klienta z apps/api/openapi.json (test pilnuje)
 ```
 
 ## Stan weryfikacji (aktualizuj po każdej zmianie)
@@ -210,3 +212,20 @@ Niezweryfikowane lub otwarte po fazie 3:
 - limit pamięci wątku ekstrakcji nie obejmuje buforów poza stertą V8 (D-72);
 - listy `/resources/query` zwracają skrócony widok zasobu (bez `file`, `link`, `embed`); pełne dane daje `GET /resources/{id}`;
 - import natywny nie sprawdza kotwic według typu zasobu (D-74).
+
+Faza 4, etap 4a (szkielet frontendu): **zamknięty** (stan na 2026-12-12):
+
+- ✅ `apps/web` (D-75, D-76):
+  - powłoka Material 3 (motyw systemowy, jasny i ciemny), menu i trasy z rejestru modułów;
+  - i18n PL/EN (Transloco + własny transpiler ICU), typowany `ApiClient` z `schema.gen.ts`, Problem Details → komunikaty i błędy pól;
+  - sesja, `authGuard`/`guestGuard`, obsługa 401;
+  - ekrany: logowanie, rejestracja, „sprawdź pocztę”, weryfikacja, reset hasła, ustawienia (profil i nauka), start.
+- ✅ Testy web: 15 (Vitest, bez zone.js): rejestr (fikcyjny moduł w menu i routingu), klient API (parametry, Problem Details, 429, sieć), strażnicy (redirect z `returnUrl`, brak open redirect, 401 w trakcie), błędy formularza, ICU (polskie formy), Transloco bez zone.js, język i `<html lang>`, strefy czasowe; test typów klienta przy kompilacji.
+- ✅ Build: bundle startowy 343 kB (budżet: ostrzeżenie 400, błąd 500), `zone.js` brak.
+- ✅ Smoke w przeglądarce na lokalnym stacku (API + compose):
+  - przekierowanie na logowanie z `returnUrl` → rejestracja → link z Mailpita → `/auth/verified` → logowanie i powrót na `/settings`;
+  - zapis strefy czasowej (trwały po odświeżeniu), przełączenie języka i motywu w locie;
+  - błędne hasło → przetłumaczony komunikat; wylogowanie unieważnia sesję.
+  - Znalezione i poprawione (z testami): brak `UTC` na liście stref (Chrome jej nie zwraca), `<html lang>` nieustawiany przy starcie.
+- `test:db` nie uruchamiany ponownie (brak zmian w API).
+- ⏳ Etapy 4b (biblioteka), 4c (edytor filtrów), 4d (akceptacja: Playwright, Lighthouse): nie rozpoczęte.
