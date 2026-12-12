@@ -191,4 +191,22 @@ Faza 3, etap 3d (filmy, kotwice): **zamknięty** (stan na 2026-12-12):
 
 - ✅ Zasób `video` z `embed` (YouTube przez youtube-nocookie, Vimeo z `dnt=1`, czas startu) i metadanymi strony; kotwice źródła sprawdzane według typu zasobu (`@memora/notes`: `checkAnchor`; D-74), także przy zmianie źródła notatki.
 - ✅ Testy: notes 12/12 (w tym 3 dla kotwic), api unit 53/53 (`video.spec.ts` 4), e2e 5 (`sources.spec.ts`). Sprawdzone mutacyjnie: bez sprawdzania kotwicy przy zmianie źródła pada 1 test. Cały `test:db`: 249/249.
-- ⏳ Etap 3e (akceptacja fazy 3): nie rozpoczęty.
+
+Faza 3, etap 3e (akceptacja): **zamknięty**. **Faza 3 zamknięta** (stan na 2026-12-12):
+
+- ✅ `test/e2e/acceptance-phase3.spec.ts`: zadania wykonuje osobny proces `dist/worker.js` z produkcyjną polityką adresów (API w teście bez workerów).
+  - Uszkodzony PDF i bomba pamięciowa DOCX (limit 32 MB) kończą się `failed`, a proces workera działa dalej.
+  - Filtr `text` znajduje treść poprawnego PDF.
+  - Linki na `127.0.0.1`, `[::1]`, `2130706433`, `169.254.169.254`, `10.0.0.1` i `localhost` są zablokowane, a lokalny serwer nie dostaje ani jednego żądania.
+  - Cudzy `file_id` → 422, cudzy plik → 404.
+- ✅ Kryteria akceptacji fazy 3: testy SSRF (`ssrf.spec.ts`: adresy wewnętrzne, przekierowania, rebinding, IPv6, kodowania) ✅, uszkodzony PDF nie wywala workera ✅, filtr `text` znajduje treść z PDF ✅, izolacja cudzych `file_id` (macierz 64 przypadków + akceptacja) ✅.
+- ✅ Usunięte wyścigi z workerem w testach (`reprocess` 409, stan zaraz po odpowiedzi API); cały `test:db` 3 razy pod rząd 252/252.
+- ✅ Czysty klon: `install --frozen-lockfile`, `typecheck`, `lint`, `test` (notes 12, filters 31, scheduling 17, api 53, web 2), `build`, `test:db` **252/252**.
+
+Niezweryfikowane lub otwarte po fazie 3:
+
+- filtr `text` widzi tylko pierwsze 100 tys. znaków wyciągu (trigger z migracji 004; D-72);
+- pliki w S3 po miękkim usunięciu zasobu, porzucone rezerwacje i stare eksporty nie są sprzątane (faza 7: retencja i RODO);
+- limit pamięci wątku ekstrakcji nie obejmuje buforów poza stertą V8 (D-72);
+- listy `/resources/query` zwracają skrócony widok zasobu (bez `file`, `link`, `embed`); pełne dane daje `GET /resources/{id}`;
+- import natywny nie sprawdza kotwic według typu zasobu (D-74).
