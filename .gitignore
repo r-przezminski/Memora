@@ -11,3 +11,6 @@ coverage/
 .data/
 # artefakty testów i benchmarków
 tmp/
+
+# Wyniki testów przeglądarkowych (Playwright, Lighthouse)
+apps/web/e2e-results/
