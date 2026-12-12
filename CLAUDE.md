@@ -186,4 +186,9 @@ Faza 3, etap 3c (linki, SSRF): **zamknięty** (stan na 2026-12-12):
 
 - ✅ Metadane linków w workerze (kolejka `links`) przez `safeFetchHtml` z ochroną SSRF (D-73): polityka adresów `ipaddr.js`, DNS sprawdzany w hooku `lookup` przy połączeniu (rebinding), ręczne przekierowania sprawdzane od nowa, limity czasu i rozmiaru, bez kompresji i cookies; parser `<head>` (tytuł, opis, witryna, adres `og:image` bez pobierania).
 - ✅ Testy: unit 12 (`ssrf.spec.ts` 10: ok. 30 zakazanych adresów IPv4/IPv6, w tym kodowania `0x7f.1`, `2130706433`, `127.1`, ósemkowe, pełnej szerokości, IPv4 zmapowane, NAT64, 6to4, metadata chmury; schematy, porty, dane logowania; nazwy rozwiązywane na adresy wewnętrzne, także mieszane; przekierowania na adresy wewnętrzne, inny port, `file:`; limit przekierowań; rebinding w obie strony; rozmiar, czas, typ, status, cp1250; `html-meta.spec.ts` 2), e2e 5 (`links.spec.ts`). Sprawdzone mutacyjnie: hook DNS bez kontroli → 3 testy padają; przekierowania bez kontroli → 1. Smoke z `dist` z prawdziwym DNS: `example.com` pobrane, `localhost.localdomain` i `127.0.0.1.nip.io` zablokowane. Cały `test:db`: 244/244.
-- ⏳ Etapy 3d (filmy, kotwice), 3e (akceptacja): nie rozpoczęte.
+
+Faza 3, etap 3d (filmy, kotwice): **zamknięty** (stan na 2026-12-12):
+
+- ✅ Zasób `video` z `embed` (YouTube przez youtube-nocookie, Vimeo z `dnt=1`, czas startu) i metadanymi strony; kotwice źródła sprawdzane według typu zasobu (`@memora/notes`: `checkAnchor`; D-74), także przy zmianie źródła notatki.
+- ✅ Testy: notes 12/12 (w tym 3 dla kotwic), api unit 53/53 (`video.spec.ts` 4), e2e 5 (`sources.spec.ts`). Sprawdzone mutacyjnie: bez sprawdzania kotwicy przy zmianie źródła pada 1 test. Cały `test:db`: 249/249.
+- ⏳ Etap 3e (akceptacja fazy 3): nie rozpoczęty.

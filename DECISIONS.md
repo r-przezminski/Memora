@@ -347,3 +347,20 @@ Odpowiedzi właściciela na pytania planu fazy 2 (2026-12-12): zgoda na wszystki
 - **Parser** (`html-meta.ts`): tylko `<head>` (do 512 KB), wynik jako czysty tekst o ograniczonej długości (bez znaczników, znaków sterujących i formatujących). `og:image` tylko jako absolutny adres http(s): **obrazka nie pobieramy**.
 - **Błędy:** wynik pobrania (zablokowany adres, timeout, HTTP 4xx/5xx, nie-HTML) → `processing_status = failed` z ogólnym komunikatem, bez ponawiania (to cecha adresu). Błędy bazy ponawia BullMQ. Zapis tylko, jeśli adres nie zmienił się w trakcie pobierania.
 - **Testy:** polityka wstrzykiwana opcją `createApp({ linkFetchPolicy })`, bez zmiennej środowiskowej. W pozostałych testach e2e pobieranie jest wyłączone (testy nie wychodzą do internetu).
+
+**D-74: filmy i kotwice źródła** (etap 3d, wdrożone).
+
+- **Zasób `video`:** URL plus `metadata.embed`, liczone po stronie serwera (`library/video.ts`) z zamkniętej listy hostów:
+  - YouTube: `watch`, `youtu.be`, `embed`, `shorts`, `live`, `youtube-nocookie`; id = 11 znaków `[A-Za-z0-9_-]`; odtwarzacz zawsze `https://www.youtube-nocookie.com/embed/<id>`;
+  - Vimeo: publiczne, prywatne z hashem, kanały, `player.vimeo.com`; odtwarzacz z `dnt=1`.
+    `startSeconds` pochodzi z `t=`/`start=` (także `1h2m3s`) albo z Vimeo `#t=`. Inne adresy nie mają osadzenia (zwykły link z kotwicą czasu). **Klient osadza wyłącznie `embedUrl`**, nigdy adresu użytkownika. Zmiana adresu przelicza osadzenie. Metadane strony i tytuł pobiera ten sam worker co dla linków (D-73).
+- **Kotwice** (`@memora/notes`: `anchorKindFor`, `checkAnchor`; wspólne z web):
+  - diagram `{type:'node', id}` (id węzła Mermaid, do 200 znaków);
+  - PDF `{type:'page', page}` (≥ 1 i ≤ liczby stron, gdy znana z ekstrakcji);
+  - film `{type:'time', seconds}` (całkowite, 0–7 dni);
+  - dokument `{type:'heading', slug}`.
+    Linki i pliki inne niż PDF nie przyjmują kotwic. Nadmiarowe pola są odrzucane, a zapisywana jest kotwica znormalizowana.
+- **Kiedy sprawdzana:** przy utworzeniu notatki i przy każdej zmianie kotwicy albo źródła. Zmiana źródła bez nowej kotwicy sprawdza dotychczasową kotwicę względem nowego źródła; niepasująca → 422 `INVALID_ANCHOR` (ścieżka `body.sourceAnchor`, komunikat „send sourceAnchor”). Odpięcie źródła czyści kotwicę.
+- **Ograniczenia:**
+  - import natywny przenosi kotwice bez tej walidacji (plik z naszego eksportu); kotwice zapisane przed 3d nie są poprawiane wstecz;
+  - po zmianie zasobu (np. inny PDF o mniejszej liczbie stron) kotwica może wskazywać poza zakres – klient ma to traktować jak brak kotwicy.
