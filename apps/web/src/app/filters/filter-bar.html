@@ -1,0 +1,148 @@
+<section class="bar" [attr.aria-label]="'filters.title' | transloco">
+  <div class="facets">
+    @for (f of facets(); track f.field) {
+      @switch (f.kind) {
+        @case ('text') {
+          <mat-form-field class="search" subscriptSizing="dynamic">
+            <mat-icon matPrefix aria-hidden="true">search</mat-icon>
+            <mat-label>{{ f.label | transloco }}</mat-label>
+            <input
+              matInput
+              maxlength="200"
+              [ngModel]="facetValue(f) ?? ''"
+              (ngModelChange)="setFacetValue(f, $event)"
+            />
+          </mat-form-field>
+        }
+        @case ('enum') {
+          <mat-form-field class="facet" subscriptSizing="dynamic">
+            <mat-label>{{ f.label | transloco }}</mat-label>
+            <mat-select
+              multiple
+              [ngModel]="asArray(facetValue(f))"
+              (ngModelChange)="setFacetValue(f, $event)"
+            >
+              @for (v of f.values; track v) {
+                <mat-option [value]="v">{{
+                  'filters.value.' + f.field + '.' + v | transloco
+                }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        }
+        @case ('tags') {
+          <mat-form-field class="facet" subscriptSizing="dynamic">
+            <mat-label>{{ f.label | transloco }}</mat-label>
+            <mat-select
+              multiple
+              [ngModel]="asArray(facetValue(f))"
+              (ngModelChange)="setFacetValue(f, $event)"
+            >
+              @for (tag of tags.tags(); track tag.id) {
+                <mat-option [value]="tag.id">{{ tag.name }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        }
+      }
+    }
+    <mat-chip-listbox multiple [attr.aria-label]="'filters.flags' | transloco">
+      @for (f of facets(); track f.field) {
+        @if (f.kind === 'bool') {
+          <mat-chip-option
+            [selected]="facetValue(f) === true"
+            (selectionChange)="setFacetValue(f, $event.selected)"
+          >
+            {{ f.label | transloco }}
+          </mat-chip-option>
+        }
+      }
+    </mat-chip-listbox>
+  </div>
+
+  <div class="actions">
+    <button
+      mat-button
+      type="button"
+      (click)="advanced.set(!advanced())"
+      [attr.aria-expanded]="advanced()"
+      aria-controls="filter-advanced"
+    >
+      <mat-icon aria-hidden="true">tune</mat-icon>
+      {{ 'filters.advanced' | transloco }}
+      @if (conditionCount() > 0) {
+        ({{ conditionCount() }})
+      }
+    </button>
+    <button mat-button type="button" [matMenuTriggerFor]="savedMenu">
+      <mat-icon aria-hidden="true">bookmarks</mat-icon>
+      {{ current()?.name ?? ('filters.saved.title' | transloco) }}
+    </button>
+    <mat-menu #savedMenu="matMenu">
+      @for (s of saved(); track s.id) {
+        <button mat-menu-item type="button" (click)="use(s)">
+          <mat-icon aria-hidden="true">{{
+            current()?.id === s.id ? 'check' : 'filter_alt'
+          }}</mat-icon>{{ s.name }}
+        </button>
+      } @empty {
+        <p class="menu-empty">{{ 'filters.saved.empty' | transloco }}</p>
+      }
+      <button mat-menu-item type="button" (click)="saveAs()" [disabled]="issues().length > 0">
+        <mat-icon aria-hidden="true">bookmark_add</mat-icon>{{ 'filters.saved.saveAs' | transloco }}
+      </button>
+      @if (current()) {
+        <button mat-menu-item type="button" (click)="overwrite()" [disabled]="issues().length > 0">
+          <mat-icon aria-hidden="true">save</mat-icon
+          >{{ 'filters.saved.overwrite' | transloco: { name: current()?.name } }}
+        </button>
+        <button mat-menu-item type="button" (click)="removeSaved()">
+          <mat-icon aria-hidden="true">delete</mat-icon>{{ 'filters.saved.delete' | transloco }}
+        </button>
+      }
+    </mat-menu>
+    @if (conditionCount() > 0 || current()) {
+      <button mat-button type="button" (click)="clear()">
+        <mat-icon aria-hidden="true">filter_alt_off</mat-icon>{{ 'filters.clear' | transloco }}
+      </button>
+    }
+    @if (issues().length > 0) {
+      <span class="invalid" role="status">{{ 'filters.invalid' | transloco }}</span>
+    }
+  </div>
+
+  @if (advanced()) {
+    <div id="filter-advanced" class="advanced">
+      <app-filter-group
+        [target]="target()"
+        [group]="draft().root"
+        path="where"
+        [issues]="issues()"
+        (groupChange)="setRoot($event)"
+      />
+      <div class="sort">
+        <mat-form-field subscriptSizing="dynamic">
+          <mat-label>{{ 'filters.sortBy' | transloco }}</mat-label>
+          <mat-select
+            [ngModel]="draft().sort[0]?.field"
+            (ngModelChange)="setSort($event, draft().sort[0]?.dir ?? 'desc')"
+          >
+            @for (f of sortFields(); track f) {
+              <mat-option [value]="f">{{ 'filters.field.' + f | transloco }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field subscriptSizing="dynamic">
+          <mat-label>{{ 'filters.direction' | transloco }}</mat-label>
+          <mat-select
+            [ngModel]="draft().sort[0]?.dir ?? 'desc'"
+            (ngModelChange)="setSort(draft().sort[0]?.field ?? 'updatedAt', $event)"
+          >
+            <mat-option value="asc">{{ 'filters.asc' | transloco }}</mat-option>
+            <mat-option value="desc">{{ 'filters.desc' | transloco }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
+    </div>
+  }
+</section>

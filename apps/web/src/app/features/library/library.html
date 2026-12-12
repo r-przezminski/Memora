@@ -43,7 +43,7 @@
         mat-tab-link
         [active]="activeTab() === 'resources'"
         [routerLink]="[]"
-        [queryParams]="{ tab: null }"
+        [queryParams]="{ tab: null, f: null }"
         queryParamsHandling="merge"
       >
         {{ 'library.resources' | transloco }}
@@ -52,7 +52,7 @@
         mat-tab-link
         [active]="activeTab() === 'cards'"
         [routerLink]="[]"
-        [queryParams]="{ tab: 'cards' }"
+        [queryParams]="{ tab: 'cards', f: null }"
         queryParamsHandling="merge"
       >
         {{ 'library.cards' | transloco }}
@@ -60,6 +60,7 @@
     </nav>
 
     <mat-tab-nav-panel #panel>
+      <app-filter-bar [target]="target()" [value]="userFilter()" (applied)="onFilter($event)" />
       <p class="count" aria-live="polite">
         @if (pager().count(); as c) {
           {{
@@ -104,7 +105,9 @@
             </li>
           } @empty {
             @if (!pager().loading()) {
-              <li class="empty">{{ 'library.emptyResources' | transloco }}</li>
+              <li class="empty">
+                {{ (userFilter() ? 'library.noMatches' : 'library.emptyResources') | transloco }}
+              </li>
             }
           }
         </ul>
@@ -135,7 +138,9 @@
             </li>
           } @empty {
             @if (!pager().loading()) {
-              <li class="empty">{{ 'library.emptyCards' | transloco }}</li>
+              <li class="empty">
+                {{ (userFilter() ? 'library.noMatches' : 'library.emptyCards') | transloco }}
+              </li>
             }
           }
         </ul>

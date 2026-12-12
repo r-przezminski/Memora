@@ -1,0 +1,38 @@
+.bar {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.facets,
+.actions,
+.sort {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.search {
+  flex: 1 1 240px;
+}
+
+.facet {
+  width: 180px;
+}
+
+.advanced {
+  display: grid;
+  gap: 12px;
+}
+
+.invalid {
+  color: var(--mat-sys-error);
+  font: var(--mat-sys-body-small);
+}
+
+.menu-empty {
+  padding: 8px 16px;
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+}

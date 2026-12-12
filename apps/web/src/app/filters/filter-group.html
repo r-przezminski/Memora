@@ -1,0 +1,280 @@
+<div class="group" role="group" [attr.aria-label]="'filters.group' | transloco">
+  <div class="head">
+    <mat-button-toggle-group
+      [value]="group().op"
+      (change)="setOp($event.value)"
+      [attr.aria-label]="'filters.combine' | transloco"
+      hideSingleSelectionIndicator
+    >
+      <mat-button-toggle value="and">{{ 'filters.and' | transloco }}</mat-button-toggle>
+      <mat-button-toggle value="or">{{ 'filters.or' | transloco }}</mat-button-toggle>
+    </mat-button-toggle-group>
+    <span class="spacer"></span>
+    @if (path() !== 'where' && !path().endsWith('.value')) {
+      <button
+        mat-icon-button
+        type="button"
+        (click)="remove.emit(true)"
+        [attr.aria-label]="'filters.removeGroup' | transloco"
+      >
+        <mat-icon aria-hidden="true">delete</mat-icon>
+      </button>
+    }
+  </div>
+
+  @for (msg of messages(path()); track msg) {
+    <p class="issue" role="alert">{{ msg }}</p>
+  }
+
+  <ul class="items">
+    @for (item of group().items; track $index; let i = $index) {
+      @let node = inner(item);
+      @let negated = isNot(item);
+      @let p = childPath(i, negated);
+      <li [class.negated]="negated">
+        <button
+          mat-stroked-button
+          type="button"
+          class="not"
+          [class.on]="negated"
+          (click)="toggleNot(i)"
+          [attr.aria-pressed]="negated"
+          [attr.aria-label]="'filters.notLabel' | transloco"
+        >
+          {{ 'filters.not' | transloco }}
+        </button>
+
+        @if (isGroup(node)) {
+          <app-filter-group
+            class="nested"
+            [target]="target()"
+            [group]="node"
+            [path]="p"
+            [issues]="issues()"
+            [relationDepth]="relationDepth()"
+            (groupChange)="replace(i, $event)"
+            (remove)="removeAt(i)"
+          />
+        } @else if (isCond(node)) {
+          @let fd = def(node.field);
+          <div class="cond">
+            <mat-form-field class="field">
+              <mat-label>{{ 'filters.fieldLabel' | transloco }}</mat-label>
+              <mat-select [ngModel]="node.field" (ngModelChange)="setField(i, $event)">
+                @for (f of fields(); track f) {
+                  <mat-option [value]="f">{{ def(f)?.label ?? f | transloco }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+
+            <mat-form-field class="op">
+              <mat-label>{{ 'filters.opLabel' | transloco }}</mat-label>
+              <mat-select [ngModel]="node.cond" (ngModelChange)="setCond(i, node, $event)">
+                @for (op of ops(node.field); track op) {
+                  <mat-option [value]="op">{{ 'filters.op.' + op | transloco }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+
+            @if (fd && !noValue(node.cond)) {
+              @switch (fd.type) {
+                @case ('enum') {
+                  <mat-form-field class="value">
+                    <mat-label>{{ 'filters.values' | transloco }}</mat-label>
+                    <mat-select
+                      multiple
+                      [ngModel]="asArray(node.value)"
+                      (ngModelChange)="setValue(i, node, $event)"
+                    >
+                      @for (v of fd.values ?? []; track v) {
+                        <mat-option [value]="v">{{
+                          'filters.value.' + node.field + '.' + v | transloco
+                        }}</mat-option>
+                      }
+                    </mat-select>
+                  </mat-form-field>
+                }
+                @case ('number') {
+                  @if (node.cond === 'between') {
+                    <mat-form-field class="num">
+                      <mat-label>{{ 'filters.from' | transloco }}</mat-label>
+                      <input
+                        matInput
+                        type="number"
+                        [ngModel]="pairPart(node.value, 0)"
+                        (ngModelChange)="setNumber(i, node, $event, 0)"
+                      />
+                    </mat-form-field>
+                    <mat-form-field class="num">
+                      <mat-label>{{ 'filters.to' | transloco }}</mat-label>
+                      <input
+                        matInput
+                        type="number"
+                        [ngModel]="pairPart(node.value, 1)"
+                        (ngModelChange)="setNumber(i, node, $event, 1)"
+                      />
+                    </mat-form-field>
+                  } @else {
+                    <mat-form-field class="num">
+                      <mat-label>{{ 'filters.number' | transloco }}</mat-label>
+                      <input
+                        matInput
+                        type="number"
+                        [ngModel]="node.value"
+                        (ngModelChange)="setNumber(i, node, $event)"
+                      />
+                    </mat-form-field>
+                  }
+                }
+                @case ('date') {
+                  @if (node.cond === 'between') {
+                    <app-date-value
+                      [value]="$any(pairPart(node.value, 0))"
+                      label="filters.from"
+                      (valueChange)="setPart(i, node, 0, $event)"
+                    />
+                    <app-date-value
+                      [value]="$any(pairPart(node.value, 1))"
+                      label="filters.to"
+                      (valueChange)="setPart(i, node, 1, $event)"
+                    />
+                  } @else {
+                    <app-date-value
+                      [value]="$any(node.value)"
+                      (valueChange)="setValue(i, node, $event)"
+                    />
+                  }
+                }
+                @case ('text') {
+                  <mat-form-field class="value">
+                    <mat-label>{{ 'filters.text' | transloco }}</mat-label>
+                    <input
+                      matInput
+                      maxlength="200"
+                      [ngModel]="node.value"
+                      (ngModelChange)="setValue(i, node, $event)"
+                    />
+                  </mat-form-field>
+                }
+                @case ('string') {
+                  @if (node.cond === 'in') {
+                    <mat-form-field class="value">
+                      <mat-label>{{ 'filters.list' | transloco }}</mat-label>
+                      <input
+                        matInput
+                        [ngModel]="asArray(node.value).join(', ')"
+                        (ngModelChange)="setList(i, node, $event)"
+                      />
+                    </mat-form-field>
+                  } @else {
+                    <mat-form-field class="value">
+                      <mat-label>{{ 'filters.text' | transloco }}</mat-label>
+                      <input
+                        matInput
+                        maxlength="200"
+                        [ngModel]="node.value"
+                        (ngModelChange)="setValue(i, node, $event)"
+                      />
+                    </mat-form-field>
+                  }
+                }
+                @case ('tags') {
+                  <mat-form-field class="value">
+                    <mat-label>{{ 'filters.tags' | transloco }}</mat-label>
+                    <mat-select
+                      multiple
+                      [ngModel]="asArray(node.value)"
+                      (ngModelChange)="setValue(i, node, $event)"
+                    >
+                      @for (tag of tags.tags(); track tag.id) {
+                        <mat-option [value]="tag.id">{{ tag.name }}</mat-option>
+                      }
+                    </mat-select>
+                  </mat-form-field>
+                }
+                @case ('bool') {
+                  <mat-form-field class="op">
+                    <mat-label>{{ 'filters.values' | transloco }}</mat-label>
+                    <mat-select [ngModel]="node.value" (ngModelChange)="setValue(i, node, $event)">
+                      <mat-option [value]="true">{{ 'filters.yes' | transloco }}</mat-option>
+                      <mat-option [value]="false">{{ 'filters.no' | transloco }}</mat-option>
+                    </mat-select>
+                  </mat-form-field>
+                }
+                @case ('folder') {
+                  <mat-form-field class="value">
+                    <mat-label>{{ 'filters.folders' | transloco }}</mat-label>
+                    <mat-select
+                      multiple
+                      [ngModel]="asArray(node.value)"
+                      (ngModelChange)="setValue(i, node, $event)"
+                    >
+                      @for (f of folderOptions(); track f.folder.id) {
+                        <mat-option [value]="f.folder.id">
+                          <span [style.padding-inline-start.px]="f.depth * 16">{{
+                            f.folder.name
+                          }}</span>
+                        </mat-option>
+                      }
+                    </mat-select>
+                  </mat-form-field>
+                  <mat-checkbox
+                    [checked]="node.includeDescendants ?? true"
+                    (change)="setDescendants(i, node, $event.checked)"
+                  >
+                    {{ 'filters.withSubfolders' | transloco }}
+                  </mat-checkbox>
+                }
+                @case ('relation') {
+                  <div class="relation">
+                    <p class="relation-label">
+                      {{ 'filters.relation.' + (fd.relationTarget ?? 'card') | transloco }}
+                    </p>
+                    <app-filter-group
+                      [target]="fd.relationTarget ?? 'card'"
+                      [group]="relationGroup(node)"
+                      [path]="p + '.value'"
+                      [issues]="issues()"
+                      [relationDepth]="relationDepth() + 1"
+                      (groupChange)="setValue(i, node, $event)"
+                    />
+                  </div>
+                }
+              }
+            }
+
+            <button
+              mat-icon-button
+              type="button"
+              (click)="removeAt(i)"
+              [attr.aria-label]="'filters.removeCondition' | transloco"
+            >
+              <mat-icon aria-hidden="true">close</mat-icon>
+            </button>
+          </div>
+          @for (msg of messages(p); track msg) {
+            <p class="issue" role="alert">{{ msg }}</p>
+          }
+        }
+      </li>
+    } @empty {
+      <li class="empty">{{ 'filters.emptyGroup' | transloco }}</li>
+    }
+  </ul>
+
+  <div class="add">
+    <button mat-stroked-button type="button" [matMenuTriggerFor]="fieldMenu">
+      <mat-icon aria-hidden="true">add</mat-icon>{{ 'filters.addCondition' | transloco }}
+    </button>
+    <mat-menu #fieldMenu="matMenu">
+      @for (f of fields(); track f) {
+        <button mat-menu-item type="button" (click)="addCondition(f)">
+          {{ def(f)?.label ?? f | transloco }}
+        </button>
+      }
+    </mat-menu>
+    <button mat-button type="button" (click)="addGroup()">
+      <mat-icon aria-hidden="true">account_tree</mat-icon>{{ 'filters.addGroup' | transloco }}
+    </button>
+  </div>
+</div>

@@ -53,6 +53,8 @@ export function provideI18n(lang: Lang = initialLang()): (Provider | Environment
         fallbackLang: 'pl',
         reRenderOnLangChange: true,
         prodMode: true,
+        // Pokrycie kluczy pilnuje scripts/check-i18n.mjs; brak klucza widać w UI jako sam klucz.
+        missingHandler: { logMissingKey: false },
       },
       loader: HttpTranslationLoader,
     }),

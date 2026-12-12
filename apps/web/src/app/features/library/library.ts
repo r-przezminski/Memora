@@ -1,5 +1,14 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, effect, inject, input, untracked, type OnInit } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+  type OnInit,
+} from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatIconModule } from '@angular/material/icon';
@@ -18,6 +27,9 @@ import { pathOf } from './data/tree';
 import { RESOURCE_TYPES, TYPE_ICONS, type CardItem, type ResourceItem } from './data/types';
 import { FolderTree } from './folders/folder-tree';
 import { InfiniteScroll } from './shared/infinite-scroll';
+import { FilterBar } from '../../filters/filter-bar';
+import { withFolder } from '../../filters/model';
+import { decodeFilter, encodeFilter } from '../../filters/url-codec';
 
 // Biblioteka: drzewo folderów + lista zasobów albo kart wybranego folderu (z podfolderami).
 // Stan w adresie (?folder=…&tab=cards), więc odświeżenie i „wstecz” zachowują widok.
@@ -41,6 +53,7 @@ export function cardExcerpt(card: Pick<CardItem, 'template' | 'fields'>): string
   selector: 'app-library',
   imports: [
     FolderTree,
+    FilterBar,
     InfiniteScroll,
     RouterLink,
     DatePipe,
@@ -58,6 +71,8 @@ export function cardExcerpt(card: Pick<CardItem, 'template' | 'fields'>): string
 export class LibraryPage implements OnInit {
   readonly folder = input<string | undefined>();
   readonly tab = input<string | undefined>();
+  /** Filtr użytkownika w adresie (skompresowany AST, D-78). */
+  readonly f = input<string | undefined>();
 
   protected readonly folders = inject(FoldersStore);
   protected readonly tags = inject(TagsStore);
@@ -74,20 +89,21 @@ export class LibraryPage implements OnInit {
   );
   protected readonly path = computed(() => pathOf(this.folders.folders(), this.folderId()));
 
-  private where() {
-    const id = this.folderId();
-    return id ? { field: 'folder', cond: 'in', value: [id], includeDescendants: true } : undefined;
+  /** Zdekodowany filtr z adresu (null = brak albo dla innej zakładki). */
+  protected readonly userFilter = signal<Record<string, unknown> | null>(null);
+  private readonly filterReady = signal(false);
+  protected readonly target = computed(() => (this.activeTab() === 'cards' ? 'card' : 'resource'));
+
+  /** Filtr wysyłany do API: filtr użytkownika (albo domyślny) z warunkiem folderu. */
+  private query(target: 'card' | 'resource'): Record<string, unknown> {
+    const base = this.userFilter() ?? { v: 1, target, sort: [{ field: 'updatedAt', dir: 'desc' }] };
+    return withFolder(base, this.folderId());
   }
 
   protected readonly resources = new CursorPager<ResourceItem>((cursor, withCount) =>
     this.api.post('/api/v1/resources/query', {
       body: {
-        filter: {
-          v: 1,
-          target: 'resource',
-          ...(this.where() ? { where: this.where() } : {}),
-          sort: [{ field: 'updatedAt', dir: 'desc' }],
-        },
+        filter: this.query('resource'),
         limit: PAGE,
         ...(cursor ? { cursor } : {}),
         withCount,
@@ -98,12 +114,7 @@ export class LibraryPage implements OnInit {
   protected readonly cards = new CursorPager<CardItem>((cursor, withCount) =>
     this.api.post('/api/v1/cards/query', {
       body: {
-        filter: {
-          v: 1,
-          target: 'card',
-          ...(this.where() ? { where: this.where() } : {}),
-          sort: [{ field: 'updatedAt', dir: 'desc' }],
-        },
+        filter: this.query('card'),
         limit: PAGE,
         ...(cursor ? { cursor } : {}),
         withCount,
@@ -117,10 +128,25 @@ export class LibraryPage implements OnInit {
   protected readonly countLabel = computed(() => formatCount(this.pager().count(), this.lang()));
 
   constructor() {
-    // Zmiana folderu albo zakładki → lista od początku.
+    // Filtr z adresu → userFilter (dekodowanie asynchroniczne; filtr innej encji jest pomijany).
+    effect(() => {
+      const encoded = this.f();
+      const target = this.target();
+      void decodeFilter(encoded).then((value) => {
+        const ok =
+          value !== null &&
+          typeof value === 'object' &&
+          (value as Record<string, unknown>)['target'] === target;
+        this.userFilter.set(ok ? (value as Record<string, unknown>) : null);
+        this.filterReady.set(true);
+      });
+    });
+    // Zmiana folderu, zakładki albo filtra → lista od początku.
     effect(() => {
       this.folderId();
+      this.userFilter();
       const pager = this.pager();
+      if (!this.filterReady()) return;
       untracked(() => void pager.reset());
     });
     effect(() => {
@@ -135,6 +161,15 @@ export class LibraryPage implements OnInit {
     } catch (err) {
       this.notify.error(err);
     }
+  }
+
+  protected async onFilter(ast: Record<string, unknown> | null): Promise<void> {
+    const f = ast ? await encodeFilter(ast) : null;
+    await this.router.navigate([], {
+      queryParams: { f },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
   }
 
   protected navigate(params: { folder?: string | null; tab?: Tab }): void {
