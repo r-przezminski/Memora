@@ -63,6 +63,7 @@ corepack pnpm --filter @memora/api start:dev          # build + start API z ../.
 corepack pnpm --filter @memora/api start:worker:dev   # build + start workera kolejek z ../../.env
 corepack pnpm --filter @memora/web start             # ng serve :4200, /api → :3000 (proxy.conf.json)
 corepack pnpm --filter @memora/web api:types         # odśwież typy klienta z apps/api/openapi.json (test pilnuje)
+corepack pnpm --filter @memora/web e2e               # Playwright + Lighthouse/axe (wymaga compose i migracji; Chrome z systemu)
 ```
 
 ## Stan weryfikacji (aktualizuj po każdej zmianie)
@@ -265,4 +266,19 @@ Faza 4, etap 4c (edytor filtrów): **zamknięty** (stan na 2026-12-12):
   - zapis „Zapisz jako”, wyczyszczenie i wczytanie zapisanego filtra.
   - Znalezione i poprawione: nieskończona pętla aktualizacji (nowa tablica w `[ngModel]` bez zone.js; złapana przez test), setki ostrzeżeń Transloco w konsoli (`translate()` w szablonie przed wczytaniem słownika), mylący komunikat pustej listy przy aktywnym filtrze.
 - `test:db` nie uruchamiany ponownie (brak zmian w API).
-- ⏳ Etap 4d (akceptacja: Playwright, Lighthouse a11y ≥ 90, czysty klon): nie rozpoczęty.
+
+Faza 4, etap 4d (akceptacja): **zamknięty**. **Faza 4 zamknięta** (stan na 2026-12-12):
+
+- ✅ Playwright (D-79) na prawdziwym stacku: rejestracja → link z Mailpita → logowanie → folder → notatki → filtr (facet tekstowy) → lista; filtr w adresie przetrwał przeładowanie. Oba testy przeszły 2 razy z rzędu.
+- ✅ Lighthouse a11y: **100 na wszystkich 9 ekranach** (`docs/a11y/phase4-lighthouse.md`; wymagane ≥ 90). axe: zero poważnych naruszeń w filtrze zaawansowanym, dialogu i ciemnym motywie. Poprawione po pierwszym pomiarze: brak `<main>` na ekranach konta (98 → 100), etykieta przycisku „NIE” bez widocznego tekstu (WCAG 2.5.3).
+- ✅ Brak zone.js w bundlu: `scripts/check-bundle.mjs` w `build` web (sprawdzony próbą z podłożonym znacznikiem). Bundle startowy 367 kB.
+- ✅ Fikcyjne pole w rejestrze pojawia się w edytorze bez zmian w komponentach (test z 4c).
+- ✅ Komunikaty błędów kotwic po polsku (zaległość z 4b, z testem mapowania wszystkich komunikatów `checkAnchor`).
+- ✅ Czysty klon: `install --frozen-lockfile`, `typecheck` (z `e2e/`), `lint`, `test` (notes 12, filters 31, scheduling 17, api 54, web 37 + typy API + i18n), `build` (z kontrolą bundla), `test:db` **253/253**.
+
+Niezweryfikowane lub otwarte po fazie 4:
+
+- testy przeglądarkowe nie są w CI (wymagają stacku i Chrome); uruchamiane ręcznie;
+- Lighthouse mierzy dostępność, nie wydajność (pomiar wydajności frontu: faza 7);
+- tylko Chrome (bez Firefoksa i Safari);
+- filtr zaawansowany: jeden klucz sortowania w UI (API przyjmuje do 3).

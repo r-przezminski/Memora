@@ -419,3 +419,12 @@ Odpowiedzi właściciela na pytania planu fazy 2 (2026-12-12): zgoda na wszystki
 - **Zapisane filtry:** wczytanie do edytora, „Zapisz jako…”, zapis zmian, usunięcie.
 - **Bez zone.js – zasada:** w wiązaniach `[ngModel]`/`[input]` nie wolno tworzyć nowych tablic ani obiektów przy każdej detekcji zmian (stałe `EMPTY_LIST`/`EMPTY_GROUP`). Nowa tablica w `[ngModel]` powodowała nieskończoną pętlę aktualizacji; wykrył to test (wyczerpanie pamięci w procesie testów).
 - **i18n:** `scripts/check-i18n.mjs` (część `pnpm test` web) sprawdza zgodność kluczy PL/EN i pokrycie rejestru (pola, wartości, operatory, kotwice). Logowanie brakujących kluczy w Transloco wyłączone.
+
+**D-79: akceptacja frontendu** (etap 4d, wdrożone).
+
+- **Playwright** (`apps/web/e2e`, `pnpm --filter @memora/web e2e`): zainstalowany Google Chrome (`channel: 'chrome'`, bez pobierania przeglądarek), polski interfejs. `webServer` startuje API (`start:dev`) i front (`ng serve --configuration production` z proxy) albo używa już działających. Wymaga `docker compose up -d` i migracji. Każdy przebieg zakłada nowe konto przez UI, a link weryfikacyjny bierze z Mailpita.
+- **Ścieżka akceptacyjna:** rejestracja → weryfikacja → logowanie → folder → dwie notatki → lista kart → facet tekstowy zawęża listę → filtr w adresie → przeładowanie zachowuje filtr i wynik.
+- **Lighthouse:** łączy się z tym samym Chrome przez port debugowania, z `disableStorageReset` (sesja zalogowana), na 9 ekranach (logowanie, rejestracja, start, biblioteka: zasoby i karty, notatka, dokument, tagi, ustawienia); próg 90. Raport w `apps/web/e2e-results/` (ignorowany), kopia wyników w `docs/a11y/phase4-lighthouse.md`.
+- **axe-core** tam, gdzie Lighthouse nie sięga: rozwinięty filtr zaawansowany z warunkiem, dialog (skan po zakończeniu animacji, bo w trakcie kolory są półprzezroczyste) i ciemny motyw (biblioteka, karty, ustawienia, notatka). Próg: zero naruszeń `serious`/`critical`.
+- **Kontrola bundla** (`scripts/check-bundle.mjs`, część `build` web): brak znaczników zone.js w żadnym chunku i brak polyfilli w `index.html`; sprawdzona próbą z podłożonym znacznikiem.
+- **Limit auth (D-59)** dotyczy też testów: 10 żądań POST na minutę z jednego IP wystarcza na jeden pełny przebieg (ok. 4 żądania), a kolejny warto odpalić po minucie.
