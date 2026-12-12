@@ -282,3 +282,9 @@ Niezweryfikowane lub otwarte po fazie 4:
 - Lighthouse mierzy dostępność, nie wydajność (pomiar wydajności frontu: faza 7);
 - tylko Chrome (bez Firefoksa i Safari);
 - filtr zaawansowany: jeden klucz sortowania w UI (API przyjmuje do 3).
+
+Faza 5, etap 5a (API pod naukę): **zamknięty** (stan na 2026-12-12):
+
+- ✅ `folderId` (z podfolderami) w `GET /study/counts` i `/study/batch`, wykluczający się z `savedFilterId`, cudzy folder → 422; `GET /resources/{id}/download?disposition=inline` tylko dla PDF i obrazów (422 `INLINE_NOT_ALLOWED`); `cardSides(..., { markAnswer })` pogrubia odpowiedź bieżącej luki (D-80).
+- ✅ Testy: notes 13/13, e2e `study-sources.spec.ts` 3, macierz izolacji rozszerzona (folder A w kolejce B, podgląd inline A). Cały `test:db`: 256/256. OpenAPI i typy web odświeżone.
+- ⏳ Etapy 5b (moduł nauki), 5c (skrzynka odpowiedzi, cofanie), 5d (źródło w panelu), 5e (akceptacja): nie rozpoczęte.

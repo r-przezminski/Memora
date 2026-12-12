@@ -428,3 +428,12 @@ Odpowiedzi właściciela na pytania planu fazy 2 (2026-12-12): zgoda na wszystki
 - **axe-core** tam, gdzie Lighthouse nie sięga: rozwinięty filtr zaawansowany z warunkiem, dialog (skan po zakończeniu animacji, bo w trakcie kolory są półprzezroczyste) i ciemny motyw (biblioteka, karty, ustawienia, notatka). Próg: zero naruszeń `serious`/`critical`.
 - **Kontrola bundla** (`scripts/check-bundle.mjs`, część `build` web): brak znaczników zone.js w żadnym chunku i brak polyfilli w `index.html`; sprawdzona próbą z podłożonym znacznikiem.
 - **Limit auth (D-59)** dotyczy też testów: 10 żądań POST na minutę z jednego IP wystarcza na jeden pełny przebieg (ok. 4 żądania), a kolejny warto odpalić po minucie.
+
+**D-80: faza 5, ustalenia** (plan fazy 5 zaakceptowany 2026-12-12).
+
+- **Folder jako źródło nauki:** parametr `folderId` (z podfolderami) w `GET /study/counts` i `GET /study/batch`, wykluczający się z `savedFilterId`. Dowolny filtr nadal tylko w cramie.
+- **Podgląd PDF w panelu:** `GET /resources/{id}/download?disposition=inline` tylko dla PDF i obrazów (typ wykryty po zawartości), w `iframe` z `#page=N`.
+- **Skrzynka nadawcza odpowiedzi** w `localStorage`, powiązana z kontem, czyszczona przy wylogowaniu.
+- **Następna karta od razu,** wysyłka odpowiedzi w tle z ponawianiem tym samym `logId`.
+- **Podświetlenie odpowiedzi bieżącej luki** na odwrocie karty cloze: opcja `cardSides` w `@memora/notes`.
+- **UUIDv7** z paczki `uuid`.
