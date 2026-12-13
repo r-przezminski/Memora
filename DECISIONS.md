@@ -718,3 +718,20 @@ Odpowiedzi właściciela na pytania planu fazy 2 (2026-12-12): zgoda na wszystki
 - **Skany:**
   - `pnpm audit --prod`: brak podatności. Pełny audyt: 9 zgłoszeń (1 wysokie: `zod` w `@spartan-ng/cli`; reszta `minimatch`, `glob`, `css-what`) wyłącznie w narzędziach deweloperskich (`@spartan-ng/cli`, `testcontainers`), poza bundlem i obrazem.
   - Sekrety: przegląd plików i całej historii gita wzorcami (klucze AWS, Google, GitHub, Slack, prywatne klucze, przypisania haseł i sekretów). Są tylko wartości deweloperskie i testowe z `.env.example`, compose i testów; `.env` i `.env.bak` ignorowane. Narzędzie typu gitleaks w CI: do decyzji przy CI.
+
+**D-94: kopie zapasowe z przetestowanym odtworzeniem** (etap 7d). Procedura: `docs/ops/backup.md`.
+
+- **Zakres:** `pg_dump` w formacie custom i lustro bucketu S3, w tej kolejności: pliki są wtedy nadzbiorem tego, na co wskazuje baza, a nadmiar usuwa retencja (D-92). Redis bez kopii: kolejki, limity i harmonogram odtwarzają się same.
+- **Skrypty** (`scripts/backup/`, Bash; `pg_dump` i `mc` z obrazów Docker, ta sama wersja co serwer):
+  - `backup.sh`: szyfrowanie `gpg` AES-256 przy `BACKUP_PASSPHRASE` (w produkcji wymagane), `SHA256SUMS`, manifest, `db-stats.json` (liczby wierszy i migracje), katalog `*.partial` do końca, retencja 30 dni;
+  - `restore.sh`: tylko do pustej bazy i pustego bucketu; sumy kontrolne, `pg_restore` w jednej transakcji z przerwaniem przy błędzie, zgodność liczby wierszy, migracji i obiektów z kopią, zadania przerwane przez odtworzenie → `failed`;
+  - `drill.sh` (`pnpm backup:drill`): kopia → odtworzenie obok źródła → md5 wszystkich wierszy każdej tabeli i klucz, rozmiar, ETag każdego obiektu → API na odtworzonych danych (logowanie konta smoke, liczba kart) → sprzątanie.
+  - Sekrety tylko w zmiennych środowiskowych (libpq `PG*`, `MC_HOST_*`), nigdy w argumentach procesów. `.env` czytany bez `eval`.
+- **Wynik próby (dev):** kopia 0,9 s, odtworzenie 1,8 s, start API 1,1 s; 21 tabel i 11 obiektów identycznych, logowanie 200, karty zgodne. Odmowy: zła fraza, uszkodzony plik i niepusta baza zatrzymują odtworzenie przed jakąkolwiek zmianą. Próba po sobie sprząta (0 baz i bucketów próby).
+- **RPO/RTO:** kopia dobowa (np. 02:00 UTC, poza retencją o 03:30) → RPO 24 h. RTO zależy od rozmiaru; na dev sekundy, pomiar na danych rzędu produkcji w 7g.
+- **RODO:** odtworzenie przywraca konta usunięte po czasie kopii. Procedura każe usunąć je ponownie (identyfikatory z logów `Account deleted`), a ich pliki usuwa retencja.
+- **Otwarte:**
+  - kopia poza serwerem i harmonogram uruchamiania (cron albo usługa) przy wdrożeniu (7i);
+  - brak PITR (WAL);
+  - próba porównuje treść przy założeniu braku ruchu w źródle;
+  - brak automatycznego testu w CI (wymaga Dockera i stacku).

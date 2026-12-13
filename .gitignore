@@ -14,3 +14,6 @@ tmp/
 
 # Wyniki testów przeglądarkowych (Playwright, Lighthouse)
 apps/web/e2e-results/
+
+# Kopie zapasowe (D-94): dane osobowe, nigdy w repozytorium
+backups/

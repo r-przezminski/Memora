@@ -444,3 +444,20 @@ Faza 7, etap 7c (nagłówki, CSP, OWASP, skany): **zamknięty** (stan na 2026-12
   - limit na konto pozwala zablokować cudze logowanie na 15 min;
   - podatności narzędzi deweloperskich do aktualizacji przy nowych wersjach;
   - skaner sekretów w CI razem z CI.
+
+Faza 7, etap 7d (kopie zapasowe): **zamknięty** (stan na 2026-12-13):
+
+- ✅ `pnpm backup`, `pnpm backup:restore <katalog>`, `pnpm backup:drill` (`scripts/backup/`, D-94, procedura w `docs/ops/backup.md`):
+  - pg_dump i lustro bucketu, szyfrowanie gpg (wymagane w produkcji), sumy kontrolne, retencja 30 dni;
+  - odtworzenie tylko do pustej bazy i bucketu, z weryfikacją względem kopii;
+  - sekrety poza argumentami procesów.
+- ✅ Próba odtworzenia na dev:
+  - 21 tabel identycznych (md5 wszystkich wierszy), 11 obiektów identycznych (klucz, rozmiar, ETag);
+  - API na odtworzonych danych: logowanie konta smoke, te same karty;
+  - kopia 0,9 s, odtworzenie 1,8 s, start API 1,1 s;
+  - odmowy: zła fraza, uszkodzony plik, niepusta baza.
+- ⚠️ Otwarte:
+  - kopia poza serwerem i harmonogram przy wdrożeniu (7i);
+  - brak PITR;
+  - próba poza CI;
+  - po odtworzeniu ręczne ponowne usunięcie kont usuniętych po czasie kopii (procedura w `docs/ops/backup.md`).

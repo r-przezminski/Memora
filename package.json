@@ -22,7 +22,10 @@
     "db:freeze-migrations": "node scripts/check-migrations.mjs --freeze",
     "db:check-migrations": "node scripts/check-migrations.mjs",
     "db:codegen": "pnpm --filter @memora/api run db:codegen",
-    "test:perf": "pnpm run build:packages && pnpm --filter @memora/api run test:perf"
+    "test:perf": "pnpm run build:packages && pnpm --filter @memora/api run test:perf",
+    "backup": "scripts/backup/backup.sh",
+    "backup:restore": "scripts/backup/restore.sh",
+    "backup:drill": "pnpm --filter @memora/api run build && scripts/backup/drill.sh"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
