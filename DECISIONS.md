@@ -368,7 +368,7 @@ Odpowiedzi właściciela na pytania planu fazy 2 (2026-12-12): zgoda na wszystki
 **D-75: faza 4, ustalenia** (plan fazy 4 zaakceptowany 2026-12-12).
 
 - **Edytor treści:** zwykły Markdown w CodeMirror 6 (leniwy chunk, tylko dokumenty) z podglądem `markdown-it` (`html: false`) + DOMPurify. Pola notatek to zwykłe pola tekstowe z pomocnikami. Tiptap odrzucony: WYSIWYG i Markdown w obie strony gubią szczegóły.
-- **Biblioteka UI:** Angular Material 22 + CDK (motywy M3 z trybem ciemnym, a11y, drzewo, drag&drop, virtual scroll).
+- **Biblioteka UI:** Angular Material 22 + CDK (motywy M3 z trybem ciemnym, a11y, drzewo, drag&drop, virtual scroll). Zastąpione przez Spartan UI (D-83).
 - **Klient API:**
   - typy z `apps/api/openapi.json` generowane przez `openapi-typescript` (tylko typy, zero kodu w bundlu); plik w repo, test aktualności;
   - cienka nakładka na `HttpClient` Angulara;
@@ -383,7 +383,7 @@ Odpowiedzi właściciela na pytania planu fazy 2 (2026-12-12): zgoda na wszystki
 **D-76: szkielet frontendu** (etap 4a, wdrożone; `apps/web`).
 
 - **Liczba mnoga bez `@messageformat/core`:** własny transpiler Transloco (`core/i18n/icu.ts`) dla podzbioru ICU: `{param}`, `plural` (`=n`, formy z `Intl.PluralRules`, `#`), `select`. Wtyczka messageformat dodawała ok. 100 kB do bundla startowego (414 → 343 kB). Doprecyzowuje D-75.
-- **Ikony:** font Material Symbols hostowany lokalnie (`@material-symbols/font-400`, woff2 ok. 500 kB, ładowany jako zasób), bez zapytań do Google Fonts.
+- **Ikony:** font Material Symbols hostowany lokalnie (`@material-symbols/font-400`, woff2 ok. 500 kB, ładowany jako zasób), bez zapytań do Google Fonts. Zastąpione przez Lucide (D-83).
 - **Rejestr modułów** (`core/modules/registry.ts`, wpisy w `app.modules.ts`): `access: 'auth'` (pod powłoką z menu i `authGuard`) albo `'public'` (bez powłoki; moduł sam zakłada `guestGuard`). Test: fikcyjny moduł pojawia się w menu i routingu bez zmian w powłoce.
 - **Sesja:** stan z `GET /api/v1/me` (`unknown` → `authenticated`/`anonymous`). Każde 401 poza trasami auth kończy sesję i prowadzi do `/auth/login?returnUrl=…`; `returnUrl` przyjmowany tylko jako ścieżka wewnętrzna (bez open redirect).
 - **Trasy konta:** `/auth/login`, `/register`, `/check-email`, `/verified` (cel `callbackURL` weryfikacji), `/forgot`, `/reset` (cel `redirectTo` resetu).
@@ -472,3 +472,36 @@ Odpowiedzi właściciela na pytania planu fazy 2 (2026-12-12): zgoda na wszystki
   - Karta wraca na początek kolejki w stanie sprzed odpowiedzi razem z rodzeństwem odłożonym tą odpowiedzią; liczniki się odświeżają.
 - **Dialog potwierdzenia** przeniesiony do `core/ui` (używa go powłoka i biblioteka).
 - **Znane ograniczenie (z 4a):** gdy API w ogóle nie odpowiada przy wejściu na stronę, strażnik tras traktuje to jak brak sesji i prowadzi do logowania. Skrzynka zostaje nietknięta i rusza po powrocie API. Lepsza obsługa: faza 7 (offline).
+
+**D-83: Spartan UI zamiast Angular Material** (decyzja właściciela 2026-12-13 po próbie na gałęzi; wdrożone na `feat/spartan-ui`). Zastępuje część D-75 (biblioteka UI) i D-76 (ikony).
+
+- **Stos:**
+  - Spartan UI 1.x: `@spartan-ng/brain` (zachowanie, ARIA, klawiatura; z npm) i komponenty helm skopiowane do `apps/web/src/app/ui/helm` (nasz kod, generowany przez `@spartan-ng/cli`, konfiguracja w `components.json`);
+  - Tailwind 4 przez PostCSS w osobnym `src/tailwind.css` (Tailwind nie przechodzi przez Sass);
+  - CDK zostaje (Spartan na nim stoi; drag&drop drzewa bez zmian).
+  - `@angular/material` i font Material Symbols usunięte.
+- **Ikony:** Lucide przez `@ng-icons` (SVG, w bundlu tylko użyte). Wspólny `AppIcon` (`core/ui/icon.ts`) mapuje stabilne nazwy aplikacji (dawne nazwy Material Symbols, np. `delete`, `arrow_back`) na Lucide, więc rejestr modułów i mapy typów nie znają zestawu ikon. Nazwy są typowane (`IconName`).
+- **Wspólne klocki:**
+  - `AppPick` (`core/ui/pick.ts`): lista wyboru z etykietą, pojedyncza albo wielokrotna, opcje z gotowymi etykietami i wcięciem (filtry, nauka);
+  - `ProgressLine`: pasek postępu (nieokreślony albo z wartością);
+  - `LanguageService.t()` i sygnał `revision`: tłumaczenia liczone w `computed` odświeżają się po zmianie języka i wczytaniu słownika (licznik podbijany w mikrozadaniu, bo Transloco zgłasza wczytanie w trakcie renderowania; zapis sygnału wtedy to NG0600);
+  - klasy `.form-page`, `.form-card`, `.form-actions`, `.form-error` i nagłówki w warstwach Tailwinda.
+- **Kontrolki:**
+  - strefy czasowe i wybór folderu: natywny `<select>` (setki pozycji, dobra obsługa na telefonach);
+  - pole tagów: combobox z chipsami, pozycja „Utwórz tag …” dla nowej nazwy;
+  - źródło notatki: autocomplete;
+  - widoki biblioteki (zasoby/karty) to linki z `aria-current`, nie wzorzec ARIA tabs.
+- **Motyw:** neutralny motyw Spartana (zmienne CSS w OKLCH). `ThemeService` rozstrzyga tryb `system` do jasnego albo ciemnego i ustawia na `<html>` klasę `dark` oraz `color-scheme` (natywne kontrolki). Font: stos systemowy (`system-ui`).
+- **Zmiany w helm (nasze):** etykieta przycisku usuwania chipa (`removeLabel`, WCAG 4.1.2); usunięte nieużywane komponenty; drobne poprawki lintu.
+- **Pułapki:**
+  - klasy komponentów o nazwach narzędzi Tailwinda (`.grid`, `.group`) kolidują z klasami w szablonach, więc nazwy własne muszą być inne;
+  - reguły globalne bez warstwy wygrywają z Tailwindem, więc wspólne style linków są w `@layer base`;
+  - tytuł i opis dialogu podpina brain (`brn-dialog-title-N`), nie nadajemy własnych `id`;
+  - `@defer` działa tylko dla komponentu w `imports` wprost (nie przez tablicę `HlmXImports`); kontener toastów ładowany leniwie, inaczej Sonner, `cn` i część CDK trafiają do bundla startowego;
+  - treść z `innerHTML` (Markdown) wymaga stylów bez enkapsulacji.
+- **Rozmiar** (w porównaniu z `main` na Material):
+  - JS razem 1817 kB (585 kB po kompresji) wobec 2090 kB (604 kB);
+  - CSS 95 kB (15 kB) wobec 9 kB (2 kB);
+  - fonty 0 wobec 483 kB.
+  - Startowy bundle 453 kB (110 kB po kompresji) wobec 367 kB (99 kB), bo style komponentów są w globalnym CSS zamiast w leniwych plikach JS. Budżet `initial`: ostrzeżenie 480 kB, błąd 560 kB (było 400/500).
+- **Poza zakresem:** ostrzeżenie „fields.front: must not be empty” przy pustej nowej notatce i angielskie komunikaty niektórych błędów API to stan sprzed zmiany.

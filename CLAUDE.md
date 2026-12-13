@@ -17,7 +17,7 @@ pnpm workspaces (bez Nx) · Node 24 · TypeScript 6.0 · NestJS 12 (ESM) · Angu
 ```
 apps/api          NestJS + Kysely; dist/main.js = API, dist/worker.js = worker kolejek BullMQ (D-64)
                   (test/db, test/e2e: Postgres 17 + Redis + MinIO z Testcontainers; openapi.json w repo)
-apps/web          Angular 22 (zoneless, standalone, Material 3, Transloco); rejestr modułów, typy API z openapi.json
+apps/web          Angular 22 (zoneless, standalone, Spartan UI + Tailwind 4, Transloco); rejestr modułów, typy API z openapi.json
 packages/filters      rejestr pól, AST, walidacja (zod), daty (resolveDay); neutralny (przeglądarka + Node)
 packages/scheduling   typy, applyAnswer, kolejka, adapter FSRS (osobny punkt wejścia /fsrs); neutralny
 packages/notes        szablony notatek, walidacja pól, parser cloze, wyznaczanie kart; neutralny (D-44)
@@ -305,4 +305,17 @@ Faza 5, etap 5c (odpowiedzi bez gubienia, cofanie): **zamknięty** (stan na 2026
 - ✅ Testy web: 50 (skrzynka 5: kolejność i ten sam `logId` po błędzie sieci, duplikat = sukces, trwałość i wysyłka „w locie” po przeładowaniu, odrzucone nie blokują i nie znikają, 401/429, usuwanie niewysłanych; sesja: ocena nie czeka na sieć, cofanie z rodzeństwem). Testy Playwright z 4d przechodzą.
 - ✅ Smoke w przeglądarce: API zatrzymane → 2 odpowiedzi w skrzynce (licznik i odznaka), nauka trwa → przeładowanie (skrzynka w `localStorage`) → API wraca → wysyłka sama, **suma `reps` 5 → 7 (bez duplikatów)**; cofnięcie wysłanej odpowiedzi przywraca kartę i liczniki.
 - Po drodze: uszkodzony `apps/web/package.json` (zmiana spoza sesji) przywrócony z gita za zgodą właściciela.
+
+Zmiana biblioteki UI na Spartan (D-83): **zamknięta** (stan na 2026-12-13, gałąź `feat/spartan-ui`):
+
+- ✅ Cały frontend na Spartan UI (brain z npm, helm w `src/app/ui/helm`) i Tailwind 4; `@angular/material` i font Material Symbols usunięte, ikony Lucide przez `AppIcon`. Wspólne `AppPick`, `ProgressLine`, `LanguageService.t()`.
+- ✅ Testy web: 51 (w tym nawigacja z rejestru, edytor filtrów z fikcyjnym polem po zmianie selektorów, `guestGuard` po `await`), lint, typecheck, build (bez zone.js; startowy JS 355 kB).
+- ✅ Playwright: scenariusz biblioteki i Lighthouse a11y **100 na wszystkich 9 ekranach**, axe bez poważnych naruszeń w filtrze, dialogu i ciemnym motywie.
+- ✅ Smoke w przeglądarce:
+  - logowanie z walidacją, ustawienia (natywny select stref, przełącznik), strona startowa;
+  - biblioteka: drzewo, menu „Dodaj”, dialogi (nazwa, potwierdzenie z rolą alertdialog), pole tagów z tworzeniem z klawiatury, wyszukiwanie źródła notatki, podgląd Markdown;
+  - filtr zaawansowany (walidacja, wartości, stan w adresie, etykiety po zmianie języka), nauka (start, sesja, odsłonięcie);
+  - jasny i ciemny motyw; nawigacja jako arkusz na wąskim ekranie.
+  - Znalezione i poprawione: dialogi bez nazwy (własne `id` nadpisywane przez brain), kolizje klas `.grid`/`.group` z Tailwindem, Markdown bez list (style bez enkapsulacji), wyszukiwanie tagów niewyczyszczone po wyborze.
+- Po drodze (osobny commit, dotyczy też `main`): `guestGuard` wołał `inject(Router)` po `await` (NG0203 przy wejściu zalogowanego na stronę gościa).
 - ⏳ Etapy 5d (źródło w panelu), 5e (akceptacja): nie rozpoczęte.
