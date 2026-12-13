@@ -64,8 +64,8 @@ test('Lighthouse accessibility ≥ 90 on the main screens; axe finds no serious 
 
   await page.goto(BASE);
   await registerAndSignIn(page, newAccount('a11y'));
-  // Dane, żeby ekrany nie były puste: folder, dokument, notatka.
-  await page.evaluate(async () => {
+  // Dane, żeby ekrany nie były puste: folder, dokument, notatka, diagram.
+  const diagramId = await page.evaluate(async () => {
     const post = (url: string, body: unknown) =>
       fetch(url, {
         method: 'POST',
@@ -87,6 +87,13 @@ test('Lighthouse accessibility ≥ 90 on the main screens; axe finds no serious 
       sourceResourceId: doc.id,
       sourceAnchor: { type: 'heading', slug: 'cykl-krebsa' },
     });
+    const diagram = (await post('/api/v1/resources', {
+      type: 'diagram',
+      title: 'Oddychanie komórkowe',
+      bodyMd: 'flowchart LR\n  G[Glikoliza] --> K((Cykl Krebsa))\n  K --> ATP',
+      folderId: folder.id,
+    })) as { id: string };
+    return diagram.id;
   });
 
   for (const [screen, path] of [
@@ -98,6 +105,8 @@ test('Lighthouse accessibility ≥ 90 on the main screens; axe finds no serious 
     ['Tagi', '/library/tags'],
     ['Ustawienia', '/settings'],
     ['Nauka', '/study'],
+    ['Diagramy', '/diagrams'],
+    ['Edytor diagramu', `/diagrams/${diagramId}`],
     ['Sesja nauki', '/study/session?source=all'],
   ] as const) {
     results.push({ screen, path, ...(await audit(path)) });
@@ -137,6 +146,8 @@ test('Lighthouse accessibility ≥ 90 on the main screens; axe finds no serious 
     '/library/notes/new',
     '/study',
     '/study/session?source=all',
+    '/diagrams',
+    `/diagrams/${diagramId}`,
   ]) {
     await page.goto(`${BASE}${path}`);
     await page.waitForLoadState('networkidle');
@@ -166,7 +177,7 @@ test('Lighthouse accessibility ≥ 90 on the main screens; axe finds no serious 
           `| ${r.screen} | \`${r.path}\` | ${Math.round(r.score * 100)} | ${r.failures.join('; ') || '–'} |`,
       ),
       '',
-      `axe-core (filtr zaawansowany, dialog, sesja nauki z panelem źródła, ciemny motyw: biblioteka, karty, ustawienia, notatka, nauka, sesja): ${serious.length === 0 ? 'brak poważnych naruszeń' : serious.join('; ')}`,
+      `axe-core (filtr zaawansowany, dialog, sesja nauki z panelem źródła, ciemny motyw: biblioteka, karty, ustawienia, notatka, nauka, sesja, diagramy, edytor diagramu): ${serious.length === 0 ? 'brak poważnych naruszeń' : serious.join('; ')}`,
     ].join('\n'),
   );
   console.log(
