@@ -77,6 +77,9 @@ export default async function setup(
   };
   project.provide('s3', s3);
   await createBucket(s3, 'memora-test');
+  // Osobny bucket testu retencji: przegląd S3 obejmuje cały bucket, a każdy plik testów ma
+  // własny klon bazy (obiekty innych plików wyglądałyby na osierocone).
+  await createBucket(s3, 'memora-retention');
   const container = await new PostgreSqlContainer(process.env['TEST_PG_IMAGE'] ?? 'postgres:17')
     .withDatabase(TEMPLATE_DB)
     .withUsername('memora')

@@ -130,6 +130,17 @@ export const envSchema = z.object({
   /** Współbieżność workera (łącznie dla wszystkich użytkowników, na kolejkę). */
   QUEUE_CONCURRENCY: z.coerce.number().int().min(1).max(32).default(4),
 
+  // Retencja i sprzątanie (D-92), uruchamiane codziennie przez worker.
+  /** Po ilu dniach miękko usunięte rekordy (i ich pliki) są usuwane na stałe. */
+  RETENTION_DELETED_DAYS: z.coerce.number().int().min(1).max(3650).default(30),
+  /** Po ilu dniach znikają zakończone importy i eksporty wraz z plikami. */
+  RETENTION_TRANSFER_DAYS: z.coerce.number().int().min(1).max(365).default(7),
+  /** Harmonogram (cron, UTC); pusty = bez automatycznego uruchamiania. */
+  RETENTION_CRON: z
+    .string()
+    .regex(/^$|^(\S+\s+){4}\S+$/)
+    .default('30 3 * * *'),
+
   /** Limit rozmiaru ciała żądania JSON (format body-parsera, np. "1mb"). */
   BODY_LIMIT: z
     .string()

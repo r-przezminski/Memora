@@ -21,12 +21,26 @@ import { ENV, type Env } from '../config/env.js';
 // Proces API tylko dodaje zadania. Workery startują wyłącznie przy RUN_WORKERS=true
 // (proces dist/worker.js; testy e2e uruchamiają je w tym samym procesie).
 
-export const QUEUE_NAMES = ['import', 'export', 'files', 'links', 'account'] as const;
+export const QUEUE_NAMES = [
+  'import',
+  'export',
+  'files',
+  'links',
+  'account',
+  'maintenance',
+] as const;
 export type QueueName = (typeof QUEUE_NAMES)[number];
 
 export interface UserJobData {
   readonly userId: string;
 }
+
+/**
+ * „Użytkownik” zadań systemowych (retencja, D-92): ta sama blokada wyłączności działa wtedy jak
+ * globalna (najwyżej jedno takie zadanie naraz w całym klastrze). Nie jest UUID, więc nie koliduje
+ * z żadnym kontem.
+ */
+export const SYSTEM_SUBJECT = 'system';
 
 export type JobHandler<T extends UserJobData> = (data: T, job: Job<T>) => Promise<void>;
 
@@ -146,6 +160,39 @@ export class JobsService implements OnApplicationBootstrap, OnApplicationShutdow
       found.push(...keys);
     } while (cursor !== '0');
     return found;
+  }
+
+  /**
+   * Zadanie cykliczne (harmonogram BullMQ, cron w UTC). Idempotentne: ten sam schedulerId
+   * aktualizuje istniejący harmonogram, więc każdy proces workera może go zgłosić przy starcie.
+   * Pusty wzorzec usuwa harmonogram.
+   */
+  async schedule(name: QueueName, schedulerId: string, pattern: string): Promise<void> {
+    const q = this.queue(name);
+    if (!pattern) {
+      await q.removeJobScheduler(schedulerId);
+      return;
+    }
+    await q.upsertJobScheduler(
+      schedulerId,
+      { pattern, tz: 'UTC' },
+      {
+        name,
+        data: { userId: SYSTEM_SUBJECT },
+        opts: {
+          attempts: 3,
+          backoff: { type: 'exponential', delay: 60_000 },
+          removeOnComplete: 30,
+          removeOnFail: 100,
+        },
+      },
+    );
+  }
+
+  /** Harmonogramy kolejki (testy, diagnostyka). */
+  async schedulers(name: QueueName): Promise<{ id: string; pattern?: string | null }[]> {
+    const list = await this.queue(name).getJobSchedulers();
+    return list.map((s) => ({ id: s.key, pattern: s.pattern ?? null }));
   }
 
   onApplicationBootstrap(): void {

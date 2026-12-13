@@ -149,18 +149,39 @@ export class StorageService implements OnApplicationShutdown {
     return `${userId}/`;
   }
 
-  /** Klucze pod prefiksem (stronicowanie S3 po 1000). */
-  async list(prefix: string): Promise<string[]> {
-    const keys: string[] = [];
+  /** Obiekty pod prefiksem stronami po 1000 (klucz i czas ostatniej zmiany). */
+  async *pages(prefix: string): AsyncGenerator<{ key: string; lastModified: Date }[]> {
     let token: string | undefined;
     do {
       const page = await this.s3.send(
         new ListObjectsV2Command({ Bucket: this.bucket, Prefix: prefix, ContinuationToken: token }),
       );
-      for (const o of page.Contents ?? []) if (o.Key) keys.push(o.Key);
+      yield (page.Contents ?? []).flatMap((o) =>
+        o.Key ? [{ key: o.Key, lastModified: o.LastModified ?? new Date(0) }] : [],
+      );
       token = page.IsTruncated ? page.NextContinuationToken : undefined;
     } while (token);
+  }
+
+  /** Klucze pod prefiksem. */
+  async list(prefix: string): Promise<string[]> {
+    const keys: string[] = [];
+    for await (const page of this.pages(prefix)) keys.push(...page.map((o) => o.key));
     return keys;
+  }
+
+  /** Usuwa podane obiekty (partiami po 1000; brakujące nie są błędem). */
+  async removeKeys(keys: readonly string[]): Promise<void> {
+    for (let i = 0; i < keys.length; i += 1000) {
+      const batch = keys.slice(i, i + 1000);
+      const res = await this.s3.send(
+        new DeleteObjectsCommand({
+          Bucket: this.bucket,
+          Delete: { Objects: batch.map((Key) => ({ Key })), Quiet: true },
+        }),
+      );
+      if (res.Errors?.length) throw new Error(`S3 delete failed for ${res.Errors.length} objects`);
+    }
   }
 
   /**
@@ -171,17 +192,7 @@ export class StorageService implements OnApplicationShutdown {
     if (!/^[0-9a-f-]{36}\/$/i.test(prefix))
       throw new Error(`refusing to delete prefix "${prefix}"`);
     const keys = await this.list(prefix);
-    for (let i = 0; i < keys.length; i += 1000) {
-      const batch = keys.slice(i, i + 1000);
-      const res = await this.s3.send(
-        new DeleteObjectsCommand({
-          Bucket: this.bucket,
-          Delete: { Objects: batch.map((Key) => ({ Key })), Quiet: true },
-        }),
-      );
-      if (res.Errors?.length)
-        throw new Error(`S3 delete failed for ${res.Errors.length} objects under ${prefix}`);
-    }
+    await this.removeKeys(keys);
     return keys.length;
   }
 }
