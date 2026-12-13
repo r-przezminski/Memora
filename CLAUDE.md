@@ -330,4 +330,18 @@ Faza 5, etap 5d (źródło w panelu): **zamknięty** (stan na 2026-12-13):
   - PDF z `#page=2` (czytnik pokazuje stronę 2 przy powiększeniu; dwie małe strony testowego pliku mieszczą się naraz);
   - wąski ekran, podpowiedź slugów w edytorze notatki.
   - Znalezione i poprawione: sanitizer Angulara wycinał `data-heading-slug` (wynik DOMPurify oznaczony jako zaufany, test na DOM komponentu), nadpisany klucz `study.source`.
-- ⏳ Etap 5e (akceptacja): nie rozpoczęty.
+
+Faza 5, etap 5e (akceptacja): **zamknięty**. **Faza 5 zamknięta** (stan na 2026-12-13):
+
+- ✅ E2E (`e2e/study-flow.spec.ts`, D-85): notatka → karta w kolejce → odpowiedź → licznik spada → cofnięcie → licznik wraca (też stan serwera); zerwanie sieci (odpowiedź ze skrzynki po powrocie sieci) i zgubiona odpowiedź HTTP (ponowienie tym samym `logId`, jedna powtórka na kartę). Sprawdzone mutacyjnie: nowy `logId` przy każdej próbie wywala testy.
+- ✅ Lighthouse a11y **100 na 11 ekranach** (z ekranem startowym nauki i sesją), axe bez poważnych naruszeń także w sesji z panelem źródła i w ciemnym motywie (`docs/a11y/phase5-lighthouse.md`). Poprawione po pomiarze: kontrast skrótów `kbd` w sesji (96 → 100).
+- ✅ Playwright: 5 testów (a11y, biblioteka, 2 × nauka) przechodzi.
+- ✅ Czysty klon: `install --frozen-lockfile`, `typecheck`, `lint`, `test` (notes 16, filters 31, scheduling 17, api 54, web 60 + typy API + i18n), `build` (bez zone.js, startowy JS 347 kB), `test:db` **256/256**.
+- Kryteria akceptacji fazy 5: e2e ścieżki nauki z cofnięciem ✅, zerwanie sieci i ponowna wysyłka bez duplikatów w `review_logs` ✅.
+
+Niezweryfikowane lub otwarte po fazie 5:
+
+- testy przeglądarkowe nadal poza CI (wymagają stacku i Chrome);
+- skrzynka nadawcza: dwie karty przeglądarki z tym samym kontem mogą nadpisać sobie listę w `localStorage` (serwer nie dubluje odpowiedzi, ale jedna karta może „zapomnieć” cudzą niewysłaną);
+- przy niedostępnym API przy starcie aplikacja prowadzi do logowania (D-82; faza 7);
+- diagram jako źródło pokazuje kod Mermaid (renderowanie: faza 6).

@@ -528,3 +528,13 @@ Odpowiedzi właściciela na pytania planu fazy 2 (2026-12-12): zgoda na wszystki
 - **Bezpieczeństwo:**
   - wynik `renderMarkdown` (już po DOMPurify, D-43) jest oznaczany jako zaufany (`bypassSecurityTrustHtml`), bo sanitizer Angulara wycinał `data-heading-slug`; testy XSS sprawdzają DOM komponentu, nie tylko wynik funkcji;
   - adresy w iframe tylko z zaufanych wzorców: `playerUrl` (lista dostawców) i `pdfViewerUrl` (tylko http(s) z adresu z API).
+
+**D-85: akceptacja fazy 5** (etap 5e).
+
+- **E2E nauki** (`e2e/study-flow.spec.ts`, jedno konto na plik ze względu na limit żądań auth na IP):
+  - notatka z biblioteki → karta w kolejce → odpowiedź z klawiatury → licznik spada → cofnięcie → karta i liczniki wracają, sprawdzane też stanem po stronie serwera (`reps`, `state`);
+  - zerwanie sieci (`context.setOffline`): ocena w skrzynce, nauka trwa, wysyłka po powrocie sieci;
+  - zgubiona odpowiedź HTTP (`route.fetch()` dociera do API, potem `route.abort()`): klient ponawia z tym samym `logId`, a serwer uznaje duplikat; każda karta ma dokładnie jedną powtórkę.
+  - Sprawdzone mutacyjnie: nowy `logId` przy każdej próbie wysyłki wywala oba testy.
+- **Dostępność:** Lighthouse obejmuje też ekran startowy nauki i sesję; axe sprawdza sesję po odsłonięciu z otwartym panelem źródła oraz ciemny motyw tych ekranów. Raport: `docs/a11y/phase5-lighthouse.md`.
+- **Poprawka z pomiaru:** skróty `kbd` na przyciskach nauki dziedziczą kolor etykiety przycisku i mają ramkę (wcześniej szary tekst na tle przycisku dawał kontrast 2,05:1).
