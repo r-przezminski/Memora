@@ -15,7 +15,8 @@ import {
   type Translation,
   type TranslocoLoader,
 } from '@jsverse/transloco';
-import type { Observable } from 'rxjs';
+import { catchError, forkJoin, map, of, type Observable } from 'rxjs';
+import { MODULE_REGISTRY } from '../modules/registry';
 import { IcuTranspiler } from './icu';
 
 // i18n PL/EN (D-75): Transloco w czasie działania, słowniki w public/i18n/<lang>.json, liczba
@@ -36,11 +37,39 @@ export function initialLang(): Lang {
   return nav.startsWith('en') ? 'en' : 'pl';
 }
 
+/**
+ * Słowniki z /i18n. Główny słownik języka dostaje od razu zakresy zadeklarowane przez moduły
+ * w rejestrze (`i18nScope`, D-88): klucze „<zakres>.*” działają wszędzie (np. etykieta modułu
+ * w menu powłoki), a pliki zostają w module. Brak pliku zakresu nie blokuje aplikacji.
+ * Zapytania o sam zakres ("diagrams/pl", provideTranslocoScope) idą wprost do pliku.
+ */
 @Injectable({ providedIn: 'root' })
 class HttpTranslationLoader implements TranslocoLoader {
   private readonly http = inject(HttpClient);
+  private readonly scopes = [
+    ...new Set(
+      (inject(MODULE_REGISTRY, { optional: true }) ?? []).flatMap((m) =>
+        m.i18nScope ? [m.i18nScope] : [],
+      ),
+    ),
+  ];
   getTranslation(lang: string): Observable<Translation> {
-    return this.http.get<Translation>(`/i18n/${lang}.json`);
+    const main = this.http.get<Translation>(`/i18n/${lang}.json`);
+    if (lang.includes('/') || this.scopes.length === 0) return main;
+    const scoped = this.scopes.map((scope) =>
+      this.http.get<Translation>(`/i18n/${scope}/${lang}.json`).pipe(
+        map((dict) => ({ scope, dict })),
+        catchError(() => of(null)),
+      ),
+    );
+    return forkJoin([main, ...scoped]).pipe(
+      map(([dict, ...parts]) => {
+        const merged: Translation = { ...(dict as Translation) };
+        for (const part of parts as ({ scope: string; dict: Translation } | null)[])
+          if (part && !(part.scope in merged)) merged[part.scope] = part.dict;
+        return merged;
+      }),
+    );
   }
 }
 

@@ -179,4 +179,29 @@ describe('module translation scopes', () => {
       .flush({ title: 'Diagramy' });
     expect(await loaded).toEqual({ title: 'Diagramy' });
   });
+
+  it('module scopes declared in the registry come with the main dictionary', async () => {
+    const withScopes: FeatureModule[] = [
+      { ...FAKE, i18nScope: 'fake' },
+      { ...FAKE, id: 'broken', resources: [], i18nScope: 'missing' },
+    ];
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        ...provideI18n('pl'),
+        { provide: MODULE_REGISTRY, useValue: withScopes },
+      ],
+    });
+    const transloco = TestBed.inject(TranslocoService);
+    const http = TestBed.inject(HttpTestingController);
+    const loaded = firstValueFrom(transloco.load('pl'));
+    http.expectOne('/i18n/pl.json').flush({ nav: { home: 'Start' } });
+    http.expectOne('/i18n/fake/pl.json').flush({ nav: 'Szkice' });
+    http
+      .expectOne('/i18n/missing/pl.json')
+      .flush('not found', { status: 404, statusText: 'Not Found' });
+    expect(await loaded).toEqual({ nav: { home: 'Start' }, fake: { nav: 'Szkice' } });
+    expect(transloco.translate('fake.nav')).toBe('Szkice');
+  });
 });

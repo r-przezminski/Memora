@@ -78,6 +78,11 @@ export interface FeatureModule {
    */
   readonly access: 'auth' | 'public';
   readonly nav?: ModuleNav;
+  /**
+   * Zakres tłumaczeń modułu (public/i18n/<zakres>/<lang>.json): wczytywany razem z głównym
+   * słownikiem, klucze „<zakres>.*” (także etykieta w menu).
+   */
+  readonly i18nScope?: string;
   /** Obsługa typów zasobów (widoki, edytor, kotwice); patrz ResourceContribution. */
   readonly resources?: readonly ResourceContribution[];
 }
