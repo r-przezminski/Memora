@@ -108,6 +108,25 @@
         "after": "Po powtórkach",
         "before": "Przed powtórkami"
       }
+    },
+    "data": {
+      "title": "Twoje dane",
+      "intro": "Kopia wszystkich danych konta i usunięcie konta.",
+      "exportTitle": "Pobierz kopię danych",
+      "exportHint": "Plik JSON ze wszystkimi folderami, tagami, zasobami, notatkami, kartami i historią powtórek. Ten sam format przywraca import.",
+      "exportStart": "Przygotuj kopię",
+      "exportRunning": "Przygotowywanie kopii",
+      "exportReady": "Kopia gotowa ({date}).",
+      "exportFailed": "Nie udało się przygotować kopii. Spróbuj ponownie.",
+      "exportDownload": "Pobierz",
+      "deleteTitle": "Usuń konto",
+      "deleteHint": "Usuwa konto i wszystkie dane: notatki, karty, historię powtórek, pliki i kopie. Tej operacji nie można cofnąć.",
+      "deleteUnderstand": "Rozumiem, że dane zostaną usunięte bezpowrotnie",
+      "deleteSubmit": "Usuń konto",
+      "wrongPassword": "Nieprawidłowe hasło.",
+      "confirmTitle": "Usunąć konto?",
+      "confirmBody": "Wszystkie dane zostaną usunięte od razu i bezpowrotnie. Jeśli chcesz je zachować, najpierw pobierz kopię.",
+      "deleted": "Konto zostało usunięte."
     }
   },
   "errors": {

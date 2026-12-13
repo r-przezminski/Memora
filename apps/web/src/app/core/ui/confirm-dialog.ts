@@ -15,6 +15,8 @@ export interface ConfirmData {
   readonly messageKey: string;
   readonly params?: Record<string, unknown>;
   readonly confirmKey: string;
+  /** Nieodwracalna akcja (np. usunięcie konta): przycisk w kolorze ostrzegawczym. */
+  readonly destructive?: boolean;
 }
 
 @Component({
@@ -28,7 +30,12 @@ export interface ConfirmData {
       <button hlmBtn variant="outline" type="button" (click)="ref.close(false)">
         {{ 'common.cancel' | transloco }}
       </button>
-      <button hlmBtn type="button" (click)="ref.close(true)">
+      <button
+        hlmBtn
+        type="button"
+        [variant]="data.destructive ? 'destructive' : 'default'"
+        (click)="ref.close(true)"
+      >
         {{ data.confirmKey | transloco }}
       </button>
     </hlm-dialog-footer>

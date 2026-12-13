@@ -14,6 +14,7 @@ export type Checks = [
     >
   >,
   Expect<'/api/v1/notes/{id}' extends PathsWith<'delete'> ? true : false>,
-  Expect<'/api/v1/me' extends PathsWith<'delete'> ? false : true>,
+  Expect<'/api/v1/me/settings' extends PathsWith<'delete'> ? false : true>,
+  Expect<Equal<BodyOf<'/api/v1/me', 'delete'>, { password: string; confirm: 'DELETE' }>>,
   Expect<Equal<ResponseOf<'/api/v1/notes/{id}', 'delete'>, undefined>>,
 ];

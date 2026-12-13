@@ -108,6 +108,25 @@
         "after": "After reviews",
         "before": "Before reviews"
       }
+    },
+    "data": {
+      "title": "Your data",
+      "intro": "A copy of all your account data, and account deletion.",
+      "exportTitle": "Download a copy of your data",
+      "exportHint": "A JSON file with all folders, tags, resources, notes, cards and review history. Import restores the same format.",
+      "exportStart": "Prepare a copy",
+      "exportRunning": "Preparing the copy",
+      "exportReady": "Copy ready ({date}).",
+      "exportFailed": "Could not prepare the copy. Try again.",
+      "exportDownload": "Download",
+      "deleteTitle": "Delete account",
+      "deleteHint": "Deletes the account and all data: notes, cards, review history, files and copies. This cannot be undone.",
+      "deleteUnderstand": "I understand that the data will be deleted permanently",
+      "deleteSubmit": "Delete account",
+      "wrongPassword": "Wrong password.",
+      "confirmTitle": "Delete the account?",
+      "confirmBody": "All data will be deleted immediately and permanently. If you want to keep it, download a copy first.",
+      "deleted": "The account has been deleted."
     }
   },
   "errors": {

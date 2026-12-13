@@ -9,6 +9,7 @@ import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { HlmSelectImports } from '@spartan-ng/helm/select';
 import { HlmSwitchImports } from '@spartan-ng/helm/switch';
 import { ProgressLine } from '../../core/ui/progress-line';
+import { AccountData } from './account-data';
 import { ApiClient } from '../../core/api/api-client';
 import { ApiProblem } from '../../core/api/problem';
 import { SessionService } from '../../core/auth/session.service';
@@ -17,6 +18,7 @@ import { NotifyService } from '../../core/ui/notify.service';
 
 // Ustawienia: profil (nazwa, strefa czasowa, godzina początku dnia – podstawa „dzisiaj”, D-07)
 // i nauka (limity dzienne, retencja FSRS, preferencje kolejki). Każda sekcja zapisywana osobno.
+// „Twoje dane” (eksport i usunięcie konta, RODO): osobny komponent AccountData.
 
 /**
  * Strefy do wyboru: UTC, bieżąca strefa użytkownika (gdyby przeglądarka jej nie znała) i lista
@@ -43,6 +45,7 @@ export function zoneOptions(current: string | null, supported?: readonly string[
     HlmSwitchImports,
     HlmButtonImports,
     ProgressLine,
+    AccountData,
   ],
   templateUrl: './settings.html',
   styleUrl: './settings.scss',
