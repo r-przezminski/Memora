@@ -43,12 +43,18 @@ export const APP_MODULES: readonly FeatureModule[] = [
     id: 'diagrams',
     path: 'diagrams',
     access: 'auth',
+    nav: { labelKey: 'diagrams.nav', icon: 'account_tree', order: 12 },
+    i18nScope: 'diagrams',
     loadChildren: () =>
       import('./features/diagrams/diagrams.routes').then((m) => m.DIAGRAMS_ROUTES),
     resources: [
       {
-        // Diagram Mermaid: render po stronie klienta, kotwice węzłów (D-87).
+        // Diagram Mermaid: render po stronie klienta, kotwice węzłów, własny edytor (D-87, D-88).
         type: 'diagram',
+        editor: {
+          edit: (id) => `/diagrams/${id}`,
+          create: (folderId) => ({ path: '/diagrams/new', query: { folder: folderId } }),
+        },
         view: () => import('./features/diagrams/diagram-view').then((m) => m.DiagramView),
         anchorOptions: async (r) =>
           (await import('./features/diagrams/mermaid')).flowchartNodes(r.bodyMd ?? ''),

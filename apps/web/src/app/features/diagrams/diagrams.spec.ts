@@ -1,5 +1,7 @@
+import { parseFilter } from '@memora/filters';
 import { fileName, svgSize } from './export';
 import { flowchartNodes, SECURE_KEYS } from './mermaid';
+import { diagramsFilter, newNoteLink } from './model';
 import { findNode, highlightNode } from './nodes';
 import { sanitizeSvg } from './sanitize';
 
@@ -110,5 +112,20 @@ describe('mermaid configuration', () => {
       { value: 'ATP', label: 'ATP' },
     ]);
     expect(await flowchartNodes('sequenceDiagram\n  A->>B: hi')).toEqual([]);
+  });
+});
+
+describe('diagrams module model', () => {
+  it('lists diagrams, optionally only those without cards, with a valid filter', () => {
+    for (const only of [false, true]) expect(() => parseFilter(diagramsFilter(only))).not.toThrow();
+    expect(JSON.stringify(diagramsFilter(true))).toContain('"cardCount"');
+    expect(JSON.stringify(diagramsFilter(false))).not.toContain('cardCount');
+  });
+
+  it('opens a new note with the diagram as source and the node as anchor', () => {
+    expect(newNoteLink('d1', 'f1', 'C')).toEqual({
+      path: '/library/notes/new',
+      query: { source: 'd1', folder: 'f1', anchor: 'C' },
+    });
   });
 });
