@@ -9,6 +9,14 @@
   .layout {
     grid-template-columns: 1fr;
   }
+
+  // Drzewo nad listą: stała wysokość z przewijaniem, żeby wczytanie folderów nie przesuwało listy
+  // (CLS na telefonie 0,14 → D-97).
+  .side {
+    position: static;
+    height: min(40vh, 320px);
+    overflow: auto;
+  }
 }
 
 .side {

@@ -54,3 +54,14 @@
   gap: 12px;
   align-items: end;
 }
+
+// Karta „Na dziś”: miejsce na liczniki i podpowiedź od początku, pasek wczytywania nałożony.
+.today {
+  position: relative;
+  min-height: 7.5rem;
+
+  .loading {
+    position: absolute;
+    inset: 0 var(--card-spacing, 1.5rem) auto;
+  }
+}

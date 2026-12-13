@@ -49,29 +49,30 @@
     <div hlmCardHeader>
       <h2 hlmCardTitle id="study-today-title">{{ 'study.today' | transloco }}</h2>
     </div>
-    <div hlmCardContent>
+    <!-- Stała wysokość i liczniki od początku („–”): wczytanie nie przesuwa kart poniżej (D-97). -->
+    <div hlmCardContent class="today" [attr.aria-busy]="loading()">
       @if (loading()) {
-        <app-progress-line [label]="'common.loading' | transloco" />
+        <app-progress-line class="loading" [label]="'common.loading' | transloco" />
       }
-      @if (counts(); as c) {
+      @if (counts() || loading()) {
         <dl class="counts" aria-live="polite">
           <div>
             <dt>{{ 'study.learning' | transloco }}</dt>
-            <dd class="learning">{{ c.learning }}</dd>
+            <dd class="learning">{{ counts()?.learning ?? '–' }}</dd>
           </div>
           <div>
             <dt>{{ 'study.review' | transloco }}</dt>
-            <dd class="review">{{ c.review }}</dd>
+            <dd class="review">{{ counts()?.review ?? '–' }}</dd>
           </div>
           <div>
             <dt>{{ 'study.new' | transloco }}</dt>
-            <dd class="new">{{ c.new }}</dd>
+            <dd class="new">{{ counts()?.new ?? '–' }}</dd>
           </div>
         </dl>
         @if (remaining(); as r) {
           <p class="hint">{{ 'study.remaining' | transloco: r }}</p>
         }
-      } @else if (!loading()) {
+      } @else {
         <p class="hint">{{ 'study.pickSource' | transloco }}</p>
       }
     </div>
