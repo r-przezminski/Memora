@@ -784,9 +784,11 @@ Odpowiedzi właściciela na pytania planu fazy 2 (2026-12-12): zgoda na wszystki
   - Koszt: odpowiedź 5,7 → 8–10 ms (trzy indeksy więcej na `cards`).
 - **Znane przekroczenia budżetu na 1 mln:**
   - sort zasobów po liczbie kart 1,1–1,25 s przy 30 tys. zasobów (skorelowane podzapytanie; poprawka: licznik utrzymywany wyzwalaczem, odłożona);
-  - filtr tekstowy pod RLS (decyzja otwarta, wyżej);
+  - filtr tekstowy pod RLS na 1 mln kart (decyzja: zostaje, niżej);
   - liczniki nauki 85 ms przy nierealnych 40 tys. kart w nauce.
-- **Wyszukiwanie tekstowe pod RLS: decyzja właściciela (otwarta).** Warianty i liczby w `docs/perf/phase7.md`: funkcja `SECURITY DEFINER` (sprawdzona i cofnięta: częste słowa 3× wolniej), `LEAKPROOF` (odrzucona), zapytania z tekstem w roli właściciela (szybko, bez drugiej linii obrony dla nich), zostawić (w budżecie do ok. 300 tys. kart).
+- **Wyszukiwanie tekstowe pod RLS: zostaje jak jest** (decyzja właściciela, 2026-12-14). RLS obejmuje także zapytania z tekstem; w budżecie mniej więcej do 300 tys. kart na użytkownika.
+  - Sygnał do powrotu do tematu: p95 `memora_filter_query_duration_seconds` (D-95) powyżej 100 ms na produkcji albo użytkownicy z setkami tysięcy kart.
+  - Rozważone i odrzucone na teraz: funkcja `SECURITY DEFINER` (sprawdzona i cofnięta: częste słowa 3× wolniej), `LEAKPROOF` dla `textlike` (wymaga superużytkownika, zmienia funkcję wbudowaną), zapytania z tekstem w roli właściciela (szybkie, ale bez drugiej linii obrony). Liczby: `docs/perf/phase7.md`.
 - **Meilisearch/Typesense:** na tę skalę nie (koszt usługi, synchronizacji, izolacji i RODO; łączenie z filtrami SQL ma ten sam problem dużych zbiorów). Rozważyć przy potrzebie literówek i rankingu albo p95 wyszukiwania > 300 ms na produkcji.
 - **Obciążenie** (`scripts/load/api-load.mjs`): jeden proces API ok. 510 żądań/s bez błędów (20 użytkowników: p95 36–64 ms; 50: p95 85–177 ms). Wąskie gardło to wątek Node (100% CPU, PostgreSQL 10–20%), większa pula nic nie daje. Skalowanie: kilka instancji API (7i).
 - **Front:** `e2e/performance.spec.ts` (Lighthouse, desktop ≥ 90, mobile ≥ 70, CLS ≤ 0,1, TBT z limitem): desktop 94–100, mobile 92–99. Poprawione przesunięcia układu na telefonie: biblioteka (drzewo o stałej wysokości) 0,14 → 0,06, nauka (karta „Na dziś” z zarezerwowanym miejscem) 0,18 → 0,08. Kompresję doda serwer w obrazie (7i).

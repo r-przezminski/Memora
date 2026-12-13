@@ -491,7 +491,7 @@ Faza 7, etap 7f (RLS): **zamknięty** (stan na 2026-12-13):
   - RLS nie chroni przed wstrzyknięciem SQL (to rola parametrów);
   - właściciel tabel w produkcji nie powinien być superużytkownikiem (7i).
 
-Faza 7, etap 7g (wydajność): **zamknięty z otwartą decyzją** (stan na 2026-12-13):
+Faza 7, etap 7g (wydajność): **zamknięty** (stan na 2026-12-14):
 
 - ✅ `pnpm test:perf:1m`: ok. 1 mln kart użytkownika; analiza `docs/perf/phase7.md` (D-97). Migracja 013 (zastosowana na dev, zamrożona; 13 migracji): indeksy kolejki nauki (paczka 181 → 8 ms) i pomyłek (207 → 1,5 ms).
 - ✅ Korekta pomiaru RLS z 7f (harness ustawia rolę jawnie): pod RLS filtr tekstowy nie używa indeksu trigramowego (1 mln kart: rzadkie słowo 47 ms, folder + tagi + tekst 134 ms; bez RLS 1–25 ms).
@@ -500,6 +500,6 @@ Faza 7, etap 7g (wydajność): **zamknięty z otwartą decyzją** (stan na 2026-
 - ✅ Lighthouse wydajność (`e2e/performance.spec.ts`): desktop 94–100, mobile 92–99, CLS na telefonie poprawiony (biblioteka 0,14 → 0,06, nauka 0,18 → 0,08). Playwright: 9 testów.
 - ✅ Cały `test:db` po migracji 013: **280/280**.
 - ⚠️ Otwarte:
-  - **decyzja: wyszukiwanie tekstowe pod RLS** (warianty w `docs/perf/phase7.md`);
+  - wyszukiwanie tekstowe pod RLS zostaje (decyzja 2026-12-14, D-97): na 1 mln kart filtr z tekstem 47–134 ms; wracamy do tematu, gdy p95 filtrów na produkcji przekroczy 100 ms;
   - sort zasobów po liczbie kart przy 30 tys. zasobów 1,1 s (licznik wyzwalaczem, odłożony);
   - pomiary na laptopie z domyślną konfiguracją PostgreSQL.

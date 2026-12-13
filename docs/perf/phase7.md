@@ -35,7 +35,7 @@ Sprawdzone warianty:
 1. **Funkcja `SECURITY DEFINER`** zwracająca identyfikatory pasujących notatek użytkownika (w roli właściciela, z indeksem, ze strażnikiem `app_user_id()`): rzadkie słowo 49 → 1,6 ms, ale musi wyliczyć wszystkie trafienia, więc częste słowo z innymi filtrami 137 → 447 ms, a tekst w zasobach 32 → 116 ms. Odrzucona (cofnięta).
 2. **`ALTER FUNCTION textlike LEAKPROOF`**: wymaga superużytkownika i zmienia funkcję wbudowaną dla całego klastra; odrzucona.
 3. **Zapytania z warunkiem tekstowym w roli właściciela** (bez RLS, tylko z warunkami `user_id` kompilatora, niezmiennik 1 i macierz izolacji): czasy jak bez RLS. Wymaga decyzji: druga linia obrony nie obejmowałaby tych zapytań.
-4. **Zostawić jak jest**: w budżecie do ok. 300 tys. kart na użytkownika; powyżej filtr tekstowy łączony z innymi przekracza 100 ms.
+4. **Zostawić jak jest** (wybrane, 2026-12-14): w budżecie do ok. 300 tys. kart na użytkownika; powyżej filtr tekstowy łączony z innymi przekracza 100 ms. Sygnał do zmiany: p95 filtrów na produkcji > 100 ms (D-95).
 5. **Zewnętrzna wyszukiwarka** (niżej).
 
 ## Meilisearch / Typesense
