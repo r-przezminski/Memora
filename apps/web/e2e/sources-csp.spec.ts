@@ -139,8 +139,15 @@ test('upload, then PDF, image and video sources in the study panel, all under CS
   await page.getByLabel('Nawigacja główna').getByRole('link', { name: 'Nauka' }).click();
   await page.getByRole('button', { name: 'Ucz się (3)' }).click();
   const seen = new Set<string>();
+  const front = page.getByText(/^Źródło \d$/);
+  let previous = '';
   for (let i = 0; i < 3; i++) {
-    await expect(page.getByText(/^Źródło \d$/)).toBeVisible();
+    // Następna karta, nie poprzednia w trakcie zmiany (ten sam wzorzec tekstu).
+    await expect
+      .poll(async () => ((await front.count()) === 1 ? await front.textContent() : ''))
+      .not.toBe(previous);
+    await expect(front).toBeVisible();
+    previous = (await front.textContent()) ?? '';
     await page.keyboard.press('s');
     const panel = page.locator('app-source-panel');
     await expect(panel).toBeVisible();
