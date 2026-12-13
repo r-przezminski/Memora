@@ -38,6 +38,7 @@ describe('auth guards', () => {
       providers: [
         provideRouter([
           { path: 'auth/login', component: Blank },
+          { path: 'auth/unavailable', component: Blank },
           { path: 'auth/register', canMatch: [guestGuard], component: Blank },
           { path: '', component: Blank },
           { path: 'private/page', canMatch: [authGuard], component: Blank },
@@ -73,6 +74,28 @@ describe('auth guards', () => {
     await nav;
     expect(router.url).toBe('/auth/login?returnUrl=%2Fprivate%2Fpage');
     expect(TestBed.inject(SessionService).status()).toBe('anonymous');
+  });
+
+  it('API unavailable at start (network, 5xx): unavailable page with returnUrl, not login (D-98)', async () => {
+    const session = TestBed.inject(SessionService);
+    const nav = router.navigateByUrl('/private/page');
+    (await nextRequest(http, '/api/v1/me')).error(new ProgressEvent('error'));
+    await nav;
+    expect(router.url).toBe('/auth/unavailable?returnUrl=%2Fprivate%2Fpage');
+    expect(session.status()).toBe('unavailable');
+
+    // Guest page too: login would not work without the API either.
+    const guest = router.navigateByUrl('/auth/register');
+    (await nextRequest(http, '/api/v1/me')).flush('x', { status: 503, statusText: 'x' });
+    await guest;
+    expect(router.url).toBe('/auth/unavailable?returnUrl=%2Fauth%2Fregister');
+
+    // API back with a valid session: the guard checks again and lets the user in.
+    const back = router.navigateByUrl('/private/page');
+    (await nextRequest(http, '/api/v1/me')).flush(profile);
+    await back;
+    expect(router.url).toBe('/private/page');
+    expect(session.status()).toBe('authenticated');
   });
 
   it('with a session the guard lets the user in', async () => {

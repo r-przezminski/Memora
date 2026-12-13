@@ -77,6 +77,14 @@
       "submit": "Ustaw hasło",
       "invalid": "Link jest nieprawidłowy albo wygasł. Poproś o nowy.",
       "done": "Hasło zmienione. Zaloguj się nowym hasłem."
+    },
+    "unavailable": {
+      "title": "Serwer jest niedostępny",
+      "body": "Nie udało się połączyć z Memorą. Sesja nie została zakończona: gdy serwer wróci, aplikacja otworzy stronę, którą próbowano wyświetlić.",
+      "saved": "Niewysłane odpowiedzi z nauki są zapisane w tej przeglądarce i zostaną wysłane po powrocie połączenia.",
+      "checking": "Sprawdzanie połączenia…",
+      "next": "Kolejna próba za {seconds, plural, one {# sekundę} few {# sekundy} many {# sekund} other {# sekundy}}.",
+      "retry": "Spróbuj ponownie"
     }
   },
   "home": {

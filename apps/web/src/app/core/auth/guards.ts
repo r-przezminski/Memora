@@ -6,13 +6,27 @@ import { SessionService } from './session.service';
 
 // Dostęp do tras i reakcja na wygaśnięcie sesji.
 
-/** Trasa tylko dla zalogowanych: inaczej /auth/login?returnUrl=… */
+/** Sprawdzenie sesji, gdy jej stan nie jest znany (start) albo API było niedostępne. */
+async function ensureSession(session: SessionService): Promise<void> {
+  const status = session.status();
+  if (status === 'unknown' || status === 'unavailable') await session.refresh().catch(() => {});
+}
+
+/** Ekran „serwer niedostępny” z powrotem na żądaną stronę (D-98). */
+function unavailable(router: Router, returnUrl: string): UrlTree {
+  return router.createUrlTree(['/auth/unavailable'], {
+    queryParams: returnUrl === '/' ? {} : { returnUrl },
+  });
+}
+
+/** Trasa tylko dla zalogowanych: inaczej /auth/login?returnUrl=… (albo ekran niedostępności). */
 export const authGuard: CanMatchFn = async (_route, segments): Promise<boolean | UrlTree> => {
   const session = inject(SessionService);
   const router = inject(Router);
-  if (session.status() === 'unknown') await session.refresh().catch(() => session.clear());
+  await ensureSession(session);
   if (session.isAuthenticated()) return true;
   const returnUrl = `/${segments.map((s) => s.path).join('/')}`;
+  if (session.status() === 'unavailable') return unavailable(router, returnUrl);
   return router.createUrlTree(['/auth/login'], {
     queryParams: returnUrl === '/' ? {} : { returnUrl },
   });
@@ -23,7 +37,10 @@ export const guestGuard: CanMatchFn = async (): Promise<boolean | UrlTree> => {
   // inject() tylko przed pierwszym await: później nie ma już kontekstu wstrzykiwania (NG0203).
   const session = inject(SessionService);
   const router = inject(Router);
-  if (session.status() === 'unknown') await session.refresh().catch(() => session.clear());
+  // Pełny żądany adres (trasy gości są zagnieżdżone pod /auth).
+  const requested = router.currentNavigation()?.extractedUrl.toString() ?? '/';
+  await ensureSession(session);
+  if (session.status() === 'unavailable') return unavailable(router, requested);
   return session.isAuthenticated() ? router.createUrlTree(['/']) : true;
 };
 

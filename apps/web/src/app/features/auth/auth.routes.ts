@@ -26,4 +26,8 @@ export const AUTH_ROUTES: Routes = [
     loadComponent: () => import('./forgot').then((m) => m.ForgotPage),
   },
   { path: 'reset', loadComponent: () => import('./reset').then((m) => m.ResetPage) },
+  {
+    path: 'unavailable',
+    loadComponent: () => import('./unavailable').then((m) => m.UnavailablePage),
+  },
 ];

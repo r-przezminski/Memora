@@ -7,7 +7,8 @@ import { ApiProblem } from '../api/problem';
 // albo 'anonymous'. Linki z maili wracają na strony frontu (callbackURL / redirectTo).
 
 export type Profile = ResponseOf<'/api/v1/me', 'get'>;
-export type SessionStatus = 'unknown' | 'anonymous' | 'authenticated';
+/** 'unavailable': API nie odpowiada (sieć, 5xx) – nie wiadomo, czy sesja jest (D-98). */
+export type SessionStatus = 'unknown' | 'anonymous' | 'authenticated' | 'unavailable';
 
 @Injectable({ providedIn: 'root' })
 export class SessionService {
@@ -24,13 +25,19 @@ export class SessionService {
     return new URL(path, window.location.origin).toString();
   }
 
-  /** Sprawdza sesję (przy starcie i po zalogowaniu). 401 = brak sesji, inne błędy propagują. */
+  /**
+   * Sprawdza sesję (przy starcie i po zalogowaniu). 401 = brak sesji; sieć albo błąd serwera =
+   * 'unavailable' (bez wylogowania i bez kierowania na logowanie, D-98); błąd propaguje.
+   */
   async refresh(): Promise<void> {
     try {
       this.setProfile(await this.api.get('/api/v1/me'));
     } catch (err) {
       if (err instanceof ApiProblem && err.status === 401) this.clear();
-      else throw err;
+      else {
+        if (this.statusState() !== 'authenticated') this.statusState.set('unavailable');
+        throw err;
+      }
     }
   }
 

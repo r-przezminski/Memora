@@ -77,6 +77,14 @@
       "submit": "Set password",
       "invalid": "The link is invalid or has expired. Request a new one.",
       "done": "Password changed. Sign in with the new password."
+    },
+    "unavailable": {
+      "title": "The server is unavailable",
+      "body": "Could not connect to Memora. You are still signed in: when the server is back, the app opens the page you asked for.",
+      "saved": "Unsent study answers are saved in this browser and will be sent when the connection is back.",
+      "checking": "Checking the connection…",
+      "next": "Next attempt in {seconds, plural, one {# second} other {# seconds}}.",
+      "retry": "Try again"
     }
   },
   "home": {
