@@ -351,4 +351,10 @@ Faza 6, etap 6a (punkt rozszerzeń): **zamknięty** (stan na 2026-12-13):
 - ✅ Rejestr modułów obsługuje wkłady dla typów zasobów (D-86): widok (biblioteka, panel źródła), własny edytor (linki biblioteki), podpowiedzi kotwic (edytor notatki); tłumaczenia modułów w zakresach Transloco, sprawdzane przez `check-i18n`.
 - ✅ Testy web: 68, w tym 8 dla punktu rozszerzeń z fikcyjnym modułem: domyślne linki, wkład modułu, kotwice dokumentu z wpisu biblioteki, konflikt typów, awaria podpowiedzi, `<app-resource-view>` z treścią zapasową, **panel źródła pokazuje widok fikcyjnego modułu bez zmian w swoim kodzie**, słownik zakresu z własnego pliku.
 - ✅ Playwright: 4 testy (Lighthouse 100 na 11 ekranach). Smoke: podpowiedzi nagłówków przez rejestr, linki biblioteki bez zmian.
-- ⏳ Etapy 6b (renderowanie), 6c (edytor i lista), 6d (XSS), 6e (akceptacja): nie rozpoczęte.
+
+Faza 6, etap 6b (renderowanie diagramów): **zamknięty** (stan na 2026-12-13):
+
+- ✅ Moduł `features/diagrams` (D-87): Mermaid 12 leniwie, `strict`, etykiety bez HTML, zablokowane klucze konfiguracji, DOMPurify (profil SVG), motyw jak w aplikacji, podświetlenie węzła z kotwicy, eksport SVG/PNG, podpowiedzi węzłów w notatce. Podpięty wyłącznie wpisem w rejestrze (widok i kotwice dla typu `diagram`).
+- ✅ Testy web: 75 (diagramy 7: oczyszczanie złośliwego SVG, sprawdzone mutacyjnie; węzły i podświetlenie; nazwy plików i rozmiar; klucze `secure`; węzły z Mermaida w jsdom). Testy rejestru nie wymieniają już listy modułów (każdy nowy moduł psuł je bez powodu).
+- ✅ Smoke w przeglądarce: diagram na stronie zasobu i w panelu nauki z podświetlonym węzłem „K”, ponowny render po zmianie motywu, eksport (SVG 14,7 kB, PNG 80 kB), podpowiedzi węzłów w edytorze notatki. Playwright: 4 testy przechodzą. Startowy bundle 455 kB (bez zmian).
+- ⏳ Etapy 6c (edytor i lista), 6d (XSS), 6e (akceptacja): nie rozpoczęte.

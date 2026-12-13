@@ -554,3 +554,25 @@ Odpowiedzi właściciela na pytania planu fazy 2 (2026-12-12): zgoda na wszystki
   - Podpowiedzi nagłówków dokumentu (D-84) przeszły do wpisu biblioteki w rejestrze, co jest pierwszym użyciem mechanizmu.
 - **Tłumaczenia modułów:** zakres Transloco, czyli plik `public/i18n/<moduł>/<lang>.json` ładowany razem z modułem przez ten sam loader. `check-i18n` pilnuje zgodności kluczy i obecności plików w każdym zakresie.
 - **Panel źródła:** `s` zapamiętuje otwarcie także wtedy, gdy zasób jeszcze się wczytuje; panel pokazuje się po jego nadejściu (wcześniej klawisz wciśnięty za szybko nic nie robił; złapane przez test a11y).
+
+**D-87: renderowanie diagramów** (etap 6b, wdrożone; moduł `features/diagrams`, wpis `diagrams` w rejestrze).
+
+- **Mermaid 12** ładowany leniwie (chunk przy pierwszym diagramie; startowy bundle bez zmian, 455 kB). Konfiguracja:
+  - `securityLevel: 'strict'` (bez skryptów i akcji `click`);
+  - `htmlLabels: false` (etykiety jako czysty SVG, bez HTML w `foreignObject`; dzięki temu PNG z canvas nie jest „skażony”);
+  - motyw `default`/`dark` według motywu aplikacji, ponowny render po zmianie;
+  - limit źródła 50 tys. znaków.
+  - Klucze `secure`: domyślne Mermaida oraz `htmlLabels`, `flowchart`, `dompurifyConfig`, `themeCSS`, `themeVariables`, `fontFamily`. Dyrektywa `%%{init}%%` w źródle nie osłabi renderu ani nie wstrzyknie CSS.
+- **Oczyszczanie:** wynik przez DOMPurify z profilem SVG, bez `foreignObject`, `a`, `image`, `use`, `script` i bez atrybutów `href`/`src` (diagram jest obrazem, nie nawigacją); `<style>` zostaje, bo koloruje diagram. Wynik oznaczany jako zaufany, bo sanitizer Angulara usunąłby całe SVG. Błąd składni pokazuje komunikat i zostawia ostatni poprawny rysunek; resztki tymczasowego kontenera Mermaida w `<body>` są usuwane.
+- **Kotwica węzła:**
+  - węzeł schematu blokowego ma w SVG id `<id-svg>-flowchart-<węzeł>-<n>` (dokładne dopasowanie identyfikatora, znaki specjalne escapowane);
+  - podświetlenie obrysem i przewinięcie do węzła;
+  - w innych typach diagramów komunikat, że kotwice działają tylko w schematach blokowych;
+  - podpowiedzi węzłów w notatce z `getDiagramFromText` (lista wierzchołków schematu blokowego).
+- **Eksport:**
+  - SVG: oczyszczony wynik z nagłówkiem XML;
+  - PNG: canvas w skali 2× z tłem strony;
+  - nazwa pliku z tytułu, bez znaków niedozwolonych.
+  - Przyciski eksportu tylko na stronie zasobu, nie w panelu nauki.
+- **Wpis w rejestrze:** moduł `diagrams` z wkładem dla typu `diagram` (widok, podpowiedzi kotwic). Trasy i edytor w etapie 6c. Tłumaczenia w zakresie `i18n/diagrams`.
+- **Ostrzeżenia buildu:** zależności Mermaida w CommonJS (`elkjs`, `dayjs`, `@braintree/sanitize-url`) zostają; dopisanie ich do `allowedCommonJsDependencies` byłoby zmianą konfiguracji spoza modułu.
