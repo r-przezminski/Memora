@@ -23,6 +23,11 @@ const onPostgres = inject('pgTemplate') !== null;
 const REPO_ROOT = resolve(import.meta.dirname, '../../../..');
 const SLOW_MS = 100;
 const RUNS = 5;
+/** Mnożnik skali (D-97): 1 = faza 0 (ok. 100 tys. kart), 10 = ok. 1 mln kart użytkownika głównego. */
+const MULT = Number(process.env['PERF_SCALE'] ?? 1);
+const MAIN_SCALE = { notes: DEFAULT_SCALE.notes * MULT, resources: DEFAULT_SCALE.resources * MULT };
+/** Przedrostek raportów: phase0-* dla skali 1, phase7-<n>x-* dla większych. */
+const REPORT = MULT === 1 ? 'phase0' : `phase7-${MULT}x`;
 
 interface CapturedQuery {
   sql: string;
@@ -72,10 +77,34 @@ function median(xs: readonly number[]): number {
   return s[Math.floor(s.length / 2)] ?? Number.NaN;
 }
 
-async function explain(q: CapturedQuery): Promise<Omit<QueryResult, 'index'>> {
-  const rows = await db.query<{ 'QUERY PLAN': string }>(`EXPLAIN (ANALYZE, BUFFERS) ${q.sql}`, [
-    ...q.params,
-  ]);
+/**
+ * EXPLAIN na osobnym połączeniu z jawnie ustawioną rolą: połączenia puli są współdzielone
+ * z instancją RLS, która ustawia rolę na poziomie sesji (D-96), więc bez resetu plan „bez RLS”
+ * mógłby powstać pod polityką. `asUser` = rola memora_app i app.user_id (plan pod RLS).
+ */
+async function explain(
+  q: CapturedQuery,
+  asUser: string | null = null,
+): Promise<Omit<QueryResult, 'index'>> {
+  const client = await db.connect?.();
+  if (!client) throw new Error('no client');
+  let rows: { 'QUERY PLAN': string }[];
+  try {
+    await client.query(
+      `SELECT set_config('role', $1, false), set_config('app.user_id', $2, false)`,
+      [asUser ? 'memora_app' : 'none', asUser ?? ''],
+    );
+    rows = (
+      await client.query<{ 'QUERY PLAN': string }>(`EXPLAIN (ANALYZE, BUFFERS) ${q.sql}`, [
+        ...q.params,
+      ])
+    ).rows;
+    await client.query(
+      `SELECT set_config('role', 'none', false), set_config('app.user_id', '', false)`,
+    );
+  } finally {
+    client.release();
+  }
   const plan = rows.map((r) => r['QUERY PLAN']).join('\n');
   const num = (re: RegExp) => {
     const m = re.exec(plan);
@@ -158,8 +187,21 @@ beforeAll(async () => {
   if (!onPostgres) return;
   db = await openTestDb();
   if (!db.pool) throw new Error('postgres backend without pool');
+  // Rola właściciela jawnie przy każdym pobraniu połączenia (pula współdzielona z instancją RLS).
+  const pool = db.pool;
+  const ownerPool = {
+    async connect() {
+      const client = await pool.connect();
+      await client.query(
+        `SELECT set_config('role', 'none', false), set_config('app.user_id', '', false)`,
+      );
+      return client;
+    },
+    options: pool.options,
+    end: () => Promise.resolve(),
+  };
   kdb = new Kysely<DB>({
-    dialect: new PostgresDialect({ pool: db.pool }),
+    dialect: new PostgresDialect({ pool: ownerPool }),
     log: (event) => {
       if (event.level === 'query' && sink) {
         sink.push({
@@ -184,7 +226,8 @@ beforeAll(async () => {
       ['drugi (tło)', noise],
     ] as const) {
       const t0 = performance.now();
-      await seedUser(client, user, DEFAULT_SCALE);
+      // Główny w skali MULT, drugi (tło) zawsze w skali fazy 0.
+      await seedUser(client, user, user === main ? MAIN_SCALE : DEFAULT_SCALE);
       seedInfo.push(`seed użytkownika ${label}: ${((performance.now() - t0) / 1000).toFixed(1)} s`);
     }
     await client.query('ANALYZE');
@@ -407,9 +450,14 @@ describe.skipIf(!onPostgres)('performance (100k cards)', () => {
     );
   });
   it('experiments for slow queries (alternatives measured on a throwaway DB)', async () => {
-    const run = async (name: string, sql: string, params: unknown[]) => {
-      await db.query(sql, params); // rozgrzanie
-      const r = await explain({ sql, params, ms: 0 });
+    const run = async (
+      name: string,
+      sql: string,
+      params: unknown[],
+      asUser: string | null = null,
+    ) => {
+      await explain({ sql, params, ms: 0 }, asUser); // rozgrzanie
+      const r = await explain({ sql, params, ms: 0 }, asUser);
       experiments.push({ name, executionMs: r.executionMs, buffers: r.buffers, plan: r.plan, sql });
     };
     const select = `SELECT c.id, c.due FROM cards c
@@ -417,6 +465,27 @@ describe.skipIf(!onPostgres)('performance (100k cards)', () => {
       WHERE c.user_id = $1 AND c.deleted_at IS NULL AND n.deleted_at IS NULL`;
     const tail = 'ORDER BY c.created_at DESC, c.id ASC LIMIT 51';
     const tags = [ids.tag1, ids.tag2];
+
+    // D-97: wyszukiwanie tekstowe bez RLS i pod RLS (LIKE nie jest leakproof: pod polityką
+    // indeks trigramowy może być niedostępny).
+    const textSql = `${select} AND n.search_text LIKE '%' || f_norm($2::text) || '%' ${tail}`;
+    await run('tekst „xylofon” – rola właściciela (bez RLS)', textSql, [ctx.userId, 'xylofon']);
+    await run(
+      'tekst „xylofon” – rola memora_app (RLS)',
+      textSql,
+      [ctx.userId, 'xylofon'],
+      ctx.userId,
+    );
+    await run('tekst „rybosom” (częste) – rola właściciela (bez RLS)', textSql, [
+      ctx.userId,
+      'komórka',
+    ]);
+    await run(
+      'tekst „rybosom” (częste) – rola memora_app (RLS)',
+      textSql,
+      [ctx.userId, 'rybosom'],
+      ctx.userId,
+    );
 
     // hasAll: wariant B jest od P1 w kompilatorze (wynik w tabeli głównej); A i C dla porównania.
     await run(
@@ -459,7 +528,10 @@ function writeRlsReport(): void {
     }),
     '',
   ];
-  writeFileSync(resolve(REPO_ROOT, 'docs/perf/phase7-rls.md'), lines.join('\n'));
+  writeFileSync(
+    resolve(REPO_ROOT, MULT === 1 ? 'docs/perf/phase7-rls.md' : `docs/perf/${REPORT}-rls.md`),
+    lines.join('\n'),
+  );
 }
 
 function writeReport(): void {
@@ -467,9 +539,9 @@ function writeReport(): void {
   const fmt = (x: number | null) => (x === null ? '–' : x.toFixed(1));
   const slow = (x: number | null) => (x !== null && x >= SLOW_MS ? ' ⚠️' : '');
   const lines: string[] = [
-    '# Faza 0d: wyniki pomiarów (plik generowany)',
+    `# ${MULT === 1 ? 'Faza 0d' : `Faza 7g (skala ×${MULT})`}: wyniki pomiarów (plik generowany)`,
     '',
-    `Wygenerowano: ${new Date().toISOString()} przez \`pnpm test:perf\`. Nie edytować ręcznie; analiza jest w \`phase0.md\`.`,
+    `Wygenerowano: ${new Date().toISOString()} przez \`pnpm test:perf${MULT === 1 ? '' : ':1m'}\`. Nie edytować ręcznie; analiza jest w \`${MULT === 1 ? 'phase0.md' : 'phase7.md'}\`.`,
     '',
     ...seedInfo.map((s) => `- ${s}`),
     `- czas wywołania: mediana z ${RUNS} przebiegów po rozgrzaniu (pełne wywołanie funkcji aplikacji, z narzutem sterownika); czas zapytania: „Execution Time” z EXPLAIN ANALYZE ostatniego przebiegu`,
@@ -496,7 +568,10 @@ function writeReport(): void {
   );
   for (const e of experiments)
     lines.push(`| ${e.name} | ${fmt(e.executionMs)} ms${slow(e.executionMs)} | ${e.buffers} |`);
-  const plans: string[] = ['# Faza 0d: pełne plany zapytań (plik generowany)', ''];
+  const plans: string[] = [
+    `# ${MULT === 1 ? 'Faza 0d' : `Faza 7g (skala ×${MULT})`}: pełne plany zapytań (plik generowany)`,
+    '',
+  ];
   for (const r of results) {
     plans.push(
       `## ${r.name}`,
@@ -524,6 +599,6 @@ function writeReport(): void {
     plans.push(`### ${e.name}`, '', '```sql', e.sql.trim(), '```', '', '```', e.plan, '```', '');
   const dir = resolve(REPO_ROOT, 'docs/perf');
   mkdirSync(dir, { recursive: true });
-  writeFileSync(resolve(dir, 'phase0-results.md'), `${lines.join('\n')}\n`);
-  writeFileSync(resolve(dir, 'phase0-plans.md'), `${plans.join('\n')}\n`);
+  writeFileSync(resolve(dir, `${REPORT}-results.md`), `${lines.join('\n')}\n`);
+  writeFileSync(resolve(dir, `${REPORT}-plans.md`), `${plans.join('\n')}\n`);
 }

@@ -23,6 +23,7 @@
     "db:check-migrations": "node scripts/check-migrations.mjs",
     "db:codegen": "pnpm --filter @memora/api run db:codegen",
     "test:perf": "pnpm run build:packages && pnpm --filter @memora/api run test:perf",
+    "test:perf:1m": "pnpm run build:packages && PERF_SCALE=10 pnpm --filter @memora/api run test:perf",
     "backup": "scripts/backup/backup.sh",
     "backup:restore": "scripts/backup/restore.sh",
     "backup:drill": "pnpm --filter @memora/api run build && scripts/backup/drill.sh"

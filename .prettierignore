@@ -8,4 +8,7 @@ memora-prompt-claude-code.md
 .data
 docs/perf/phase0-results.md
 docs/perf/phase0-plans.md
+# Raporty generowane przez test:perf / test:perf:1m (D-97)
+docs/perf/phase7-rls.md
+docs/perf/phase7-10x-*.md
 apps/web/src/app/core/api/schema.gen.ts
