@@ -538,3 +538,19 @@ Odpowiedzi właściciela na pytania planu fazy 2 (2026-12-12): zgoda na wszystki
   - Sprawdzone mutacyjnie: nowy `logId` przy każdej próbie wysyłki wywala oba testy.
 - **Dostępność:** Lighthouse obejmuje też ekran startowy nauki i sesję; axe sprawdza sesję po odsłonięciu z otwartym panelem źródła oraz ciemny motyw tych ekranów. Raport: `docs/a11y/phase5-lighthouse.md`.
 - **Poprawka z pomiaru:** skróty `kbd` na przyciskach nauki dziedziczą kolor etykiety przycisku i mają ramkę (wcześniej szary tekst na tle przycisku dawał kontrast 2,05:1).
+
+**D-86: punkt rozszerzeń dla typów zasobów** (etap 6a, wdrożone; `core/modules`). Jedyna zmiana szkieletu w fazie 6, zrobiona przed modułem diagramów, żeby sam moduł dało się dodać bez zmian poza rejestrem.
+
+- **Wkład modułu:** wpis w rejestrze może mieć `resources: ResourceContribution[]`, czyli dla typu zasobu:
+  - `view`: leniwie ładowany komponent z wejściami `resource`, `anchor`, `context` (`library` | `study`);
+  - `editor`: adresy edycji i tworzenia zamiast ogólnej strony zasobu w bibliotece;
+  - `anchorOptions`: podpowiedzi kotwic w edytorze notatki.
+  - Jeden typ obsługuje najwyżej jeden moduł (błąd przy starcie).
+- **Konsumenci, bez wiedzy o konkretnych modułach:**
+  - `ResourceContributions` (linki, podpowiedzi) i `<app-resource-view>` (komponent modułu przez `NgComponentOutlet`, a bez wkładu dotychczasowy widok jako treść zapasowa);
+  - biblioteka: linki wierszy i menu „Dodaj”, podgląd i przycisk „Otwórz w edytorze” na stronie zasobu;
+  - panel źródła w nauce: widok i link do nowej karty;
+  - edytor notatki: podpowiedzi kotwic.
+  - Podpowiedzi nagłówków dokumentu (D-84) przeszły do wpisu biblioteki w rejestrze, co jest pierwszym użyciem mechanizmu.
+- **Tłumaczenia modułów:** zakres Transloco, czyli plik `public/i18n/<moduł>/<lang>.json` ładowany razem z modułem przez ten sam loader. `check-i18n` pilnuje zgodności kluczy i obecności plików w każdym zakresie.
+- **Panel źródła:** `s` zapamiętuje otwarcie także wtedy, gdy zasób jeszcze się wczytuje; panel pokazuje się po jego nadejściu (wcześniej klawisz wciśnięty za szybko nic nie robił; złapane przez test a11y).

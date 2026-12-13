@@ -345,3 +345,10 @@ Niezweryfikowane lub otwarte po fazie 5:
 - skrzynka nadawcza: dwie karty przeglądarki z tym samym kontem mogą nadpisać sobie listę w `localStorage` (serwer nie dubluje odpowiedzi, ale jedna karta może „zapomnieć” cudzą niewysłaną);
 - przy niedostępnym API przy starcie aplikacja prowadzi do logowania (D-82; faza 7);
 - diagram jako źródło pokazuje kod Mermaid (renderowanie: faza 6).
+
+Faza 6, etap 6a (punkt rozszerzeń): **zamknięty** (stan na 2026-12-13):
+
+- ✅ Rejestr modułów obsługuje wkłady dla typów zasobów (D-86): widok (biblioteka, panel źródła), własny edytor (linki biblioteki), podpowiedzi kotwic (edytor notatki); tłumaczenia modułów w zakresach Transloco, sprawdzane przez `check-i18n`.
+- ✅ Testy web: 68, w tym 8 dla punktu rozszerzeń z fikcyjnym modułem: domyślne linki, wkład modułu, kotwice dokumentu z wpisu biblioteki, konflikt typów, awaria podpowiedzi, `<app-resource-view>` z treścią zapasową, **panel źródła pokazuje widok fikcyjnego modułu bez zmian w swoim kodzie**, słownik zakresu z własnego pliku.
+- ✅ Playwright: 4 testy (Lighthouse 100 na 11 ekranach). Smoke: podpowiedzi nagłówków przez rejestr, linki biblioteki bez zmian.
+- ⏳ Etapy 6b (renderowanie), 6c (edytor i lista), 6d (XSS), 6e (akceptacja): nie rozpoczęte.
