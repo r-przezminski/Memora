@@ -476,3 +476,17 @@ Faza 7, etap 7e (obserwowalność): **zamknięty** (stan na 2026-12-13):
   - Prometheus, Alertmanager i retencja logów przy wdrożeniu (7i);
   - reguły bez `promtool`;
   - brak OpenTelemetry.
+
+Faza 7, etap 7f (RLS): **zamknięty** (stan na 2026-12-13):
+
+- ✅ Migracja 012 (zastosowana na dev, zamrożona; 12 migracji): rola `memora_app` bez `BYPASSRLS`, polityka `user_id = app_user_id()` na każdej tabeli z `user_id` i na `users`.
+- ✅ API i worker pracują w roli `memora_app` z `app.user_id` z kontekstu żądania lub zadania (AsyncLocalStorage, jedno zapytanie przy pobraniu połączenia). `SYSTEM_DATABASE` (rola właściciela) tylko dla Better Auth, retencji i usuwania konta (D-96).
+- ✅ `rls.spec.ts`: kontrola schematu i sonda z celowo pominiętym `user_id` (odczyt, zapis z cudzym `user_id`, UPDATE i DELETE bez `WHERE`) w prawdziwej aplikacji.
+  - Mutacje: bez kontekstu RLS sonda pada; usunięcie `user_id` z odczytu zasobu nie psuje już macierzy izolacji (65/65), bo zatrzymuje to RLS.
+  - Cały `test:db`: **280/280**; Playwright 8/8 na stacku z RLS; próba odtworzenia przechodzi (kopie z uprawnieniami).
+- ✅ Narzut RLS w granicach szumu (`docs/perf/phase7-rls.md`, 2 × ok. 100 tys. kart). `test:perf` znów działa (seed zepsuty od migracji 011, poprawiony).
+- ✅ Naprawiony wyścig w `sources-csp.spec.ts` (`s` w trakcie zmiany karty); 5/5 przebiegów.
+- ⚠️ Otwarte:
+  - kod w `SYSTEM_DATABASE` i wywołania poza kontekstem pracują bez RLS;
+  - RLS nie chroni przed wstrzyknięciem SQL (to rola parametrów);
+  - właściciel tabel w produkcji nie powinien być superużytkownikiem (7i).

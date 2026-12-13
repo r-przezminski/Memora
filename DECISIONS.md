@@ -748,3 +748,28 @@ Odpowiedzi właściciela na pytania planu fazy 2 (2026-12-12): zgoda na wszystki
   - konfiguracja Prometheusa, Alertmanagera i odbiorców oraz retencja logów przy wdrożeniu (7i);
   - reguły nie przeszły przez `promtool` (bez pobierania obrazu Prometheusa; do zrobienia z obrazem w 7i);
   - brak śledzenia rozproszonego (OpenTelemetry), w razie potrzeby później.
+
+**D-96: Row Level Security jako druga linia obrony** (etap 7f).
+
+- **Migracja 012** (zastosowana na dev, zamrożona; 12 migracji):
+  - rola `memora_app` (`NOLOGIN NOBYPASSRLS`, nie jest właścicielem tabel), nadana właścicielowi do `SET ROLE`;
+  - funkcja `app_user_id()` (z `app.user_id`; pusty = NULL = żadnych wierszy);
+  - na każdej tabeli z `user_id` (pętla po `information_schema`) i na `users` RLS z polityką `user_isolation` (`USING` i `WITH CHECK`);
+  - uprawnienia DML dla `memora_app` (także domyślne dla nowych tabel); `auth_verifications` i `schema_migrations` niedostępne.
+  - Klucze obce i kaskady omijają RLS (zachowanie PostgreSQL), więc usuwanie konta i soft delete działają bez zmian.
+- **Kontekst na połączeniu** (`db/database.ts`, `db/context.ts`): instancja `DATABASE` przy każdym pobraniu połączenia z puli ustawia jednym zapytaniem `role` i `app.user_id` (połączenia są współdzielone, więc zawsze oba).
+  - Kontekst niesie AsyncLocalStorage: middleware po parserze ciała tworzy go dla każdego żądania (`userId = null`), `SessionGuard` wpisuje zalogowanego, `JobsService` uruchamia zadanie w kontekście jego użytkownika (zadania systemowe bez użytkownika).
+  - Bez kontekstu (start aplikacji, testy wołające serwisy wprost, skrypty) połączenie pracuje w roli właściciela.
+  - `SYSTEM_DATABASE` (zawsze rola właściciela) tylko tam, gdzie jest to konieczne: Better Auth (szuka konta i sesji przed poznaniem użytkownika), retencja (przekrój kont), transakcja usuwania konta (tokeny weryfikacji bez `user_id`).
+- **Dowody:**
+  - `rls.spec.ts`: kontrola schematu (każda tabela z `user_id` i `users`: RLS i polityka; rola bez `BYPASSRLS`) oraz sonda w prawdziwej aplikacji z celowo pominiętym warunkiem `user_id`. B widzi tylko swoje notatki i siebie w `users`; INSERT z cudzym `user_id` → 42501; UPDATE i DELETE bez `WHERE` zmieniają tylko wiersze B, a dane A bez zmian. Bez zalogowania rola `memora_app` i 0 wierszy; `auth_verifications` → 42501.
+  - Mutacje: kontekst zawsze w roli właściciela → sonda pada. Usunięcie `user_id` z odczytu zasobu (ta sama mutacja, która w fazie 1 oblewała 2 przypadki macierzy) → macierz izolacji przechodzi 65/65, bo RLS zatrzymuje wyciek.
+  - Cały `test:db` (280), Playwright (8) i próba odtworzenia z 7d (API na odtworzonej bazie pod RLS) przechodzą.
+- **Narzut** (`docs/perf/phase7-rls.md`, seed 2 × ok. 100 tys. kart): od −12 do +2,4 ms na zapytaniach od 1 do 85 ms, czyli w granicach szumu. Koszt to jedno dodatkowe zapytanie przy pobraniu połączenia; polityka `user_id = app_user_id()` korzysta z istniejących indeksów `(user_id, …)`.
+- **Kopie zapasowe:** `pg_dump` i `pg_restore` bez `--no-privileges` (uprawnienia `memora_app` wracają z kopią). Rola jest obiektem klastra: na nowym serwerze tworzy ją migracja 012; przy odtwarzaniu kopii na czystym klastrze trzeba ją najpierw utworzyć (`docs/ops/backup.md`).
+- **Przy okazji:** `test:perf` był zepsuty od migracji 011 (seed przypisywał ten sam plik kilku zasobom). Poprawiony seed: każdy zasób-plik ma własny plik.
+- **Granice:**
+  - kod w `SYSTEM_DATABASE` jest poza RLS (trzy miejsca, nazwane w kodzie);
+  - zadanie w workerze bez kontekstu (gdyby ktoś wywołał serwis poza `runExclusive`) pracuje jak właściciel;
+  - wstrzyknięcie SQL mogłoby zmienić rolę (`RESET ROLE`): RLS chroni przed błędem w warunku, nie przed wstrzyknięciem (przed nim chronią parametry Kysely, niezmiennik 6);
+  - w produkcji właściciel tabel nie powinien być superużytkownikiem.

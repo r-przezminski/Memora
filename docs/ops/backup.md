@@ -32,7 +32,7 @@ Zmienne: te same co aplikacji (`DATABASE_URL`, `S3_*`) oraz `BACKUP_DIR` (domyś
 ## Odtworzenie
 
 1. Zatrzymać API i worker (albo skierować je na nową bazę i bucket).
-2. Utworzyć pustą bazę (`CREATE DATABASE …`, rola z prawem tworzenia rozszerzeń `pg_trgm`) i pusty bucket.
+2. Utworzyć pustą bazę (`CREATE DATABASE …`, rola z prawem tworzenia rozszerzeń `pg_trgm`) i pusty bucket. Na nowym klastrze najpierw rola RLS (D-96): `CREATE ROLE memora_app NOLOGIN NOBYPASSRLS; GRANT memora_app TO <właściciel>;` (kopia zawiera uprawnienia, nie role).
 3. `corepack pnpm backup:restore <katalog>` z `DATABASE_URL` i `S3_BUCKET` celu (`BACKUP_PASSPHRASE` dla kopii szyfrowanych). Skrypt:
    - sprawdza sumy SHA-256 (uszkodzona kopia → przerwanie);
    - odmawia pracy na niepustej bazie albo niepustym buckecie (nigdy nie nadpisuje danych);
