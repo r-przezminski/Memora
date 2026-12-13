@@ -792,3 +792,27 @@ Odpowiedzi właściciela na pytania planu fazy 2 (2026-12-12): zgoda na wszystki
 - **Meilisearch/Typesense:** na tę skalę nie (koszt usługi, synchronizacji, izolacji i RODO; łączenie z filtrami SQL ma ten sam problem dużych zbiorów). Rozważyć przy potrzebie literówek i rankingu albo p95 wyszukiwania > 300 ms na produkcji.
 - **Obciążenie** (`scripts/load/api-load.mjs`): jeden proces API ok. 510 żądań/s bez błędów (20 użytkowników: p95 36–64 ms; 50: p95 85–177 ms). Wąskie gardło to wątek Node (100% CPU, PostgreSQL 10–20%), większa pula nic nie daje. Skalowanie: kilka instancji API (7i).
 - **Front:** `e2e/performance.spec.ts` (Lighthouse, desktop ≥ 90, mobile ≥ 70, CLS ≤ 0,1, TBT z limitem): desktop 94–100, mobile 92–99. Poprawione przesunięcia układu na telefonie: biblioteka (drzewo o stałej wysokości) 0,14 → 0,06, nauka (karta „Na dziś” z zarezerwowanym miejscem) 0,18 → 0,08. Kompresję doda serwer w obrazie (7i).
+
+**D-98: odporność frontu** (etap 7h).
+
+- **Start przy niedostępnym API** (otwarte od D-82): sprawdzenie sesji rozróżnia 401 (brak sesji → logowanie) od sieci i 5xx (stan `unavailable`).
+  - Strażniki kierują wtedy na `/auth/unavailable?returnUrl=…`, także ze stron logowania i rejestracji (bez API i tak by nie działały).
+  - Ekran ponawia sam (2, 4, 8, 16 s, potem co 30 s, oraz po zdarzeniu `online`), ma przycisk „Spróbuj ponownie” i informację, że niewysłane odpowiedzi czekają w przeglądarce.
+  - Po odpowiedzi API wraca na żądaną stronę (`safeReturnUrl`); decyzję o zalogowaniu podejmują znowu strażniki.
+  - Nie wylogowuje i nie czyści skrzynki.
+- **Skrzynka odpowiedzi w kilku kartach** (otwarte od D-82):
+  - każdy wpis pod własnym kluczem `memora.outbox.<userId>.<logId>` (zapis tylko zmienionych wpisów), kolejność po `logId` (UUIDv7); stary format (jedna lista) przenoszony przy wczytaniu;
+  - zmiany innych kart przez zdarzenie `storage`; odpowiedź tej karty wysłana przez inną kartę rozwiązuje oczekujące potwierdzenie;
+  - jeden nadawca naraz (Web Locks, `ifAvailable`); karta bez blokady sprawdza co 3 s, czy nadawca żyje, a przejmując wysyłkę ponawia wpisy „sending” po zamkniętej karcie (ten sam `logId`, więc bez duplikatów);
+  - bez Web Locks (starsze przeglądarki) każda karta wysyła sama; serwer i tak nie dubluje.
+  - `forgetAccountData` (D-91) usuwa nowe klucze bez zmian (zawierają `userId`).
+- **Testy:**
+  - unit: dwie karty na wspólnym `localStorage` z podrobionymi Web Locks (wpisy się nie nadpisują, jedna karta wysyła wszystko raz, druga dostaje potwierdzenie; żywy nadawca nie traci wpisu „sending”, a po jego zamknięciu wysyłkę przejmuje druga karta); migracja starego formatu; strażniki (sieć i 503 → ekran niedostępności, powrót API → wejście); ekran (ponowienie nieudane i udane, odstępy).
+  - Playwright `resilience.spec.ts` (prawdziwe Web Locks i zdarzenia `storage` w Chrome): dwie karty odpowiadają przy zablokowanej wysyłce, po odblokowaniu serwer ma dokładnie 2 powtórki, a skrzynki są puste; start przy zablokowanym `/api/v1/me` → ekran niedostępności, potem żądana strona.
+  - Mutacje:
+    - stary zapis całej listy → test jednostkowy pada;
+    - stary zapis bez synchronizacji `storage` → test w przeglądarce pada (zostaje 1 z 2 wpisów);
+    - sam stary zapis przy działającej synchronizacji nie gubi danych (dwie warstwy ochrony);
+    - stara obsługa błędu sesji (wylogowanie) → testy strażników i ekranu padają.
+- **Po drodze:** wyścig w `study-flow.spec.ts`. Test czekał na zniknięcie komunikatu skrzynki, który przy szybkim ponowieniu w ogóle się nie pojawia, i liczył żądania za wcześnie. Pobranie blokady Web Locks wydłużyło start wysyłki o kilka ms i to ujawniło. Test czeka teraz na żądania.
+- **Granica:** cofnięcie odpowiedzi w jednej karcie rozwiązuje oczekujące potwierdzenie tej odpowiedzi w drugiej karcie tak samo jak wysłanie (wpis zniknął); wpływa to tylko na wskaźnik w tamtej karcie.

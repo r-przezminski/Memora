@@ -503,3 +503,11 @@ Faza 7, etap 7g (wydajność): **zamknięty** (stan na 2026-12-14):
   - wyszukiwanie tekstowe pod RLS zostaje (decyzja 2026-12-14, D-97): na 1 mln kart filtr z tekstem 47–134 ms; wracamy do tematu, gdy p95 filtrów na produkcji przekroczy 100 ms;
   - sort zasobów po liczbie kart przy 30 tys. zasobów 1,1 s (licznik wyzwalaczem, odłożony);
   - pomiary na laptopie z domyślną konfiguracją PostgreSQL.
+
+Faza 7, etap 7h (odporność frontu): **zamknięty** (stan na 2026-12-14):
+
+- ✅ Start przy niedostępnym API: ekran „Serwer jest niedostępny” z ponawianiem i powrotem na żądaną stronę zamiast logowania (D-98; zamyka otwarty punkt z fazy 5).
+- ✅ Skrzynka odpowiedzi w kilku kartach przeglądarki: wpisy pod osobnymi kluczami, synchronizacja `storage`, jeden nadawca (Web Locks), przejęcie wysyłki po zamkniętej karcie (D-98; zamyka otwarty punkt z fazy 5).
+- ✅ Testy web: 88 (skrzynka w dwóch kartach, migracja formatu, strażniki, ekran niedostępności). Playwright: 11 testów (nowy `resilience.spec.ts`; naprawiony wyścig w `study-flow.spec.ts`). Mutacje skrzynki i sesji wykrywane.
+- ✅ Build bez zone.js, startowy JS 349 kB.
+- ⚠️ Pierwszy pełny przebieg Playwright szedł przy średnim obciążeniu maszyny ok. 33 od procesów spoza projektu (m.in. inny agent z dostępem do katalogu Memora); test wydajności frontu wtedy padł, przy normalnym obciążeniu przechodzi. Pomiary wydajności frontu wymagają spokojnej maszyny.
