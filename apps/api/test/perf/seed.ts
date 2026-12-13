@@ -133,14 +133,14 @@ export async function seedUser(
      FROM generate_series(1, ${scale.resources}) g WHERE abs(hashint4(g * 3)) % 100 BETWEEN 30 AND 49`,
   );
   await q(
-    `WITH f AS (SELECT id, row_number() OVER (ORDER BY storage_key) AS rn FROM files WHERE user_id = $1)
-     INSERT INTO resources (user_id, id, type, title, folder_id, url, body_md, file_id, processing_status, created_at)
-     SELECT $1, pg_temp.uuid7(now() - interval '400 days' + g * interval '10 minutes'), t.type,
+    `INSERT INTO resources (user_id, id, type, title, folder_id, url, body_md, file_id, processing_status, created_at)
+     SELECT $1::uuid, pg_temp.uuid7(now() - interval '400 days' + g * interval '10 minutes'), t.type,
             initcap(${sentence("g::text || 'title'", 4)}),
             CASE WHEN abs(hashint4(g * 5)) % 10 < 7 THEN (SELECT id FROM tf WHERE rn = 1 + abs(hashint4(g * 7)) % 310) END,
             CASE WHEN t.type IN ('link', 'video') THEN 'https://' || (${hosts})[1 + abs(hashint4(g)) % ${HOSTS.length}] || '/item/' || g END,
             CASE WHEN t.type IN ('document', 'diagram') THEN ${sentence("g::text || 'body'", 120)} ELSE '' END,
-            CASE WHEN t.type = 'file' THEN (SELECT id FROM f WHERE f.rn = 1 + (g % greatest((SELECT count(*) FROM f), 1))) END,
+            -- Każdy zasób-plik ma własny plik (ten sam g w kluczu; unikalny file_id, migracja 011).
+            CASE WHEN t.type = 'file' THEN (SELECT id FROM files WHERE storage_key = $1::text || '/f' || g) END,
             CASE WHEN t.type = 'file' THEN 'done' ELSE 'none' END,
             now() - interval '400 days' + g * interval '10 minutes'
      FROM generate_series(1, ${scale.resources}) g
