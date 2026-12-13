@@ -169,6 +169,7 @@ export class InvalidEnvError extends Error {
 const EXAMPLE_SECRETS = new Set([
   'dev-only-secret-change-me-0123456789abcdef',
   'memora_dev_secret',
+  'memora_secret',
 ]);
 
 /**
@@ -210,6 +211,11 @@ export function envIssues(env: Env): { path: PropertyKey[]; message: string }[] 
   );
   if (env.MAIL_TRANSPORT !== 'smtp')
     issues.push({ path: ['MAIL_TRANSPORT'], message: 'must be smtp in production' });
+  if (EXAMPLE_SECRETS.has(decodeURIComponent(new URL(env.DATABASE_URL).password)))
+    issues.push({
+      path: ['DATABASE_URL'],
+      message: 'example password from .env.example is not allowed in production',
+    });
   for (const key of ['AUTH_SECRET', 'S3_SECRET_KEY'] as const)
     if (EXAMPLE_SECRETS.has(env[key]))
       issues.push({

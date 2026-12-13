@@ -690,3 +690,31 @@ Odpowiedzi właściciela na pytania planu fazy 2 (2026-12-12): zgoda na wszystki
   - drugie przejście nic nie robi; harmonogram zarejestrowany.
   - Sprawdzone mutacyjnie: bez karencji, bez sprawdzania odwołań plików (zasób, import), z folderem-rodzicem przed dzieckiem i bez sprawdzania wiersza `files` dla obiektów S3 testy padają.
 - **Wydajność** (do 7g): kroki skanują tabele po `deleted_at` bez indeksu (raz dziennie), a sprawdzanie kluczy obcych przy usuwaniu folderów szuka notatek i zasobów bez pełnego indeksu `folder_id`. Przegląd S3 listuje cały bucket.
+
+**D-93: nagłówki, CSP, przegląd OWASP i skany** (etap 7c).
+
+- **Nagłówki API** (`http/security-headers.ts`, na każdej odpowiedzi, także błędach i trasach auth):
+  - CSP `default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'` (API nie zwraca dokumentów);
+  - `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, COOP `same-origin`, CORP `same-site`, `Permissions-Policy` bez kamery, mikrofonu i lokalizacji;
+  - `Cache-Control: no-store` (dane użytkownika nie zostają w cache po wylogowaniu);
+  - HSTS przy publicznym adresie `https`.
+- **CSP frontu** (`apps/web/security-headers.mts`, jedno źródło dla `ng serve` w konfiguracji produkcyjnej i dla serwera w obrazie z 7i; `scripts/check-headers.mjs` pilnuje zgodności z `angular.json`):
+  - `script-src 'self'`, bez `eval` i bez skryptów w treści strony. Beasties (krytyczny CSS w treści + skrypt podmiany) wyłączony; `check-bundle.mjs` odrzuca `index.html` ze skryptem albo uchwytem `on*`.
+  - `style-src 'self' 'unsafe-inline'`: Angular, CDK i Mermaid wstawiają `<style>` w trakcie działania, a statyczny hosting nie da nonce. Mutacja bez `'unsafe-inline'` oblewa przepływ biblioteki.
+  - S3 w `img-src`, `connect-src` (presigned POST) i `frame-src` (PDF); ramki tylko YouTube (nocookie) i Vimeo; `frame-ancestors 'none'`, `object-src 'none'`.
+  - Referrer `strict-origin-when-cross-origin` (odtwarzacz YouTube bez Referer odmawia działania).
+  - Trusted Types nie włączone: Mermaid i CodeMirror zapisują `innerHTML` bez polityk (do rozważenia w trybie report-only).
+- **Testy przeglądarkowe pod CSP:**
+  - fikstura `page` z `e2e/csp.ts` oraz `guardSharedPage()` dla stron współdzielonych oblewają test przy każdym naruszeniu. Pierwsza wersja obejmowała tylko fiksturę, więc trzy pliki ze stroną z `beforeAll` nie były sprawdzane; złapała to mutacja `frame-src`.
+  - `sources-csp.spec.ts`: upload PDF i PNG przez UI, panel źródła z PDF, obrazem i odtwarzaczem YouTube (żądanie przechwycone lokalnie). Worker uruchamia test, bez pobierania linków. Mutacje: bez S3 w `connect-src` albo `frame-src` test pada.
+  - `security.spec.ts`: nagłówki frontu i to, że wstawiony skrypt się nie wykonuje, a obrazek z obcego hosta jest blokowany.
+  - Test XSS diagramów dopuszcza wyłącznie zgłoszenia zablokowanych skryptów w treści: wrogie źródła mają uchwyty `on*`, które Chrome zgłasza już przy parsowaniu w sanitizerze. Wykonanie wyklucza sam test (brak okien i `__xss`).
+- **Znaleziska OWASP i poprawki:**
+  - **Przejęcie konta przez reset hasła (A01/A07):** `request-password-reset` przyjmował dowolny `redirectTo`, a link z maila przekierowywał na obcą stronę z tokenem resetu. To samo dotyczyło `callbackURL` przy rejestracji i w linku weryfikacyjnym. Middleware auth odrzuca teraz (403 `INVALID_REDIRECT`) adresy powrotu w ciele i query, które nie są ścieżką względną ani zaufanym originem (`isSafeRedirect`, testy jednostkowe i e2e).
+  - **Zgadywanie hasła z wielu adresów (A07):** limit na konto `RATE_LIMIT_ACCOUNT` = 20 na `RATE_LIMIT_ACCOUNT_WINDOW_SEC` = 15 min dla logowania, rejestracji, resetu i ponownej weryfikacji. Klucz to HMAC adresu (bez e-maili w Redisie). Ryzyko: ktoś może na 15 min zablokować logowanie cudzego konta.
+  - **Fail-open bez opóźnień:** przy zerwanym połączeniu z Redisem limiter przepuszczał żądania dopiero po próbach ponownego połączenia (sekundy na żądanie, z dwoma koszykami ponad minuta w teście). Teraz przepuszcza od razu; test mierzy czas.
+  - **Konfiguracja (A05):** CORS tylko z pełnych originów (nigdy `*`); w produkcji `https` dla API, frontu, CORS i S3, poczta tylko SMTP, bez sekretów i hasła bazy z `.env.example`. Ciasteczko sesji `Secure` (z prefiksem `__Secure-`) także przy `https` poza produkcją.
+  - Sprawdzone bez zmian: brak wyliczania kont (rejestracja, reset, logowanie odpowiadają tak samo), ciasteczko `HttpOnly; SameSite=Lax`, ścisły CORS, CSRF przez Origin, izolacja (macierz), sanityzacja, SSRF, brak wycieku szczegółów w 500.
+- **Skany:**
+  - `pnpm audit --prod`: brak podatności. Pełny audyt: 9 zgłoszeń (1 wysokie: `zod` w `@spartan-ng/cli`; reszta `minimatch`, `glob`, `css-what`) wyłącznie w narzędziach deweloperskich (`@spartan-ng/cli`, `testcontainers`), poza bundlem i obrazem.
+  - Sekrety: przegląd plików i całej historii gita wzorcami (klucze AWS, Google, GitHub, Slack, prywatne klucze, przypisania haseł i sekretów). Są tylko wartości deweloperskie i testowe z `.env.example`, compose i testów; `.env` i `.env.bak` ignorowane. Narzędzie typu gitleaks w CI: do decyzji przy CI.

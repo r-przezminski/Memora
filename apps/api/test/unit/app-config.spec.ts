@@ -75,6 +75,7 @@ describe('environment: consistency and production rules (D-93)', () => {
       ['MAIL_TRANSPORT', 'memory'],
       ['AUTH_SECRET', 'dev-only-secret-change-me-0123456789abcdef'],
       ['S3_SECRET_KEY', 'memora_dev_secret'],
+      ['DATABASE_URL', 'postgres://memora:memora_secret@db:5432/memora'],
     ] as const)
       expect(() => loadEnv({ ...prod, [key]: value }), key).toThrow(new RegExp(key));
     // Bez publicznego adresu S3 przeglądarka dostaje S3_ENDPOINT: ten też musi być https.

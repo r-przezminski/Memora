@@ -419,3 +419,28 @@ Faza 7, etap 7b (retencja i sprzątanie): **zamknięty** (stan na 2026-12-13):
 - ✅ Znalezione w pełnym przebiegu i poprawione: harmonogram zgłaszany z czekaniem blokował start bez Redisa (testy fail-open i health 503); test retencji na wspólnym buckecie kasował pliki innych plików testów (każdy ma własny klon bazy).
 - ✅ Smoke: `dist/worker.js` na stacku z compose startuje z kolejką `maintenance`, harmonogram w Redisie (najbliższe uruchomienie 2026-12-14 03:30 UTC). Odczyt na danych deweloperskich: przebieg nie usunąłby teraz żadnego wiersza.
 - ⚠️ Skutki retencji opisane w D-92: usunięcie po 30 dniach jest ostateczne (karta z przywróconej luki wraca bez historii, ponowny import tworzy usuniętą notatkę), plik usuniętego zasobu liczy się do limitu do czasu retencji.
+
+Faza 7, etap 7c (nagłówki, CSP, OWASP, skany): **zamknięty** (stan na 2026-12-13):
+
+- ✅ Nagłówki bezpieczeństwa API na każdej odpowiedzi (CSP `default-src 'none'`, `no-store`, HSTS przy https). CSP frontu z jednego źródła (`apps/web/security-headers.mts`, zgodność z `angular.json` w `pnpm test`), bez skryptów w treści strony (Beasties wyłączony, kontrola w `check-bundle.mjs`). Opis i uzasadnienia: D-93.
+- ✅ Znalezione i poprawione:
+  - przejęcie konta przez `redirectTo` resetu hasła (token w przekierowaniu na obcą stronę); adresy powrotu tylko względne albo z zaufanego originu;
+  - limit prób auth na konto (HMAC adresu), niezależny od IP;
+  - limiter przy zerwanym Redisie przepuszcza od razu (wcześniej sekundy na żądanie);
+  - reguły konfiguracji produkcyjnej (https, CORS bez `*`, bez sekretów z `.env.example`), ciasteczko `Secure` przy https.
+- ✅ Testy:
+  - `security.spec.ts` (API: nagłówki na każdym typie odpowiedzi, CORS, atrybuty ciasteczka, HSTS i `__Secure-`, otwarte przekierowania, brak wyliczania kont);
+  - unit: reguły env, `isSafeRedirect`; limit na konto i czas fail-open w `limits.spec.ts`.
+  - Sprawdzone mutacyjnie: brak nagłówków, stary warunek `Secure`, brak szybkiego fail-open.
+  - Cały `test:db`: **275/275**; api unit 59.
+- ✅ Playwright: 8 testów pod CSP (każde naruszenie oblewa test; strony współdzielone też):
+  - nowy `sources-csp.spec.ts` (upload przez UI do MinIO, PDF, obraz i YouTube w panelu źródła);
+  - nowy `security.spec.ts` (nagłówki frontu, zablokowany skrypt w treści).
+  - Mutacje `style-src`, `connect-src` i `frame-src` wykrywane.
+  - Lighthouse a11y nadal 100 na 13 ekranach.
+- ✅ `pnpm audit --prod` czysty (9 zgłoszeń tylko w narzędziach deweloperskich); skan sekretów w plikach i historii gita bez znalezisk poza wartościami deweloperskimi.
+- ⚠️ Otwarte:
+  - `style-src 'unsafe-inline'` i brak Trusted Types;
+  - limit na konto pozwala zablokować cudze logowanie na 15 min;
+  - podatności narzędzi deweloperskich do aktualizacji przy nowych wersjach;
+  - skaner sekretów w CI razem z CI.

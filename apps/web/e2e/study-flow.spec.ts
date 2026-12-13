@@ -1,5 +1,5 @@
 import type { Page, Request } from '@playwright/test';
-import { expect, test } from './csp';
+import { expect, guardSharedPage, test } from './csp';
 import { newAccount, registerAndSignIn } from './support';
 
 // Akceptacja fazy 5 (prawdziwy stack): notatka → karta w kolejce → odpowiedź → licznik spada →
@@ -10,8 +10,11 @@ test.describe.configure({ mode: 'serial' });
 
 let page: Page;
 
+const csp = guardSharedPage();
+
 test.beforeAll(async ({ browser }) => {
   page = await browser.newPage();
+  await csp.attach(page);
   await registerAndSignIn(page, newAccount('study'));
 });
 

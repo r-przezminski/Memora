@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from './csp';
+import { expect, guardSharedPage, test } from './csp';
 import { newAccount, registerAndSignIn } from './support';
 
 // Akceptacja fazy 6 (D-89, D-90), jedno konto na plik (limit żądań auth na IP), testy po kolei:
@@ -18,8 +18,11 @@ const EVIL = 'https://evil.example';
 
 let page: Page;
 
+const csp = guardSharedPage();
+
 test.beforeAll(async ({ browser }) => {
   page = await browser.newPage();
+  await csp.attach(page);
   await registerAndSignIn(page, newAccount('diagrams'));
 });
 
@@ -194,6 +197,10 @@ async function dangerousDom(page: Page, baseline: ReadonlySet<string>): Promise<
 }
 
 test('malicious Mermaid sources never run code, inject markup or reach other hosts', async () => {
+  // Wrogie źródła zawierają uchwyty on* i <script>: CSP zgłasza ich zablokowanie już przy
+  // parsowaniu w sanitizerze (D-93). Dopuszczalne są tylko blokady skryptów w treści; inne
+  // naruszenia (np. obrazek z obcego serwera) dalej oblewają test, a brak wykonania sprawdza on sam.
+  csp.allow(/^script-src-(attr|elem) blocked inline /);
   test.setTimeout(240_000);
   const dialogs: string[] = [];
   const outside: string[] = [];
