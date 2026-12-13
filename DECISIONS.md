@@ -620,3 +620,17 @@ Odpowiedzi właściciela na pytania planu fazy 2 (2026-12-12): zgoda na wszystki
   - bez samego DOMPurify też pada: tryb `strict` zostawia elementy `<a>`, które usuwa dopiero nasza warstwa.
   - Obie mutacje pokazują, że warstwy się uzupełniają.
 - **Uwaga do uruchamiania:** Playwright używa już działającego serwera na :4200 (`reuseExistingServer`), więc przy włączonym podglądzie deweloperskim testy idą na buildzie deweloperskim. Testy akceptacyjne uruchamiać przy wyłączonym podglądzie (build produkcyjny).
+
+**D-90: akceptacja fazy 6** (etap 6e).
+
+- **Moduł bez zmian szkieletu:** commity modułu diagramów (`21ad12a` renderowanie, `c7f35f1` lista i edytor) zmieniają wyłącznie:
+  - `features/diagrams/`;
+  - `public/i18n/diagrams/`;
+  - wpis w `app.modules.ts`;
+  - zależności (`package.json`, `pnpm-lock.yaml`).
+  - Zmiany ogólne potrzebne modułowi weszły osobno i wcześniej: punkt rozszerzeń (D-86), zakresy tłumaczeń w głównym słowniku i `?anchor=` w edytorze notatki (D-88), testy rejestru niezależne od listy modułów.
+- **„Diagramy bez fiszek”:**
+  - SQL (`test/db/diagrams-filter.spec.ts`, PostgreSQL 17): żywe diagramy bez żywej karty; zawieszona karta się liczy; usunięte karty i notatki nie (usunięcie notatki usuwa jej karty wyzwalaczem); usunięte diagramy i cudze zasoby poza wynikiem; licznik zgodny z listą. Sprawdzone mutacyjnie (liczenie usuniętych kart wywala test).
+  - Interfejs (`e2e/diagrams.spec.ts`): lista modułu i ten sam filtr w bibliotece.
+- **E2E ścieżki modułu:** edytor z podglądem na żywo → zapis Ctrl+S → „bez fiszek” na liście i w bibliotece → „Nowa fiszka z węzła” z kotwicą → diagram znika z „bez fiszek” → w nauce panel źródła z podświetlonym węzłem. W tym samym pliku testy XSS (D-89), jedno konto.
+- **Dostępność:** Lighthouse 100 na 13 ekranach (z listą i edytorem diagramów); axe bez poważnych naruszeń, także w ciemnym motywie diagramów (`docs/a11y/phase6-lighthouse.md`).

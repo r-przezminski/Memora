@@ -375,4 +375,19 @@ Faza 6, etap 6d (testy XSS): **zamknięty** (stan na 2026-12-13):
 - ✅ `e2e/diagram-xss.spec.ts` (D-89): 12 złośliwych źródeł Mermaida (HTML w etykietach, `javascript:`, dyrektywy `init`, CSS z `url()`, SVG z `onload`/`foreignObject`, Markdown, encje, diagram sekwencji, mapa myśli) w edytorze i na stronie zasobu. Bez okien alert, bez nowych skryptów, uchwytów i `javascript:` w DOM, bez linków i obrazów w rysunku, bez żądań do obcych serwerów; każdy ładunek ma oczekiwany wynik (10 wyrenderowanych, 2 odrzucone przez parser).
 - ✅ Sprawdzone mutacyjnie na buildzie produkcyjnym: bez DOMPurify (sam albo z `loose` i etykietami HTML) test pada.
 - ✅ Playwright: 5 testów przechodzi.
-- ⏳ Etap 6e (akceptacja): nie rozpoczęty.
+
+Faza 6, etap 6e (akceptacja): **zamknięty**. **Faza 6 zamknięta** (stan na 2026-12-13):
+
+- ✅ Moduł dodany bez zmian szkieletu (D-90): commity modułu (`21ad12a`, `c7f35f1`) zmieniają tylko `features/diagrams/`, `public/i18n/diagrams/`, wpis w `app.modules.ts` i zależności; zmiany ogólne weszły wcześniej osobnymi commitami (D-86, D-88).
+- ✅ „Diagramy bez fiszek”: test SQL na PostgreSQL 17 (`diagrams-filter.spec.ts`, 3 testy, sprawdzony mutacyjnie) i e2e (lista modułu, ten sam filtr w bibliotece).
+- ✅ Test XSS (D-89) w `e2e/diagrams.spec.ts` razem ze ścieżką modułu: edytor, zapis, „bez fiszek”, „Nowa fiszka z węzła”, podświetlony węzeł w panelu nauki.
+- ✅ Lighthouse a11y **100 na 13 ekranach** (z listą i edytorem diagramów), axe bez poważnych naruszeń (`docs/a11y/phase6-lighthouse.md`). Playwright: 6 testów przechodzi.
+- ✅ Czysty klon: `install --frozen-lockfile`, `typecheck`, `lint`, `test` (notes 16, filters 31, scheduling 17, api 54, web 79 + typy API + i18n z zakresem `diagrams`), `build` (bez zone.js, startowy JS 349 kB), `test:db` **259/259**.
+- Kryteria akceptacji fazy 6: test XSS ✅, moduł bez edycji szkieletu poza rejestrem ✅, filtr „diagramy bez fiszek” ✅.
+
+Niezweryfikowane lub otwarte po fazie 6:
+
+- kotwice węzłów tylko w schematach blokowych (flowchart); inne typy diagramów bez podświetlenia;
+- ostrzeżenia buildu o zależnościach Mermaida w CommonJS (bez wpływu na działanie);
+- lista diagramów oznacza „bez fiszek” najwyżej 200 diagramów naraz;
+- testy przeglądarkowe nadal poza CI; uruchamiać przy wyłączonym podglądzie deweloperskim (D-89).
