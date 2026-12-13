@@ -139,3 +139,51 @@ kbd {
   font: 400 0.875rem/1.25rem var(--font-sans);
   color: var(--muted-foreground);
 }
+
+// Źródło karty (5d): przycisk pod kartą, panel obok na szerokim ekranie, nad stroną na wąskim.
+.source-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+
+  button {
+    max-width: 100%;
+  }
+}
+
+.study-layout.with-source {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+  max-width: 1500px;
+  margin: 0 auto;
+
+  .study {
+    margin: 16px 0;
+    max-width: none;
+  }
+
+  app-source-panel {
+    position: sticky;
+    top: 72px;
+    margin-top: 16px;
+    max-height: calc(100vh - 96px);
+  }
+}
+
+@media (max-width: 1099px) {
+  .study-layout.with-source {
+    display: block;
+
+    app-source-panel {
+      position: fixed;
+      inset: 56px 0 0;
+      z-index: 30;
+      margin: 0;
+      max-height: none;
+      border-radius: 0;
+    }
+  }
+}

@@ -1,3 +1,5 @@
+import type {
+  ElementRef} from '@angular/core';
 import {
   Component,
   computed,
@@ -7,6 +9,7 @@ import {
   input,
   signal,
   untracked,
+  viewChild,
   type OnInit,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -24,6 +27,8 @@ import { MarkdownView } from '../library/shared/markdown';
 import { intervalLabel } from './intervals';
 import { AnswerOutbox } from '../../core/outbox/answer-outbox';
 import { StudySession } from './session';
+import { readAnchor, sourceVisible, type SourceResource } from './source';
+import { SourcePanel } from './source-panel';
 import {
   cramSource,
   parseSource,
@@ -48,6 +53,7 @@ import {
     ProgressLine,
     RouterLink,
     MarkdownView,
+    SourcePanel,
     TranslocoPipe,
   ],
   templateUrl: './session-page.html',
@@ -70,6 +76,28 @@ export class StudySessionPage implements OnInit {
   protected readonly counts = signal<StudyCounts | null>(null);
   protected readonly previews = signal<ReadonlyMap<string, RatingPreview>>(new Map());
   protected readonly session = signal<StudySession | null>(null);
+
+  // Źródło bieżącej karty (5d, D-84): link widoczny po odsłonięciu (albo zawsze, jeśli notatka tak
+  // ustawia), panel obok karty; zasoby pobierane raz na sesję.
+  private readonly resources = signal<ReadonlyMap<string, SourceResource | 'missing'>>(new Map());
+  protected readonly sourceOpen = signal(false);
+  private panelCardId: string | undefined;
+  private readonly sourceButton = viewChild<ElementRef<HTMLButtonElement>>('sourceButton');
+  protected readonly sourceShown = computed(() => {
+    const s = this.session();
+    return sourceVisible(s?.current(), s?.revealed() ?? false);
+  });
+  protected readonly sourceEntry = computed(() => {
+    const id = this.session()?.current()?.sourceResourceId;
+    return id ? this.resources().get(id) : undefined;
+  });
+  protected readonly sourceResource = computed(() => {
+    const entry = this.sourceEntry();
+    return entry && entry !== 'missing' ? entry : null;
+  });
+  protected readonly sourceAnchor = computed(() =>
+    readAnchor(this.session()?.current()?.sourceAnchor),
+  );
 
   protected readonly sides = computed(() => {
     const card = this.session()?.current();
@@ -99,6 +127,20 @@ export class StudySessionPage implements OnInit {
     // Liczniki po każdym potwierdzeniu odpowiedzi przez serwer.
     effect(() => {
       if (this.outbox.confirmed() > 0) untracked(() => void this.refreshCounts());
+    });
+    // Zasób źródła pobierany, gdy link ma się pokazać (nie wcześniej: tytuł też może zdradzać).
+    effect(() => {
+      const id = this.session()?.current()?.sourceResourceId;
+      if (!id || !this.sourceShown()) return;
+      untracked(() => void this.loadResource(id));
+    });
+    // Nowa karta zamyka panel: źródło następnej karty mogłoby zdradzić jej odpowiedź.
+    effect(() => {
+      const cardId = this.session()?.current()?.id;
+      untracked(() => {
+        if (cardId !== this.panelCardId) this.sourceOpen.set(false);
+        this.panelCardId = cardId;
+      });
     });
     effect(() => {
       const err = this.session()?.error();
@@ -158,6 +200,28 @@ export class StudySessionPage implements OnInit {
     }
   }
 
+  private async loadResource(id: string): Promise<void> {
+    if (this.resources().has(id)) return;
+    let entry: SourceResource | 'missing';
+    try {
+      entry = await this.api.get('/api/v1/resources/{id}', { params: { id } });
+    } catch {
+      entry = 'missing'; // usunięty albo niedostępny: link zastępuje komunikat
+    }
+    this.resources.update((m) => new Map(m).set(id, entry));
+  }
+
+  protected toggleSource(): void {
+    if (this.sourceOpen()) this.closeSource();
+    else if (this.sourceShown() && this.sourceResource()) this.sourceOpen.set(true);
+  }
+
+  /** Zamknięcie panelu; fokus wraca na przycisk źródła (jeśli karta go jeszcze ma). */
+  protected closeSource(): void {
+    this.sourceOpen.set(false);
+    this.sourceButton()?.nativeElement.focus();
+  }
+
   protected reveal(): void {
     this.session()?.reveal();
   }
@@ -213,12 +277,21 @@ export class StudySessionPage implements OnInit {
     void this.refreshCounts();
   }
 
-  /** Skróty: spacja/Enter – odsłoń, 1–4 – ocena, z – cofnij. Nie działają w polach tekstowych i z modyfikatorami. */
+  /**
+   * Skróty: spacja/Enter – odsłoń, 1–4 – ocena, z – cofnij, s – źródło, Esc – zamknij źródło.
+   * Nie działają w polach tekstowych, z modyfikatorami ani w panelu źródła (tam spacja przewija).
+   */
   @HostListener('document:keydown', ['$event'])
   protected onKey(event: KeyboardEvent): void {
     const s = this.session();
     if (!s || event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
     const target = event.target instanceof Element ? event.target : null;
+    if (event.key === 'Escape' && this.sourceOpen() && !target?.closest('.cdk-overlay-container')) {
+      event.preventDefault();
+      this.closeSource();
+      return;
+    }
+    if (target?.closest('app-source-panel')) return;
     if (
       target?.closest('input, textarea, select, [contenteditable="true"], .cdk-overlay-container')
     )
@@ -227,6 +300,11 @@ export class StudySessionPage implements OnInit {
       if (target?.closest('button, a') && event.key === 'Enter') return; // Enter na przycisku: jego akcja
       event.preventDefault();
       s.reveal();
+      return;
+    }
+    if ((event.key === 's' || event.key === 'S') && this.sourceShown()) {
+      event.preventDefault();
+      this.toggleSource();
       return;
     }
     if (event.key === 'z' || event.key === 'Z') {

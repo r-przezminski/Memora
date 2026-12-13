@@ -33,7 +33,7 @@ import { TagsStore } from '../data/tags.store';
 import { TYPE_ICONS, type Note, type Resource, type ResourceItem } from '../data/types';
 import { confirm } from '../shared/dialogs';
 import { FolderSelect } from '../shared/folder-select';
-import { MarkdownView } from '../shared/markdown';
+import { documentHeadings, MarkdownView } from '../shared/markdown';
 import { TagPicker } from '../shared/tag-picker';
 import { anchorErrorKey, formatTime, parseTime, wrapCloze } from './note-utils';
 
@@ -120,6 +120,11 @@ export class NoteEditPage implements OnInit {
     return r
       ? { resourceType: r.type, mime: r.file?.mime ?? null, pages: r.extract?.pages ?? null }
       : null;
+  });
+  /** Nagłówki dokumentu źródłowego jako podpowiedzi kotwicy (te same slugi co w podglądzie, D-84). */
+  protected readonly headingOptions = computed(() => {
+    const r = this.sourceResource();
+    return r?.type === 'document' ? documentHeadings(r.bodyMd ?? '') : [];
   });
   protected readonly anchorKind = computed(() => {
     const t = this.anchorTarget();

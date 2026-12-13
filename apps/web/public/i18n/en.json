@@ -476,6 +476,20 @@
       "pending": "{n, plural, =0 {everything sent} one {# answer waiting to be sent} other {# answers waiting to be sent}}",
       "failed": "{n, plural, one {# rejected} other {# rejected}}",
       "retry": "Send now"
+    },
+    "sourcePanel": {
+      "open": "Source: {title}",
+      "loading": "Loading the source…",
+      "missing": "The source is unavailable (deleted?)",
+      "close": "Close source",
+      "newTab": "Open the source in a new tab",
+      "openLink": "Open page",
+      "noPlayer": "This video's player cannot be embedded.",
+      "diagramLater": "The diagram preview arrives with the diagram module (phase 6); the Mermaid source is below.",
+      "page": "Page {page}",
+      "time": "From {time}",
+      "heading": "Section: {slug}",
+      "node": "Node: {id}"
     }
   },
   "outbox": {

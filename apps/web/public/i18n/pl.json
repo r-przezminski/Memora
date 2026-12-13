@@ -476,6 +476,20 @@
       "pending": "{n, plural, =0 {wszystko wysłane} one {# odpowiedź czeka na wysłanie} few {# odpowiedzi czekają na wysłanie} many {# odpowiedzi czeka na wysłanie} other {# odpowiedzi czeka na wysłanie}}",
       "failed": "{n, plural, one {# odrzucona} few {# odrzucone} many {# odrzuconych} other {# odrzuconej}}",
       "retry": "Wyślij teraz"
+    },
+    "sourcePanel": {
+      "open": "Źródło: {title}",
+      "loading": "Wczytywanie źródła…",
+      "missing": "Źródło jest niedostępne (usunięte?)",
+      "close": "Zamknij źródło",
+      "newTab": "Otwórz źródło w nowej karcie",
+      "openLink": "Otwórz stronę",
+      "noPlayer": "Nie można osadzić odtwarzacza dla tego filmu.",
+      "diagramLater": "Podgląd diagramu pojawi się w module diagramów (faza 6); poniżej źródło Mermaid.",
+      "page": "Strona {page}",
+      "time": "Od {time}",
+      "heading": "Sekcja: {slug}",
+      "node": "Węzeł: {id}"
     }
   },
   "outbox": {

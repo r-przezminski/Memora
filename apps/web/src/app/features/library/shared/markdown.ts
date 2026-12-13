@@ -1,4 +1,14 @@
-import { Component, computed, input, ViewEncapsulation } from '@angular/core';
+import {
+  afterRenderEffect,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  input,
+  ViewEncapsulation,
+} from '@angular/core';
+import { DomSanitizer } from '@angular/platform-browser';
+import { uniqueSlugs } from '@memora/notes';
 import DOMPurify from 'dompurify';
 import MarkdownIt from 'markdown-it';
 
@@ -14,8 +24,38 @@ DOMPurify.addHook('afterSanitizeAttributes', (node) => {
   }
 });
 
+type Tokens = ReturnType<typeof md.parse>;
+
+/** Nagłówki dokumentu ze slugami (kolejność z dokumentu; ten sam algorytm co kotwice, D-84). */
+function headings(tokens: Tokens): { index: number; text: string; slug: string }[] {
+  const found = tokens.flatMap((t, index) => {
+    if (t.type !== 'heading_open') return [];
+    const inline = tokens[index + 1]?.children ?? [];
+    const text = inline
+      .filter((c) => c.type === 'text' || c.type === 'code_inline')
+      .map((c) => c.content)
+      .join('');
+    return [{ index, text }];
+  });
+  const slugs = uniqueSlugs(found.map((h) => h.text));
+  return found.map((h, i) => ({ ...h, slug: slugs[i] ?? '' }));
+}
+
+/**
+ * Markdown → bezpieczny HTML. Nagłówki dostają `data-heading-slug` (nie `id`: treść użytkownika nie
+ * może nadpisać identyfikatorów strony ani globalnych zmiennych okna).
+ */
 export function renderMarkdown(text: string): string {
-  return DOMPurify.sanitize(md.render(text), { USE_PROFILES: { html: true } });
+  const tokens = md.parse(text, {});
+  for (const h of headings(tokens)) tokens[h.index]?.attrSet('data-heading-slug', h.slug);
+  return DOMPurify.sanitize(md.renderer.render(tokens, md.options, {}), {
+    USE_PROFILES: { html: true },
+  });
+}
+
+/** Nagłówki dokumentu (tekst i slug) – podpowiedzi kotwic w edytorze notatki. */
+export function documentHeadings(text: string): { text: string; slug: string }[] {
+  return headings(md.parse(text, {})).map(({ text: t, slug }) => ({ text: t, slug }));
 }
 
 @Component({
@@ -84,6 +124,12 @@ export function renderMarkdown(text: string): string {
     .markdown pre code {
       padding: 0;
     }
+    .markdown .anchor-target {
+      background: color-mix(in oklch, var(--chart-4) 30%, transparent);
+      border-radius: var(--radius-sm);
+      outline: 4px solid color-mix(in oklch, var(--chart-4) 30%, transparent);
+      scroll-margin-top: 12px;
+    }
     .markdown :is(th, td) {
       border: 1px solid var(--border);
       padding: 4px 8px;
@@ -92,5 +138,29 @@ export function renderMarkdown(text: string): string {
 })
 export class MarkdownView {
   readonly text = input('');
-  protected readonly html = computed(() => renderMarkdown(this.text()));
+  /** Slug nagłówka do pokazania (kotwica źródła): przewinięcie i podświetlenie po renderze. */
+  readonly anchor = input<string | null>(null);
+  private readonly sanitizer = inject(DomSanitizer);
+  /**
+   * Wynik DOMPurify oznaczony jako zaufany: drugi sanitizer (Angulara) wycinałby atrybuty
+   * `data-heading-slug`, a nie dodaje ochrony ponad DOMPurify (test XSS w markdown.spec.ts).
+   */
+  protected readonly html = computed(() =>
+    this.sanitizer.bypassSecurityTrustHtml(renderMarkdown(this.text())),
+  );
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  constructor() {
+    afterRenderEffect(() => {
+      this.html();
+      const slug = this.anchor();
+      const root = this.host.nativeElement;
+      root.querySelector('.anchor-target')?.classList.remove('anchor-target');
+      if (!slug) return;
+      const target = root.querySelector<HTMLElement>(`[data-heading-slug="${CSS.escape(slug)}"]`);
+      if (!target) return;
+      target.classList.add('anchor-target');
+      target.scrollIntoView({ block: 'start' });
+    });
+  }
 }

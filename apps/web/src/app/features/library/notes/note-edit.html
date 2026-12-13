@@ -118,7 +118,18 @@
             [ngModel]="anchorInput()"
             (ngModelChange)="anchorInput.set($event)"
             [type]="kind === 'page' ? 'number' : 'text'"
+            [attr.list]="
+              kind === 'heading' && headingOptions().length ? 'note-anchor-headings' : null
+            "
+            autocomplete="off"
           />
+          @if (kind === 'heading' && headingOptions().length) {
+            <datalist id="note-anchor-headings">
+              @for (h of headingOptions(); track h.slug) {
+                <option [value]="h.slug">{{ h.text }}</option>
+              }
+            </datalist>
+          }
           <p hlmFieldDescription>{{ 'library.anchor.' + kind + 'Hint' | transloco }}</p>
           @if (anchor().error) {
             @let ae = anchorError();

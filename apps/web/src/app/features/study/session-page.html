@@ -50,54 +50,96 @@
   }
 
   @if (s.current(); as card) {
-    <section class="study" [attr.aria-label]="'study.card' | transloco">
-      <div hlmCard class="card">
-        <div hlmCardContent>
-          <section [attr.aria-label]="'study.front' | transloco">
-            <app-markdown [text]="sides()?.front ?? ''" />
-          </section>
-          @if (s.revealed()) {
-            <hr />
-            <section [attr.aria-label]="'study.back' | transloco" aria-live="polite">
-              <app-markdown [text]="sides()?.back ?? ''" />
+    <div class="study-layout" [class.with-source]="sourceOpen() && sourceResource()">
+      <section class="study" [attr.aria-label]="'study.card' | transloco">
+        <div hlmCard class="card">
+          <div hlmCardContent>
+            <section [attr.aria-label]="'study.front' | transloco">
+              <app-markdown [text]="sides()?.front ?? ''" />
             </section>
-          }
+            @if (s.revealed()) {
+              <hr />
+              <section [attr.aria-label]="'study.back' | transloco" aria-live="polite">
+                <app-markdown [text]="sides()?.back ?? ''" />
+              </section>
+            }
+          </div>
         </div>
-      </div>
 
-      <div class="actions">
-        @if (!s.revealed()) {
-          <button
-            hlmBtn
-            size="lg"
-            type="button"
-            class="reveal"
-            (click)="reveal()"
-            aria-keyshortcuts="Space Enter"
-          >
-            {{ 'study.show' | transloco }} <kbd>{{ 'study.space' | transloco }}</kbd>
-          </button>
-        } @else {
-          @for (r of ratings; track r) {
+        @if (sourceShown()) {
+          <div class="source-link">
+            @switch (sourceEntry()) {
+              @case (undefined) {
+                <span class="hint">{{ 'study.sourcePanel.loading' | transloco }}</span>
+              }
+              @case ('missing') {
+                <span class="hint">{{ 'study.sourcePanel.missing' | transloco }}</span>
+              }
+              @default {
+                <button
+                  #sourceButton
+                  hlmBtn
+                  variant="outline"
+                  size="sm"
+                  type="button"
+                  (click)="toggleSource()"
+                  [attr.aria-expanded]="sourceOpen()"
+                  aria-controls="study-source-panel"
+                  aria-keyshortcuts="s"
+                >
+                  <app-icon name="description" />
+                  <span class="truncate">{{
+                    'study.sourcePanel.open' | transloco: { title: sourceResource()?.title ?? '' }
+                  }}</span>
+                  <kbd>s</kbd>
+                </button>
+              }
+            }
+          </div>
+        }
+
+        <div class="actions">
+          @if (!s.revealed()) {
             <button
               hlmBtn
-              variant="outline"
+              size="lg"
               type="button"
-              class="rating r{{ r }}"
-              (click)="rate(r)"
-              [attr.aria-keyshortcuts]="r"
+              class="reveal"
+              (click)="reveal()"
+              aria-keyshortcuts="Space Enter"
             >
-              <span class="rating-body">
-                <span class="rating-name"
-                  >{{ 'study.rating.' + r | transloco }} <kbd>{{ r }}</kbd></span
-                >
-                <span class="rating-interval">{{ labels()[r] }}</span>
-              </span>
+              {{ 'study.show' | transloco }} <kbd>{{ 'study.space' | transloco }}</kbd>
             </button>
+          } @else {
+            @for (r of ratings; track r) {
+              <button
+                hlmBtn
+                variant="outline"
+                type="button"
+                class="rating r{{ r }}"
+                (click)="rate(r)"
+                [attr.aria-keyshortcuts]="r"
+              >
+                <span class="rating-body">
+                  <span class="rating-name"
+                    >{{ 'study.rating.' + r | transloco }} <kbd>{{ r }}</kbd></span
+                  >
+                  <span class="rating-interval">{{ labels()[r] }}</span>
+                </span>
+              </button>
+            }
           }
-        }
-      </div>
-    </section>
+        </div>
+      </section>
+      @if (sourceOpen() && sourceResource(); as r) {
+        <app-source-panel
+          id="study-source-panel"
+          [resource]="r"
+          [anchor]="sourceAnchor()"
+          (closed)="closeSource()"
+        />
+      }
+    </div>
   } @else if (s.done()) {
     <section class="done">
       <app-icon name="task_alt" size="48px" class="big" />
