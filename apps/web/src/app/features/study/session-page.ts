@@ -212,7 +212,8 @@ export class StudySessionPage implements OnInit {
 
   protected toggleSource(): void {
     if (this.sourceOpen()) this.closeSource();
-    else if (this.sourceShown() && this.sourceResource()) this.sourceOpen.set(true);
+    // Zasób może się jeszcze wczytywać: panel pokaże się, gdy dotrze (szablon czeka na zasób).
+    else if (this.sourceShown()) this.sourceOpen.set(true);
   }
 
   /** Zamknięcie panelu; fokus wraca na przycisk źródła (jeśli karta go jeszcze ma). */

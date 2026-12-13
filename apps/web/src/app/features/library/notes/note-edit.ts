@@ -27,13 +27,15 @@ import {
 import { ApiClient } from '../../../core/api/api-client';
 import { ApiProblem } from '../../../core/api/problem';
 import { AppIcon } from '../../../core/ui/icon';
+import type { AnchorOption } from '../../../core/modules/registry';
+import { ResourceContributions } from '../../../core/modules/resource-contributions';
 import { NotifyService } from '../../../core/ui/notify.service';
 import { FoldersStore } from '../data/folders.store';
 import { TagsStore } from '../data/tags.store';
 import { TYPE_ICONS, type Note, type Resource, type ResourceItem } from '../data/types';
 import { confirm } from '../shared/dialogs';
 import { FolderSelect } from '../shared/folder-select';
-import { documentHeadings, MarkdownView } from '../shared/markdown';
+import { MarkdownView } from '../shared/markdown';
 import { TagPicker } from '../shared/tag-picker';
 import { anchorErrorKey, formatTime, parseTime, wrapCloze } from './note-utils';
 
@@ -121,11 +123,9 @@ export class NoteEditPage implements OnInit {
       ? { resourceType: r.type, mime: r.file?.mime ?? null, pages: r.extract?.pages ?? null }
       : null;
   });
-  /** Nagłówki dokumentu źródłowego jako podpowiedzi kotwicy (te same slugi co w podglądzie, D-84). */
-  protected readonly headingOptions = computed(() => {
-    const r = this.sourceResource();
-    return r?.type === 'document' ? documentHeadings(r.bodyMd ?? '') : [];
-  });
+  protected readonly links = inject(ResourceContributions);
+  /** Podpowiedzi kotwicy z modułu obsługującego typ źródła (nagłówki, węzły…; D-86). */
+  protected readonly anchorOptions = signal<readonly AnchorOption[]>([]);
   protected readonly anchorKind = computed(() => {
     const t = this.anchorTarget();
     return t ? anchorKindFor(t) : null;
@@ -186,6 +186,10 @@ export class NoteEditPage implements OnInit {
   private async setSource(id: string, anchor?: Record<string, unknown> | null): Promise<void> {
     const r = await this.api.get('/api/v1/resources/{id}', { params: { id } });
     this.sourceResource.set(r);
+    this.anchorOptions.set([]);
+    void this.links.anchorOptions(r).then((options) => {
+      if (this.sourceResource()?.id === r.id) this.anchorOptions.set(options);
+    });
     const a = anchor as
       | Partial<{ type: string; id: string; page: number; seconds: number; slug: string }>
       | null

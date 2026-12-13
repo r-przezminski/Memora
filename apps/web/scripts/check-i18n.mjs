@@ -1,7 +1,9 @@
 // Spójność tłumaczeń (D-78): te same klucze w każdym języku oraz etykiety dla wszystkiego, co
 // edytor filtrów wyprowadza z rejestru pól (pola, wartości enumów, operatory, kotwice dat).
+// Słowniki modułów (zakresy Transloco, D-86: public/i18n/<moduł>/<lang>.json) też muszą mieć
+// te same klucze we wszystkich językach.
 // Uruchamiane w `pnpm test`; błąd przy brakach.
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import {
   FIELD_REGISTRY,
   NULL_OPERATORS,
@@ -10,8 +12,9 @@ import {
 } from '@memora/filters';
 
 const LANGS = ['pl', 'en'];
-const load = (lang) =>
-  JSON.parse(readFileSync(new URL(`../public/i18n/${lang}.json`, import.meta.url), 'utf8'));
+const I18N = new URL('../public/i18n/', import.meta.url);
+const load = (lang, scope = '') =>
+  JSON.parse(readFileSync(new URL(`${scope ? `${scope}/` : ''}${lang}.json`, I18N), 'utf8'));
 const flatten = (obj, prefix = '') =>
   Object.entries(obj).flatMap(([k, v]) =>
     v && typeof v === 'object' ? flatten(v, `${prefix}${k}.`) : [`${prefix}${k}`],
@@ -38,8 +41,34 @@ for (const lang of LANGS) {
       if (!dicts[other].has(key)) problems.push(`${other}: missing ${key} (present in ${lang})`);
   }
 }
+const scopes = readdirSync(I18N, { withFileTypes: true })
+  .filter((d) => d.isDirectory())
+  .map((d) => d.name);
+let scopedKeys = 0;
+for (const scope of scopes) {
+  const scoped = {};
+  for (const lang of LANGS) {
+    if (!existsSync(new URL(`${scope}/${lang}.json`, I18N))) {
+      problems.push(`${scope}: missing ${lang}.json`);
+      continue;
+    }
+    scoped[lang] = new Set(flatten(load(lang, scope)));
+  }
+  for (const lang of Object.keys(scoped))
+    for (const other of Object.keys(scoped))
+      if (other !== lang)
+        for (const key of scoped[lang])
+          if (!scoped[other].has(key))
+            problems.push(`${scope}/${other}: missing ${key} (present in ${lang})`);
+  scopedKeys += scoped.pl?.size ?? 0;
+}
+
 if (problems.length > 0) {
   console.error(problems.join('\n'));
   process.exit(1);
 }
-console.log(`i18n ok (${dicts.pl.size} keys)`);
+console.log(
+  `i18n ok (${dicts.pl.size} keys` +
+    (scopes.length ? `; scopes ${scopes.join(', ')}: ${scopedKeys} keys` : '') +
+    ')',
+);

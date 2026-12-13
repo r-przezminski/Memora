@@ -225,7 +225,8 @@
       "reprocess": "Process again",
       "updated": "Updated {date}",
       "deleteTitle": "Delete resource?",
-      "deleteBody": "\"{title}\" will be removed from the library. Notes keep the link but cannot open the source."
+      "deleteBody": "\"{title}\" will be removed from the library. Notes keep the link but cannot open the source.",
+      "openEditor": "Open in the editor"
     },
     "notes": {
       "new": "New note",

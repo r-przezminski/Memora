@@ -122,6 +122,7 @@ test('Lighthouse accessibility ≥ 90 on the main screens; axe finds no serious 
   await page.goto(`${BASE}/study/session?source=all`);
   await expect(page.locator('.card')).toBeVisible();
   await page.keyboard.press('Space');
+  await expect(page.getByRole('button', { name: /Źródło: Cykl Krebsa/ })).toBeVisible();
   await page.keyboard.press('s');
   await expect(page.locator('app-source-panel .anchor-target')).toBeVisible();
   const sessionScan = await new AxeBuilder({ page }).analyze();

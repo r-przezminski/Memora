@@ -1,19 +1,70 @@
 import type { IconName } from '../ui/icon';
-import { InjectionToken } from '@angular/core';
+import { InjectionToken, type Type } from '@angular/core';
+import type { SourceAnchor } from '@memora/notes';
+import type { ResponseOf } from '../api/api-client';
 import type { LoadChildrenCallback, Route, Routes } from '@angular/router';
 import { authGuard } from '../auth/guards';
 
-// Rejestr modułów (pkt 2 specyfikacji): trasa i pozycja menu w jednym wpisie. Routing i menu
-// powstają wyłącznie z rejestru, więc nowy moduł (np. diagramy w fazie 6) dodaje się jednym
-// wpisem, bez zmian w powłoce.
+// Rejestr modułów (pkt 2 specyfikacji): trasa, pozycja menu i obsługa typów zasobów w jednym
+// wpisie. Routing, menu i widoki zasobów powstają wyłącznie z rejestru, więc nowy moduł (np.
+// diagramy w fazie 6) dodaje się jednym wpisem, bez zmian w powłoce i w innych modułach.
 
 export interface ModuleNav {
   /** Klucz tłumaczenia etykiety. */
   readonly labelKey: string;
-  /** Nazwa ikony Material Symbols. */
+  /** Nazwa ikony (AppIcon). */
   readonly icon: IconName;
   /** Kolejność w menu (rosnąco). */
   readonly order: number;
+}
+
+/** Pełny zasób z API (GET /resources/{id}). */
+export type ResourceDto = ResponseOf<'/api/v1/resources/{id}', 'get'>;
+
+/** Gdzie wyświetlany jest widok zasobu. */
+export type ResourceViewContext = 'library' | 'study';
+
+/**
+ * Kontrakt widoku zasobu zgłoszonego przez moduł (D-86): komponent dostaje te wejścia przez
+ * NgComponentOutlet. Kotwica tylko w nauce (źródło karty), w bibliotece null.
+ */
+export interface ResourceViewInputs {
+  readonly resource: ResourceDto;
+  readonly anchor: SourceAnchor | null;
+  readonly context: ResourceViewContext;
+}
+
+/** Podpowiedź kotwicy w edytorze notatki (wartość wpisywana w pole i czytelny opis). */
+export interface AnchorOption {
+  readonly value: string;
+  readonly label: string;
+}
+
+/** Strony edycji zasobów danego typu, jeśli moduł ma własny edytor. */
+export interface ResourceEditorLinks {
+  /** Edycja istniejącego zasobu. */
+  edit(id: string): string;
+  /** Nowy zasób (opcjonalnie od razu w folderze). */
+  create(folderId: string | null): {
+    readonly path: string;
+    readonly query: Readonly<Record<string, string | null>>;
+  };
+}
+
+/**
+ * Wkład modułu dla typu zasobu (punkt rozszerzeń, D-86): biblioteka, nauka i edytor notatki pytają
+ * rejestr ogólnie, więc moduł (np. diagramy) dodaje obsługę typu bez zmian w tych ekranach.
+ * Komponenty i dane ładowane leniwie (osobne chunki modułu).
+ */
+export interface ResourceContribution {
+  /** Typ zasobu (resources.type). */
+  readonly type: string;
+  /** Widok zasobu: panel źródła w nauce i podgląd na stronie zasobu w bibliotece. */
+  readonly view?: () => Promise<Type<unknown>>;
+  /** Własny edytor zamiast ogólnej strony zasobu w bibliotece. */
+  readonly editor?: ResourceEditorLinks;
+  /** Podpowiedzi kotwic przy notatce z tym zasobem jako źródłem. */
+  readonly anchorOptions?: (resource: ResourceDto) => Promise<readonly AnchorOption[]>;
 }
 
 export interface FeatureModule {
@@ -27,6 +78,8 @@ export interface FeatureModule {
    */
   readonly access: 'auth' | 'public';
   readonly nav?: ModuleNav;
+  /** Obsługa typów zasobów (widoki, edytor, kotwice); patrz ResourceContribution. */
+  readonly resources?: readonly ResourceContribution[];
 }
 
 export const MODULE_REGISTRY = new InjectionToken<readonly FeatureModule[]>('MODULE_REGISTRY');

@@ -28,6 +28,16 @@ export const APP_MODULES: readonly FeatureModule[] = [
     access: 'auth',
     nav: { labelKey: 'nav.library', icon: 'local_library', order: 10 },
     loadChildren: () => import('./features/library/library.routes').then((m) => m.LIBRARY_ROUTES),
+    resources: [
+      {
+        // Kotwice dokumentu: slugi nagłówków (te same, które nadaje podgląd Markdown; D-84).
+        type: 'document',
+        anchorOptions: async (r) =>
+          (await import('./features/library/shared/markdown'))
+            .documentHeadings(r.bodyMd ?? '')
+            .map((h) => ({ value: h.slug, label: h.text })),
+      },
+    ],
   },
   {
     id: 'settings',

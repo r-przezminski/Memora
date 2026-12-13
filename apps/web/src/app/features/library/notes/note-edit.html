@@ -96,7 +96,7 @@
     @if (sourceResource(); as r) {
       <div class="source">
         <app-icon [name]="icons[r.type]" />
-        <a [routerLink]="['/library/resources', r.id]">{{ r.title }}</a>
+        <a [routerLink]="links.editLink(r.type, r.id)">{{ r.title }}</a>
         <button
           hlmBtn
           variant="ghost"
@@ -118,15 +118,13 @@
             [ngModel]="anchorInput()"
             (ngModelChange)="anchorInput.set($event)"
             [type]="kind === 'page' ? 'number' : 'text'"
-            [attr.list]="
-              kind === 'heading' && headingOptions().length ? 'note-anchor-headings' : null
-            "
+            [attr.list]="anchorOptions().length ? 'note-anchor-options' : null"
             autocomplete="off"
           />
-          @if (kind === 'heading' && headingOptions().length) {
-            <datalist id="note-anchor-headings">
-              @for (h of headingOptions(); track h.slug) {
-                <option [value]="h.slug">{{ h.text }}</option>
+          @if (anchorOptions().length) {
+            <datalist id="note-anchor-options">
+              @for (o of anchorOptions(); track o.value) {
+                <option [value]="o.value">{{ o.label }}</option>
               }
             </datalist>
           }

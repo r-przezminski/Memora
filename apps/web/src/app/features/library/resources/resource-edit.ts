@@ -24,6 +24,7 @@ import { ApiClient } from '../../../core/api/api-client';
 import { ApiProblem } from '../../../core/api/problem';
 import { LanguageService } from '../../../core/i18n/i18n';
 import { AppIcon } from '../../../core/ui/icon';
+import { ResourceContributions, ResourceView } from '../../../core/modules/resource-contributions';
 import { NotifyService } from '../../../core/ui/notify.service';
 import { ProgressLine } from '../../../core/ui/progress-line';
 import { FoldersStore } from '../data/folders.store';
@@ -58,6 +59,7 @@ const POLL_MS = 1500;
     HlmTextareaImports,
     AppIcon,
     ProgressLine,
+    ResourceView,
     FolderSelect,
     TagPicker,
     MarkdownEditor,
@@ -82,6 +84,14 @@ export class ResourceEditPage implements OnInit, OnDestroy {
   private readonly tagsStore = inject(TagsStore);
   protected readonly lang = inject(LanguageService).lang;
   protected readonly icons = TYPE_ICONS;
+  protected readonly links = inject(ResourceContributions);
+  /** Własny edytor modułu dla typu zasobu (D-86), jeśli inny niż ta strona. */
+  protected readonly ownEditor = computed(() => {
+    const r = this.resource();
+    if (!r) return null;
+    const link = this.links.editLink(r.type, r.id);
+    return link === `/library/resources/${r.id}` ? null : link;
+  });
 
   protected readonly resource = signal<Resource | null>(null);
   protected readonly kind = computed<ResourceType>(() => {

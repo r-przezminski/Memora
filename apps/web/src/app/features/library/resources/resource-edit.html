@@ -160,6 +160,16 @@
 
 @if (resource(); as r) {
   <section class="details" [attr.aria-label]="'library.resource.details' | transloco">
+    @if (ownEditor(); as editor) {
+      <div>
+        <a hlmBtn variant="outline" [routerLink]="editor">
+          <app-icon name="edit" />{{ 'library.resource.openEditor' | transloco }}
+        </a>
+      </div>
+    }
+    @if (links.hasView(r.type)) {
+      <app-resource-view [resource]="r" context="library" />
+    }
     @if (processing()) {
       <div role="status" class="grid gap-2">
         <app-progress-line [label]="'library.status.processing' | transloco" />

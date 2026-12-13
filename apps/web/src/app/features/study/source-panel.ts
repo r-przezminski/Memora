@@ -18,6 +18,7 @@ import type { SourceAnchor } from '@memora/notes';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
 import { ApiClient } from '../../core/api/api-client';
+import { ResourceContributions, ResourceView } from '../../core/modules/resource-contributions';
 import { AppIcon } from '../../core/ui/icon';
 import { NotifyService } from '../../core/ui/notify.service';
 import { ProgressLine } from '../../core/ui/progress-line';
@@ -47,6 +48,7 @@ let nextId = 0;
     AppIcon,
     ProgressLine,
     MarkdownView,
+    ResourceView,
     RouterLink,
     TranslocoPipe,
   ],
@@ -68,7 +70,7 @@ let nextId = 0;
         hlmBtn
         variant="ghost"
         size="icon-sm"
-        [routerLink]="['/library/resources', resource().id]"
+        [routerLink]="links.editLink(resource().type, resource().id)"
         target="_blank"
         [attr.aria-label]="'study.sourcePanel.newTab' | transloco"
         [hlmTooltip]="'study.sourcePanel.newTab' | transloco"
@@ -90,79 +92,86 @@ let nextId = 0;
     </header>
 
     <div class="body">
-      @switch (view()) {
-        @case ('document') {
-          <app-markdown [text]="resource().bodyMd ?? ''" [anchor]="headingSlug()" />
-        }
-        @case ('video') {
-          @if (player(); as src) {
-            <div class="player">
-              <iframe
-                [src]="src"
-                [title]="resource().title"
-                sandbox="allow-scripts allow-same-origin allow-presentation allow-popups"
-                referrerpolicy="strict-origin-when-cross-origin"
-                allow="fullscreen; picture-in-picture; encrypted-media"
-              ></iframe>
-            </div>
-          } @else {
-            <p class="hint">{{ 'study.sourcePanel.noPlayer' | transloco }}</p>
+      <!-- Widok z modułu obsługującego typ (D-86); bez niego widoki poniżej. -->
+      <app-resource-view [resource]="resource()" [anchor]="anchor()" context="study">
+        @switch (view()) {
+          @case ('document') {
+            <app-markdown [text]="resource().bodyMd ?? ''" [anchor]="headingSlug()" />
           }
-          @if (resource().url; as url) {
-            <a [href]="url" target="_blank" rel="noopener noreferrer nofollow" class="break-all">{{
-              url
-            }}</a>
-          }
-        }
-        @case ('pdf') {
-          @if (inlineUrl(); as src) {
-            <iframe class="pdf" [src]="src" [title]="resource().title"></iframe>
-          } @else if (loading()) {
-            <app-progress-line [label]="'common.loading' | transloco" />
-          }
-        }
-        @case ('image') {
-          @if (imageUrl(); as src) {
-            <img [src]="src" [alt]="resource().title" class="image" />
-          } @else if (loading()) {
-            <app-progress-line [label]="'common.loading' | transloco" />
-          }
-        }
-        @case ('link') {
-          @if (resource().link; as link) {
-            @if (link.siteName) {
-              <p class="hint">{{ link.siteName }}</p>
+          @case ('video') {
+            @if (player(); as src) {
+              <div class="player">
+                <iframe
+                  [src]="src"
+                  [title]="resource().title"
+                  sandbox="allow-scripts allow-same-origin allow-presentation allow-popups"
+                  referrerpolicy="strict-origin-when-cross-origin"
+                  allow="fullscreen; picture-in-picture; encrypted-media"
+                ></iframe>
+              </div>
+            } @else {
+              <p class="hint">{{ 'study.sourcePanel.noPlayer' | transloco }}</p>
             }
-            @if (link.description) {
-              <p>{{ link.description }}</p>
+            @if (resource().url; as url) {
+              <a
+                [href]="url"
+                target="_blank"
+                rel="noopener noreferrer nofollow"
+                class="break-all"
+                >{{ url }}</a
+              >
             }
           }
-          @if (resource().url; as url) {
-            <a
-              hlmBtn
-              variant="outline"
-              [href]="url"
-              target="_blank"
-              rel="noopener noreferrer nofollow"
-            >
-              <app-icon name="open_in_new" />{{ 'study.sourcePanel.openLink' | transloco }}
-            </a>
-            <p class="hint break-all">{{ url }}</p>
+          @case ('pdf') {
+            @if (inlineUrl(); as src) {
+              <iframe class="pdf" [src]="src" [title]="resource().title"></iframe>
+            } @else if (loading()) {
+              <app-progress-line [label]="'common.loading' | transloco" />
+            }
+          }
+          @case ('image') {
+            @if (imageUrl(); as src) {
+              <img [src]="src" [alt]="resource().title" class="image" />
+            } @else if (loading()) {
+              <app-progress-line [label]="'common.loading' | transloco" />
+            }
+          }
+          @case ('link') {
+            @if (resource().link; as link) {
+              @if (link.siteName) {
+                <p class="hint">{{ link.siteName }}</p>
+              }
+              @if (link.description) {
+                <p>{{ link.description }}</p>
+              }
+            }
+            @if (resource().url; as url) {
+              <a
+                hlmBtn
+                variant="outline"
+                [href]="url"
+                target="_blank"
+                rel="noopener noreferrer nofollow"
+              >
+                <app-icon name="open_in_new" />{{ 'study.sourcePanel.openLink' | transloco }}
+              </a>
+              <p class="hint break-all">{{ url }}</p>
+            }
+          }
+          @case ('diagram') {
+            <p class="hint">{{ 'study.sourcePanel.diagramLater' | transloco }}</p>
+            <pre class="code">{{ resource().bodyMd ?? '' }}</pre>
+          }
+          @default {
+            @if (resource().file; as file) {
+              <p class="hint">{{ file.originalName }} · {{ file.mime }}</p>
+              <button hlmBtn variant="outline" type="button" (click)="download()">
+                <app-icon name="download" />{{ 'library.resource.download' | transloco }}
+              </button>
+            }
           }
         }
-        @case ('diagram') {
-          <p class="hint">{{ 'study.sourcePanel.diagramLater' | transloco }}</p>
-          <pre class="code">{{ resource().bodyMd ?? '' }}</pre>
-        }
-        @default {
-          @if (resource().file; as file) {
-            <p class="hint">{{ file.originalName }} · {{ file.mime }}</p>
-            <button hlmBtn variant="outline" type="button" (click)="download()">
-              <app-icon name="download" />{{ 'library.resource.download' | transloco }}
-            </button>
-          }
-        }
-      }
+      </app-resource-view>
       @if (resource().description; as d) {
         <p class="hint">{{ d }}</p>
       }
@@ -245,6 +254,7 @@ export class SourcePanel {
   readonly closed = output();
 
   private readonly api = inject(ApiClient);
+  protected readonly links = inject(ResourceContributions);
   private readonly notify = inject(NotifyService);
   private readonly sanitizer = inject(DomSanitizer);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);

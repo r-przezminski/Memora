@@ -30,11 +30,8 @@
             <app-icon name="style" />{{ 'library.notes.new' | transloco }}
           </a>
           @for (type of types; track type) {
-            <a
-              hlmDropdownMenuItem
-              routerLink="/library/resources/new"
-              [queryParams]="{ type, folder: folderId() }"
-            >
+            @let create = links.createLink(type, folderId());
+            <a hlmDropdownMenuItem [routerLink]="create.path" [queryParams]="create.query">
               <app-icon [name]="icons[type]" />{{ 'library.type.' + type | transloco }}
             </a>
           }
@@ -79,7 +76,7 @@
         <ul class="list">
           @for (item of resources.items(); track item.id) {
             <li>
-              <a [routerLink]="['/library/resources', item.id]" class="row">
+              <a [routerLink]="links.editLink(item.type, item.id)" class="row">
                 <app-icon
                   [name]="item.embedProvider ? 'smart_display' : icons[item.type]"
                   size="20px"

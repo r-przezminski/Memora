@@ -17,6 +17,7 @@ import { AppIcon } from '../../core/ui/icon';
 import { ProgressLine } from '../../core/ui/progress-line';
 import { ApiClient } from '../../core/api/api-client';
 import { LanguageService } from '../../core/i18n/i18n';
+import { ResourceContributions } from '../../core/modules/resource-contributions';
 import { NotifyService } from '../../core/ui/notify.service';
 import { FoldersStore } from './data/folders.store';
 import { CursorPager, formatCount } from './data/pager';
@@ -79,6 +80,7 @@ export class LibraryPage implements OnInit {
 
   protected readonly types = RESOURCE_TYPES;
   protected readonly icons = TYPE_ICONS;
+  protected readonly links = inject(ResourceContributions);
   protected readonly folderId = computed(() => this.folder() ?? null);
   protected readonly activeTab = computed<Tab>(() =>
     this.tab() === 'cards' ? 'cards' : 'resources',

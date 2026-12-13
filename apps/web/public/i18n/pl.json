@@ -225,7 +225,8 @@
       "reprocess": "Przetwórz ponownie",
       "updated": "Zmieniono {date}",
       "deleteTitle": "Usunąć zasób?",
-      "deleteBody": "„{title}” zniknie z biblioteki. Notatki zachowają powiązanie, ale nie otworzą źródła."
+      "deleteBody": "„{title}” zniknie z biblioteki. Notatki zachowają powiązanie, ale nie otworzą źródła.",
+      "openEditor": "Otwórz w edytorze"
     },
     "notes": {
       "new": "Nowa notatka",
