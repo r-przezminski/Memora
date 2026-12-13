@@ -391,3 +391,19 @@ Niezweryfikowane lub otwarte po fazie 6:
 - ostrzeżenia buildu o zależnościach Mermaida w CommonJS (bez wpływu na działanie);
 - lista diagramów oznacza „bez fiszek” najwyżej 200 diagramów naraz;
 - testy przeglądarkowe nadal poza CI; uruchamiać przy wyłączonym podglądzie deweloperskim (D-89).
+
+Faza 7, etap 7a (RODO: kopia i usunięcie konta): **zamknięty** (stan na 2026-12-13):
+
+- ✅ `DELETE /api/v1/me` z hasłem i frazą `DELETE` (D-91):
+  - dane usuwane od razu w jednej transakcji (kaskady po `user_id`, tokeny `auth_verifications`);
+  - worker (kolejka `account`) usuwa pliki z S3 (prefiks `<userId>/`), zadania ze wszystkich kolejek i klucze Redisa, ale tylko wtedy, gdy konta już nie ma;
+  - sekcja „Twoje dane” w ustawieniach: kopia natywna JSON z pobraniem i usunięcie konta (hasło, „rozumiem”, dialog destrukcyjny, czyszczenie `localStorage` konta).
+- ✅ Test braku pozostałości (`account-deletion.spec.ts`): tabele z `user_id` z `information_schema`, S3, kolejki i Redis puste, drugie konto nietknięte. Sprawdzony mutacyjnie (S3, kolejki, tokeny: 3/3 wykryte). Macierz izolacji obejmuje `DELETE /me`. Cały `test:db`: **262/262**.
+- ✅ Testy web: 83 (`forgetAccountData`, oczekiwanie na eksport, wybór ostatniej kopii; test typów klienta z ciałem `DELETE /me`). Playwright: 6 testów (Lighthouse a11y na 13 ekranach, w tym ustawieniach). Build bez zone.js, startowy JS 349 kB.
+- ✅ Smoke na lokalnym stacku (API, worker, compose) na jednorazowym koncie:
+  - kopia przygotowana, data w języku interfejsu, plik pobrany z presigned URL (JSON: 1 folder, 1 notatka);
+  - złe hasło → komunikat przy polu, konto zostaje;
+  - usunięcie → logowanie z komunikatem;
+  - przed usunięciem dane w 9 tabelach, 1 obiekt S3 i 1 klucz Redisa; po usunięciu 0/0/0; logowanie → 401; w `localStorage` tylko język i motyw.
+  - Znalezione i poprawione: data kopii w formacie angielskim, przycisk potwierdzenia bez wariantu destrukcyjnego (nowa opcja `destructive` wspólnego dialogu).
+- ⚠️ Ryzyka resztkowe: plik wgrany presigned POST-em po sprzątaniu (sprzątanie osieroconych prefiksów: 7b), kopie zapasowe (7d), `userId` w logach (7e).

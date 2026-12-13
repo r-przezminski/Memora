@@ -634,3 +634,28 @@ Odpowiedzi właściciela na pytania planu fazy 2 (2026-12-12): zgoda na wszystki
   - Interfejs (`e2e/diagrams.spec.ts`): lista modułu i ten sam filtr w bibliotece.
 - **E2E ścieżki modułu:** edytor z podglądem na żywo → zapis Ctrl+S → „bez fiszek” na liście i w bibliotece → „Nowa fiszka z węzła” z kotwicą → diagram znika z „bez fiszek” → w nauce panel źródła z podświetlonym węzłem. W tym samym pliku testy XSS (D-89), jedno konto.
 - **Dostępność:** Lighthouse 100 na 13 ekranach (z listą i edytorem diagramów); axe bez poważnych naruszeń, także w ciemnym motywie diagramów (`docs/a11y/phase6-lighthouse.md`).
+
+**D-91: usunięcie konta i kopia danych (RODO)** (etap 7a).
+
+- **API:** `DELETE /api/v1/me` z ciałem `{ password, confirm: "DELETE" }` → 202.
+  - Hasło sprawdzane hashem z `auth_accounts` (dostawca `credential`, funkcja haszująca Better Auth): sama sesja nie wystarcza. Złe hasło → 403 `INVALID_PASSWORD`, brak frazy → 400. Trasa nie ma parametru id, więc dotyczy wyłącznie zalogowanego (przypadek w macierzy izolacji).
+  - Kolejność: najpierw trwałe zadanie `account` w kolejce (przeżyje awarię API), potem jedna transakcja usuwa tokeny `auth_verifications` (po mailu i po id) i wiersz `users`. Resztę usuwają kaskady po `user_id`: sesje, konta auth, dane domenowe, `review_logs` (wyzwalacz append-only blokuje tylko `UPDATE`), zadania importu i eksportu. Sesja przestaje działać od razu.
+- **Worker (kolejka `account`):**
+  - czeka, aż wiersza `users` nie ma, więc nigdy nie sprząta istniejącego konta (po 10 min bez usunięcia kończy bez sprzątania);
+  - czeka na koniec aktywnych zadań użytkownika;
+  - potem usuwa jego zadania ze wszystkich kolejek, obiekty S3 z prefiksem `<userId>/` (`removePrefix` przyjmuje wyłącznie prefiks w postaci UUID ze „/”) i klucze Redisa z `userId` (limity, blokady).
+  - Każdy krok da się powtórzyć bez szkody. Zadanie przechowuje tylko id i czas (bez maila) i znika po wykonaniu.
+- **Przeglądarka:** sekcja „Twoje dane” w ustawieniach.
+  - Kopia: eksport natywny JSON (ten sam format, który przywraca import), postęp, pobranie przez presigned URL; trwający eksport jest podejmowany po odświeżeniu strony.
+  - Usunięcie: hasło, pole „rozumiem” i dialog `alertdialog` z przyciskiem destrukcyjnym.
+  - Po usunięciu: wyczyszczona skrzynka odpowiedzi i klucze konta w `localStorage` (`forgetAccountData`); preferencje urządzenia (język, motyw) zostają.
+- **Test braku pozostałości** (`test/e2e/account-deletion.spec.ts`, PostgreSQL 17, Redis i MinIO):
+  - dwa konta z danymi w każdym obszarze; lista tabel z `user_id` brana z `information_schema`, więc nowa tabela trafia do testu sama;
+  - po usunięciu A: 0 wierszy A w każdej tabeli, 0 tokenów, pusty prefiks S3, brak zadań A w kolejkach (także celowo dodanego opóźnionego), brak kluczy Redisa, logowanie nie działa;
+  - konto B bez zmian (wiersze i pliki).
+  - Sprawdzone mutacyjnie: bez usuwania plików z S3, bez czyszczenia kolejek i bez usuwania tokenów test pada.
+- **Ryzyka resztkowe (do kolejnych etapów):**
+  - presigned POST wydany przed usunięciem (ważny `PRESIGN_TTL_SEC`, domyślnie 5 min) pozwala wgrać plik pod prefiks już po sprzątaniu; sprzątanie osieroconych prefiksów w 7b;
+  - kopie zapasowe zawierają usunięte konto do końca ich retencji (7d);
+  - logi zawierają `userId` (pseudonim, bez maila); retencja logów w 7e;
+  - skrzynka odpowiedzi w innych przeglądarkach i na innych urządzeniach zostaje do ich następnego zalogowania (wysyłka dostaje 401).
