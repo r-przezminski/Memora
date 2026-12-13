@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect, test } from './csp';
 import { newAccount, registerAndSignIn } from './support';
 
 // Akceptacja fazy 6 (D-89, D-90), jedno konto na plik (limit żądań auth na IP), testy po kolei:

@@ -1,4 +1,5 @@
-import { expect, test, type Page, type Request } from '@playwright/test';
+import type { Page, Request } from '@playwright/test';
+import { expect, test } from './csp';
 import { newAccount, registerAndSignIn } from './support';
 
 // Akceptacja fazy 5 (prawdziwy stack): notatka → karta w kolejce → odpowiedź → licznik spada →

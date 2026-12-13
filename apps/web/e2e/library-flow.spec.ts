@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './csp';
 import { newAccount, registerAndSignIn } from './support';
 
 // Kryterium fazy 4: logowanie → folder → notatka → filtr → lista (prawdziwy stack).

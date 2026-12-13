@@ -58,6 +58,7 @@ export async function createTestApp(
     RATE_LIMIT_AUTH: '100000',
     RATE_LIMIT_API: '100000',
     RATE_LIMIT_ANSWERS: '100000',
+    RATE_LIMIT_ACCOUNT: '100000',
     RATE_LIMIT_PREFIX: `t${randomUUID().slice(0, 8)}`,
     // Testy nie łączą się z internetem; testy linków włączają pobieranie z polityką testową.
     LINK_FETCH_ENABLED: 'false',

@@ -1,6 +1,7 @@
 import { v7 as uuidv7 } from 'uuid';
 import { afterAll, describe, expect, it } from 'vitest';
 import { ORIGIN, PASSWORD, registeredUser, signIn } from '../support/auth.js';
+import { JobsService } from '../../src/jobs/jobs.module.js';
 import { createTestApp, e2eAvailable, type TestApp } from '../support/e2e.js';
 
 // Etap 1e: rate limiting w Redisie i limity liczby rekordów, na prawdziwej aplikacji.
@@ -46,6 +47,34 @@ describe.skipIf(!e2eAvailable)('rate limiting', () => {
     expect((await t.agent().get('/api/auth/get-session')).status).toBe(200);
   });
 
+  it('auth routes with an e-mail: limited per account across IPs; key without the address', async () => {
+    const t = await app({ RATE_LIMIT_ACCOUNT: '3', TRUST_PROXY: 'true' });
+    const { email } = await registeredUser(t); // rejestracja + logowanie = 2 próby tego konta
+    const from = (ip: string, e = email) =>
+      t
+        .agent()
+        .post('/api/auth/sign-in/email')
+        .set('origin', ORIGIN)
+        .set('x-forwarded-for', ip)
+        .send({ email: e, password: `${PASSWORD}-wrong` });
+    expect((await from('198.51.100.1')).status).toBe(401);
+    // Czwarta próba z kolejnego adresu IP: limit konta, także dla innej wielkości liter.
+    expectRateLimited(await from('198.51.100.2', email.toUpperCase()));
+    expectRateLimited(
+      await t
+        .agent()
+        .post('/api/auth/request-password-reset')
+        .set('origin', ORIGIN)
+        .set('x-forwarded-for', '198.51.100.3')
+        .send({ email, redirectTo: `${ORIGIN}/auth/reset` }),
+    );
+    // Inne konto i nieistniejące konto mają własne koszyki.
+    expect((await from('198.51.100.4', `other${Date.now()}@example.test`)).status).toBe(401);
+    const keys = await t.app.get(JobsService).keys(`${t.env.RATE_LIMIT_PREFIX}:account:*`);
+    expect(keys.length).toBe(2);
+    expect(keys.join(' ')).not.toContain('@');
+  });
+
   it('API routes: limited per user (other users unaffected); healthcheck not limited', async () => {
     const t = await app({ RATE_LIMIT_API: '5' });
     const u1 = await registeredUser(t); // 1 × GET /me w helperze
@@ -86,8 +115,12 @@ describe.skipIf(!e2eAvailable)('rate limiting', () => {
       RATE_LIMIT_API: '1',
     });
     const { agent } = await registeredUser(t);
-    expect((await agent.get('/api/v1/me')).status).toBe(200);
-    expect((await agent.get('/api/v1/me')).status).toBe(200);
+    // Przy zerwanym połączeniu limiter nie czeka na ponowne łączenie (bez sekund na żądanie).
+    for (let i = 0; i < 3; i++) {
+      const started = Date.now();
+      expect((await agent.get('/api/v1/me')).status).toBe(200);
+      expect(Date.now() - started).toBeLessThan(1000);
+    }
     expect((await t.agent().get('/api/health')).status).toBe(503);
   });
 });

@@ -47,6 +47,12 @@ export const envSchema = z.object({
   RATE_LIMIT_WINDOW_SEC: z.coerce.number().int().min(1).max(3600).default(60),
   /** Trasy auth zmieniające stan (logowanie, rejestracja, reset hasła): na adres IP. */
   RATE_LIMIT_AUTH: z.coerce.number().int().min(1).default(10),
+  /**
+   * Trasy auth z adresem e-mail (logowanie, rejestracja, reset, ponowna weryfikacja): na konto,
+   * niezależnie od IP (zgadywanie hasła z wielu adresów, D-93), w osobnym, dłuższym oknie.
+   */
+  RATE_LIMIT_ACCOUNT: z.coerce.number().int().min(1).default(20),
+  RATE_LIMIT_ACCOUNT_WINDOW_SEC: z.coerce.number().int().min(1).max(86_400).default(900),
   /** Pozostałe trasy API: na użytkownika. */
   RATE_LIMIT_API: z.coerce.number().int().min(1).default(300),
   /** Odpowiedzi w nauce (POST /study/answer): na użytkownika. */
@@ -159,9 +165,65 @@ export class InvalidEnvError extends Error {
   }
 }
 
+/** Wartości z `.env.example`: dopuszczalne lokalnie, nigdy w produkcji. */
+const EXAMPLE_SECRETS = new Set([
+  'dev-only-secret-change-me-0123456789abcdef',
+  'memora_dev_secret',
+]);
+
+/**
+ * Reguły spójności i produkcji (D-93), poza schematem pól:
+ * - CORS: tylko pełne originy (schemat, host, port), nigdy „*” (ciasteczka sesji);
+ * - produkcja: publiczne adresy API, frontu, CORS i S3 przez https (ciasteczka Secure, HSTS,
+ *   brak mieszanej treści), bez transportu poczty w pamięci i bez sekretów z `.env.example`.
+ */
+export function envIssues(env: Env): { path: PropertyKey[]; message: string }[] {
+  const issues: { path: PropertyKey[]; message: string }[] = [];
+  const isOrigin = (o: string) => {
+    try {
+      return new URL(o).origin === o;
+    } catch {
+      return false;
+    }
+  };
+  env.CORS_ORIGINS.forEach((o, i) => {
+    if (!isOrigin(o))
+      issues.push({
+        path: ['CORS_ORIGINS', i],
+        message: `"${o}" is not an origin (scheme://host[:port])`,
+      });
+  });
+  if (env.NODE_ENV !== 'production') return issues;
+  const https = (path: string, url: string) => {
+    if (new URL(url).protocol !== 'https:')
+      issues.push({ path: [path], message: 'must use https in production' });
+  };
+  https('APP_URL', env.APP_URL);
+  https('WEB_URL', env.WEB_URL);
+  env.CORS_ORIGINS.forEach((o, i) => {
+    if (isOrigin(o) && new URL(o).protocol !== 'https:')
+      issues.push({ path: ['CORS_ORIGINS', i], message: 'must use https in production' });
+  });
+  https(
+    env.S3_PUBLIC_ENDPOINT ? 'S3_PUBLIC_ENDPOINT' : 'S3_ENDPOINT',
+    env.S3_PUBLIC_ENDPOINT ?? env.S3_ENDPOINT,
+  );
+  if (env.MAIL_TRANSPORT !== 'smtp')
+    issues.push({ path: ['MAIL_TRANSPORT'], message: 'must be smtp in production' });
+  for (const key of ['AUTH_SECRET', 'S3_SECRET_KEY'] as const)
+    if (EXAMPLE_SECRETS.has(env[key]))
+      issues.push({
+        path: [key],
+        message: 'example value from .env.example is not allowed in production',
+      });
+  return issues;
+}
+
 export function loadEnv(source: Record<string, string | undefined> = process.env): Env {
   const parsed = envSchema.safeParse(source);
   if (!parsed.success) throw new InvalidEnvError(parsed.error.issues);
+  const issues = envIssues(parsed.data);
+  if (issues.length > 0) throw new InvalidEnvError(issues);
   return parsed.data;
 }
 

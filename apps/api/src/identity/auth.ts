@@ -82,7 +82,8 @@ export function createAuth(env: Env, db: Database, mailer: Mailer) {
     },
     advanced: {
       cookiePrefix: SESSION_COOKIE_PREFIX,
-      useSecureCookies: env.NODE_ENV === 'production',
+      // Secure przy publicznym https (D-93), w produkcji zawsze (envIssues wymaga tam https).
+      useSecureCookies: env.NODE_ENV === 'production' || new URL(env.APP_URL).protocol === 'https:',
       database: { generateId: () => uuidv7(), validateSchema: env.AUTH_VALIDATE_SCHEMA },
     },
     // Rate limiting robi warstwa API w Redisie (etap 1e, D-45).

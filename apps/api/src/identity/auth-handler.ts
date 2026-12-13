@@ -1,4 +1,5 @@
 import { Logger } from '@nestjs/common';
+import { createHmac } from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
 import type { Env } from '../config/env.js';
 import { PROBLEM_CONTENT_TYPE, type ProblemDetails } from '../http/problem.js';
@@ -11,6 +12,50 @@ import { AUTH_BASE_PATH, isAllowedAuthRoute, type Auth } from './auth.js';
 // obsługiwał jeden format błędów w całym API.
 
 const logger = new Logger('AuthHandler');
+
+/** Trasy z adresem e-mail w ciele: limit na konto (D-93). */
+const ACCOUNT_ROUTES = new Set([
+  '/sign-in/email',
+  '/sign-up/email',
+  '/request-password-reset',
+  '/send-verification-email',
+]);
+
+/** Ciało JSON jako obiekt (null, gdy to nie obiekt; błędne ciało oceni Better Auth). */
+function jsonOf(body: Buffer | null): Record<string, unknown> | null {
+  if (!body || body.length === 0) return null;
+  try {
+    const parsed: unknown = JSON.parse(body.toString('utf8'));
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+      ? (parsed as Record<string, unknown>)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function emailOf(json: Record<string, unknown> | null): string | null {
+  const email = json?.['email'];
+  return typeof email === 'string' && email.trim() ? email.trim().toLowerCase() : null;
+}
+
+/**
+ * Pola z adresem powrotu (Better Auth dokleja do nich token z maila, np. resetu hasła). Wolno
+ * tylko ścieżkę względną albo zaufany origin: inaczej link z prawdziwej domeny przekierowałby
+ * token na obcą stronę (przejęcie konta, D-93).
+ */
+const REDIRECT_FIELDS = ['callbackURL', 'redirectTo', 'newUserCallbackURL', 'errorCallbackURL'];
+
+export function isSafeRedirect(value: unknown, trusted: ReadonlySet<string>): boolean {
+  if (typeof value !== 'string') return value === undefined || value === null;
+  if (/^\/(?![/\\])/.test(value) && !/\p{Cc}/u.test(value)) return true;
+  try {
+    const url = new URL(value);
+    return (url.protocol === 'https:' || url.protocol === 'http:') && trusted.has(url.origin);
+  } catch {
+    return false;
+  }
+}
 const LIMIT_RE = /^(\d+)(kb|mb)$/;
 
 function bodyLimitBytes(limit: string): number {
@@ -64,6 +109,9 @@ function sendProblem(
 export function authMiddleware(auth: Auth, env: Env, limiter: RateLimiter) {
   const limit = bodyLimitBytes(env.BODY_LIMIT);
   const prefix = `${AUTH_BASE_PATH}/`;
+  const trusted = new Set(
+    [...env.CORS_ORIGINS, env.WEB_URL, env.APP_URL].map((u) => new URL(u).origin),
+  );
 
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     if (!req.path.startsWith(prefix)) return next();
@@ -93,6 +141,43 @@ export function authMiddleware(auth: Auth, env: Env, limiter: RateLimiter) {
       const body = hasBody ? await readBody(req, limit) : null;
       if (hasBody && body === null)
         return sendProblem(res, req, 413, 'PAYLOAD_TOO_LARGE', 'Request body is too large');
+
+      const json = jsonOf(body);
+      const query = new URL(req.originalUrl, env.APP_URL).searchParams;
+      for (const field of REDIRECT_FIELDS) {
+        if (
+          !isSafeRedirect(json?.[field], trusted) ||
+          !isSafeRedirect(query.get(field) ?? undefined, trusted)
+        )
+          return sendProblem(
+            res,
+            req,
+            403,
+            'INVALID_REDIRECT',
+            `${field} must be a path or a trusted origin`,
+          );
+      }
+
+      // Limit na konto: zgadywanie hasła jednego konta z wielu adresów IP. Klucz to HMAC adresu
+      // (w Redisie nie ma samych e-maili); ta sama odpowiedź dla istniejących i nieistniejących kont.
+      const email =
+        req.method === 'POST' && ACCOUNT_ROUTES.has(req.path.slice(AUTH_BASE_PATH.length))
+          ? emailOf(json)
+          : null;
+      if (email) {
+        const subject = createHmac('sha256', env.AUTH_SECRET).update(email).digest('base64url');
+        const decision = await limiter.consume('account', subject);
+        if (!decision.allowed) {
+          setRateHeaders(res, decision);
+          return sendProblem(
+            res,
+            req,
+            429,
+            'RATE_LIMITED',
+            `Too many requests, retry in ${decision.resetSec} s`,
+          );
+        }
+      }
 
       const headers = new Headers();
       for (const [name, value] of Object.entries(req.headers)) {

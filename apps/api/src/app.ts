@@ -9,6 +9,7 @@ import { ProblemFilter } from './http/problem.filter.js';
 import { API_PREFIX, DEFAULT_VERSION } from './http/openapi.js';
 import { originCheckMiddleware } from './http/origin-check.js';
 import { requestIdMiddleware } from './http/request-id.js';
+import { securityHeadersMiddleware } from './http/security-headers.js';
 import { AUTH, type Auth } from './identity/auth.js';
 import { authMiddleware } from './identity/auth-handler.js';
 import { RateLimiter } from './ratelimit/rate-limiter.js';
@@ -29,6 +30,8 @@ export async function createApp(
   app.disable('x-powered-by');
   app.set('trust proxy', env.TRUST_PROXY);
   app.use(requestIdMiddleware);
+  // Nagłówki bezpieczeństwa na każdej odpowiedzi (także błędach, 404 i trasach auth).
+  app.use(securityHeadersMiddleware(env));
   // CORS przed trasami auth: preflight do /api/auth/* też musi dostać nagłówki CORS.
   app.enableCors({ origin: env.CORS_ORIGINS, credentials: true });
   // CSRF: obce Origin przy metodach zmieniających stan → 403 (także dla tras auth).

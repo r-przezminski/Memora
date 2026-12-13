@@ -9083,7 +9083,8 @@
       "session": {
         "type": "apiKey",
         "in": "cookie",
-        "name": "memora.session_token"
+        "name": "memora.session_token",
+        "description": "HttpOnly session cookie (SameSite=Lax); over https named __Secure-memora.session_token"
       }
     }
   },

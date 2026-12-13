@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { chromium, expect, test, type BrowserContext } from '@playwright/test';
+import { trackCsp } from './csp';
 import lighthouse from 'lighthouse';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -52,6 +53,7 @@ async function audit(path: string): Promise<{ score: number; failures: string[] 
 test('Lighthouse accessibility ≥ 90 on the main screens; axe finds no serious issues in dialogs, the filter editor and the study session', async () => {
   const page = context.pages()[0] ?? (await context.newPage());
   page.setDefaultTimeout(15_000);
+  const cspViolations = await trackCsp(page);
   const results: { screen: string; path: string; score: number; failures: string[] }[] = [];
 
   const loginAudit = await audit('/auth/login');
@@ -189,4 +191,5 @@ test('Lighthouse accessibility ≥ 90 on the main screens; axe finds no serious 
   for (const r of results)
     expect(r.score, `${r.screen}: ${r.failures.join('; ')}`).toBeGreaterThanOrEqual(MIN_SCORE);
   expect(serious).toEqual([]);
+  expect(cspViolations(), 'Content-Security-Policy violations').toEqual([]);
 });

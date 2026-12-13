@@ -1,5 +1,6 @@
 // Kontrola zbudowanej aplikacji (kryterium fazy 4, D-79): brak zone.js (aplikacja zoneless) i
 // rozmiar plików startowych z index.html. Uruchamiane po `ng build` (skrypt build).
+// D-93: index.html bez skryptów w treści i uchwytów on* (CSP: script-src 'self').
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 
 const dir = new URL('../dist/web/browser/', import.meta.url);
@@ -17,6 +18,10 @@ const index = readFileSync(new URL('index.html', dir), 'utf8');
 const initial = [...index.matchAll(/<script[^>]+src="([^"]+)"/g)].map((m) => m[1] ?? '');
 if (initial.some((src) => /polyfills/.test(src)))
   problems.push('index.html loads a polyfills bundle');
+if (/<script(?![^>]*\bsrc=)[^>]*>/i.test(index))
+  problems.push('index.html has an inline <script> (blocked by CSP script-src self)');
+if (/<[^>]+\son[a-z]+\s*=/i.test(index))
+  problems.push('index.html has an inline on* event handler (blocked by CSP)');
 const initialBytes = initial.reduce((sum, src) => sum + statSync(new URL(src, dir)).size, 0);
 
 if (problems.length > 0) {

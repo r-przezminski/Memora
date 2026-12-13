@@ -220,7 +220,13 @@ export function buildOpenApi(
           Object.entries(schemas.components).sort(([a], [b]) => a.localeCompare(b)),
         ),
         securitySchemes: {
-          session: { type: 'apiKey', in: 'cookie', name: 'memora.session_token' },
+          session: {
+            type: 'apiKey',
+            in: 'cookie',
+            name: 'memora.session_token',
+            description:
+              'HttpOnly session cookie (SameSite=Lax); over https named __Secure-memora.session_token',
+          },
         },
       },
       security: [{ session: [] }],
