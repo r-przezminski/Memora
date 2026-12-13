@@ -40,6 +40,22 @@ export const APP_MODULES: readonly FeatureModule[] = [
     ],
   },
   {
+    id: 'diagrams',
+    path: 'diagrams',
+    access: 'auth',
+    loadChildren: () =>
+      import('./features/diagrams/diagrams.routes').then((m) => m.DIAGRAMS_ROUTES),
+    resources: [
+      {
+        // Diagram Mermaid: render po stronie klienta, kotwice węzłów (D-87).
+        type: 'diagram',
+        view: () => import('./features/diagrams/diagram-view').then((m) => m.DiagramView),
+        anchorOptions: async (r) =>
+          (await import('./features/diagrams/mermaid')).flowchartNodes(r.bodyMd ?? ''),
+      },
+    ],
+  },
+  {
     id: 'settings',
     path: 'settings',
     access: 'auth',

@@ -1,0 +1,10 @@
+{
+  "rendering": "Rysowanie diagramu…",
+  "error": "Błąd w źródle diagramu:",
+  "empty": "Diagram jest pusty.",
+  "imageLabel": "Diagram: {title}",
+  "nodeMissing": "Węzła „{id}” nie ma na diagramie (zmieniony identyfikator?).",
+  "exportSvg": "Pobierz SVG",
+  "exportPng": "Pobierz PNG",
+  "nodesFlowchartOnly": "Kotwice węzłów (tu: „{id}”) działają na razie tylko w schematach blokowych (flowchart)."
+}

@@ -1,0 +1,10 @@
+{
+  "rendering": "Drawing the diagram…",
+  "error": "Error in the diagram source:",
+  "empty": "The diagram is empty.",
+  "imageLabel": "Diagram: {title}",
+  "nodeMissing": "Node “{id}” is not in the diagram (renamed id?).",
+  "exportSvg": "Download SVG",
+  "exportPng": "Download PNG",
+  "nodesFlowchartOnly": "Node anchors (here: “{id}”) work only in flowcharts for now."
+}

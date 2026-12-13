@@ -36,6 +36,7 @@
     "codemirror": "^6.0.2",
     "dompurify": "^3.5.1",
     "markdown-it": "^15.0.3",
+    "mermaid": "^12.4.1",
     "postcss": "^8.5.35",
     "rxjs": "~7.8.0",
     "tailwindcss": "^4.3.5",
