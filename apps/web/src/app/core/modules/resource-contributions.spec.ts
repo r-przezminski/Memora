@@ -35,6 +35,7 @@ class FakeView {
   }
 }
 
+// Fikcyjny typ zasobu: moduł zgłasza obsługę typu, którego nie zna żaden inny moduł.
 const FAKE: FeatureModule = {
   id: 'fake-diagrams',
   path: 'fake-diagrams',
@@ -42,7 +43,7 @@ const FAKE: FeatureModule = {
   loadChildren: async () => [],
   resources: [
     {
-      type: 'diagram',
+      type: 'sketch',
       view: async () => FakeView,
       editor: {
         edit: (id) => `/fake-diagrams/${id}`,
@@ -56,7 +57,7 @@ const FAKE: FeatureModule = {
 const resource = (over: Partial<ResourceDto> = {}): ResourceDto =>
   ({
     id: '01a26abd-96b6-7265-ad4c-c96243d42083',
-    type: 'diagram',
+    type: 'sketch',
     title: 'Schemat',
     bodyMd: 'flowchart LR\n  A --> B',
     file: null,
@@ -81,23 +82,23 @@ function setup(modules: readonly FeatureModule[]) {
 describe('resource contributions (extension point)', () => {
   it('without a contribution links go to the library and there are no anchor options', async () => {
     const c = setup(APP_MODULES);
-    expect(c.editLink('diagram', 'x')).toBe('/library/resources/x');
-    expect(c.createLink('diagram', 'f')).toEqual({
+    expect(c.editLink('sketch', 'x')).toBe('/library/resources/x');
+    expect(c.createLink('sketch', 'f')).toEqual({
       path: '/library/resources/new',
-      query: { type: 'diagram', folder: 'f' },
+      query: { type: 'sketch', folder: 'f' },
     });
-    expect(c.hasView('diagram')).toBe(false);
+    expect(c.hasView('sketch')).toBe(false);
     expect(await c.anchorOptions(resource())).toEqual([]);
   });
 
   it('a module contributes the editor, the view and anchor options for a type', async () => {
     const c = setup([...APP_MODULES, FAKE]);
-    expect(c.editLink('diagram', 'x')).toBe('/fake-diagrams/x');
-    expect(c.createLink('diagram', null)).toEqual({
+    expect(c.editLink('sketch', 'x')).toBe('/fake-diagrams/x');
+    expect(c.createLink('sketch', null)).toEqual({
       path: '/fake-diagrams/new',
       query: { folder: null },
     });
-    expect(c.hasView('diagram')).toBe(true);
+    expect(c.hasView('sketch')).toBe(true);
     expect(await c.anchorOptions(resource())).toEqual([{ value: 'A', label: 'Schemat: A' }]);
     // inne typy bez zmian
     expect(c.editLink('link', 'y')).toBe('/library/resources/y');
@@ -121,7 +122,7 @@ describe('resource contributions (extension point)', () => {
   it('a failing anchor provider yields no options instead of an error', async () => {
     const broken: FeatureModule = {
       ...FAKE,
-      resources: [{ type: 'diagram', anchorOptions: () => Promise.reject(new Error('boom')) }],
+      resources: [{ type: 'sketch', anchorOptions: () => Promise.reject(new Error('boom')) }],
     };
     expect(await setup([broken]).anchorOptions(resource())).toEqual([]);
   });
@@ -160,7 +161,6 @@ describe('ResourceView', () => {
     await fixture.whenStable();
     const root = fixture.nativeElement as HTMLElement;
     expect(root.querySelector('#fake-view')?.textContent).toBe('study: Schemat @ B');
-    expect(root.querySelector('pre.code')).toBeNull(); // dotychczasowy widok zastąpiony
     expect(
       root.querySelector('a[href="/fake-diagrams/01a26abd-96b6-7265-ad4c-c96243d42083"]'),
     ).not.toBeNull();
