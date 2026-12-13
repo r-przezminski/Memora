@@ -735,3 +735,16 @@ Odpowiedzi właściciela na pytania planu fazy 2 (2026-12-12): zgoda na wszystki
   - brak PITR (WAL);
   - próba porównuje treść przy założeniu braku ruchu w źródle;
   - brak automatycznego testu w CI (wymaga Dockera i stacku).
+
+**D-95: obserwowalność** (etap 7e). Opis dla operatora: `docs/ops/observability.md`.
+
+- **Metryki:** `prom-client`, własny rejestr na instancję aplikacji. Endpoint na osobnym porcie (`METRICS_PORT`, `METRICS_HOST` = `127.0.0.1`), w API i w workerze; nigdy pod publicznym `/api`, bez sesji i CORS.
+  - Etykiety tras to szablony Expressa albo listy tras auth (`/api/auth/reset-password/{token}`). Trasa zbiorcza 404 Nesta (`/api*path`) i brak dopasowania to `unmatched`. Żadnych identyfikatorów, tokenów ani e-maili w etykietach (test; mutacja z surową ścieżką go oblewa).
+  - Mierzone: żądania HTTP (liczba i czas), zapytania filtrów (lista i licznik), odrzucenia limitów (koszyk), zadania kolejek (wynik i czas) oraz stany kolejek (tylko workery, bez podwójnego raportowania), stan bazy i Redisa, retencja, domyślne metryki Node.
+  - Czas ostatniej retencji jest w Redisie, więc przeżywa restart workera i alert nie budzi się po wdrożeniu. Czas ostatniej kopii zapisuje `backup.sh` do pliku dla `node_exporter`.
+- **Logi:** żądania `/api/auth/*` (obsługiwane przed pino-http) dotąd nie były logowane wcale. Teraz mają wpis z szablonem trasy, statusem i czasem, bez query i tokenów (sprawdzone na prawdziwym procesie: token z adresu nie pojawia się w logu).
+- **Alerty:** `ops/prometheus/alerts.yml` (12 reguł). Test spójności nazw metryk i wymaganych pól łapie literówkę w nazwie. Alert retencji pomija stan „jeszcze nie działała” (świeże wdrożenie); brak workera łapie osobna reguła.
+- **Otwarte:**
+  - konfiguracja Prometheusa, Alertmanagera i odbiorców oraz retencja logów przy wdrożeniu (7i);
+  - reguły nie przeszły przez `promtool` (bez pobierania obrazu Prometheusa; do zrobienia z obrazem w 7i);
+  - brak śledzenia rozproszonego (OpenTelemetry), w razie potrzeby później.

@@ -1,0 +1,109 @@
+# Reguły alertów Memora (D-95), format Prometheus. Zadania scrape: memora-api, memora-worker
+# (METRICS_PORT obu procesów), node (node_exporter z textfile collectorem dla kopii zapasowych).
+# Spójność z kodem (nazwy metryk, wymagane pola) sprawdza test api/test/unit/alerts.spec.ts.
+groups:
+  - name: memora
+    rules:
+      - alert: MemoraApiDown
+        expr: up{job="memora-api"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: API nie odpowiada na odczyt metryk
+
+      - alert: MemoraWorkerDown
+        expr: up{job="memora-worker"} == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: Worker kolejek nie działa (importy, eksporty, pliki, retencja stoją)
+
+      - alert: MemoraDependencyDown
+        expr: min by (dependency) (memora_dependency_up) == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: 'Niedostępna zależność API: {{ $labels.dependency }}'
+
+      - alert: MemoraHighErrorRate
+        expr: |
+          sum(rate(memora_http_requests_total{status=~"5.."}[5m]))
+            / clamp_min(sum(rate(memora_http_requests_total[5m])), 1e-9) > 0.02
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: Ponad 2% odpowiedzi API to błędy 5xx
+
+      - alert: MemoraSlowRequests
+        expr: |
+          histogram_quantile(0.95, sum by (le) (
+            rate(memora_http_request_duration_seconds_bucket{route!="unmatched"}[5m]))) > 1
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: 95. percentyl czasu odpowiedzi API powyżej 1 s
+
+      - alert: MemoraSlowFilterQueries
+        expr: |
+          histogram_quantile(0.95, sum by (le, target, kind) (
+            rate(memora_filter_query_duration_seconds_bucket[15m]))) > 0.5
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Wolne zapytania filtrów ({{ $labels.target }}, {{ $labels.kind }}): p95 > 0,5 s'
+
+      - alert: MemoraQueueBacklog
+        expr: max by (queue) (memora_queue_jobs{state="waiting"}) > 100
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Kolejka {{ $labels.queue }}: ponad 100 czekających zadań'
+
+      - alert: MemoraJobsFailing
+        expr: sum by (queue) (increase(memora_jobs_total{result="failed"}[30m])) > 5
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Kolejka {{ $labels.queue }}: ponad 5 nieudanych prób w 30 min'
+
+      - alert: MemoraRetentionStale
+        # 0 = jeszcze nie działała (świeże wdrożenie przed pierwszą 03:30): bez alarmu.
+        expr: |
+          time() - max(memora_retention_last_success_timestamp_seconds) > 26 * 3600
+            and max(memora_retention_last_success_timestamp_seconds) > 0
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: Retencja (D-92) nie zakończyła się od ponad 26 h
+
+      - alert: MemoraBackupStale
+        expr: time() - max(memora_backup_last_success_timestamp_seconds) > 26 * 3600
+        for: 30m
+        labels:
+          severity: critical
+        annotations:
+          summary: Brak udanej kopii zapasowej od ponad 26 h (D-94)
+
+      - alert: MemoraAuthAbuse
+        expr: sum(rate(memora_rate_limited_total{bucket=~"auth|account"}[10m])) > 1
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: Wiele odrzuconych prób logowania (możliwe zgadywanie haseł)
+
+      - alert: MemoraEventLoopLag
+        expr: max(memora_nodejs_eventloop_lag_p99_seconds) > 0.5
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: Opóźnienie pętli zdarzeń Node powyżej 0,5 s (p99)

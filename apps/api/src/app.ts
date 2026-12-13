@@ -10,6 +10,7 @@ import { API_PREFIX, DEFAULT_VERSION } from './http/openapi.js';
 import { originCheckMiddleware } from './http/origin-check.js';
 import { requestIdMiddleware } from './http/request-id.js';
 import { securityHeadersMiddleware } from './http/security-headers.js';
+import { httpMetricsMiddleware, Metrics } from './metrics/metrics.js';
 import { AUTH, type Auth } from './identity/auth.js';
 import { authMiddleware } from './identity/auth-handler.js';
 import { RateLimiter } from './ratelimit/rate-limiter.js';
@@ -30,6 +31,8 @@ export async function createApp(
   app.disable('x-powered-by');
   app.set('trust proxy', env.TRUST_PROXY);
   app.use(requestIdMiddleware);
+  // Metryki HTTP (D-95): czas i status każdej odpowiedzi, etykieta = szablon trasy.
+  app.use(httpMetricsMiddleware(app.get(Metrics)));
   // Nagłówki bezpieczeństwa na każdej odpowiedzi (także błędach, 404 i trasach auth).
   app.use(securityHeadersMiddleware(env));
   // CORS przed trasami auth: preflight do /api/auth/* też musi dostać nagłówki CORS.

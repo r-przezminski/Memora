@@ -5,6 +5,7 @@ import type { Database } from '../db/database.js';
 import { Endpoint, ValidBody } from '../http/endpoint.js';
 import { CurrentUser, type UserContext } from '../identity/session.guard.js';
 import { DATABASE } from '../infra/infra.module.js';
+import { Metrics } from '../metrics/metrics.js';
 import { OrganizationService } from '../organization/organization.service.js';
 import type { FilterContext } from './compile.js';
 import { filterSource, resolveFilter } from './filter-input.js';
@@ -148,7 +149,13 @@ export class QueryController {
   constructor(
     @Inject(DATABASE) private readonly db: Database,
     private readonly org: OrganizationService,
+    private readonly metrics: Metrics,
   ) {}
+
+  /** Strona listy i licznik równolegle, każde z pomiarem czasu (D-95). */
+  private measured<T>(target: 'card' | 'resource', kind: 'list' | 'count', fn: () => Promise<T>) {
+    return this.metrics.time(this.metrics.filterDuration, { target, kind }, fn);
+  }
 
   @Post('cards/query')
   @HttpCode(200)
@@ -163,8 +170,12 @@ export class QueryController {
     const filter = await resolveFilter(this.org, user.userId, body, 'card');
     const ctx = contextOf(user);
     const [page, count] = await Promise.all([
-      listCards(this.db, ctx, filter, { limit: body.limit, cursor: body.cursor ?? null }),
-      body.withCount ? countByFilter(this.db, ctx, filter) : undefined,
+      this.measured('card', 'list', () =>
+        listCards(this.db, ctx, filter, { limit: body.limit, cursor: body.cursor ?? null }),
+      ),
+      body.withCount
+        ? this.measured('card', 'count', () => countByFilter(this.db, ctx, filter))
+        : undefined,
     ]);
     return {
       items: page.items.map(cardDto),
@@ -186,8 +197,12 @@ export class QueryController {
     const filter = await resolveFilter(this.org, user.userId, body, 'resource');
     const ctx = contextOf(user);
     const [page, count] = await Promise.all([
-      listResources(this.db, ctx, filter, { limit: body.limit, cursor: body.cursor ?? null }),
-      body.withCount ? countByFilter(this.db, ctx, filter) : undefined,
+      this.measured('resource', 'list', () =>
+        listResources(this.db, ctx, filter, { limit: body.limit, cursor: body.cursor ?? null }),
+      ),
+      body.withCount
+        ? this.measured('resource', 'count', () => countByFilter(this.db, ctx, filter))
+        : undefined,
     ]);
     return {
       items: page.items.map(resourceDto),

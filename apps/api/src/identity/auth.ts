@@ -123,6 +123,16 @@ const routeMatchers = AUTH_ROUTES.map((r) => ({
   re: new RegExp(`^${r.path.replace(/\{[^}]+\}/g, '[^/]+')}$`),
 }));
 
+/**
+ * Szablon dozwolonej trasy (np. `/reset-password/{token}`) do metryk i logów: token z adresu
+ * nigdy nie trafia do etykiet ani wpisów (D-95). Spoza listy: null.
+ */
+export function authRouteTemplate(method: string, relativePath: string): string | null {
+  const m = method === 'HEAD' ? 'GET' : method;
+  const i = routeMatchers.findIndex((r) => r.method === m && r.re.test(relativePath));
+  return i < 0 ? null : (AUTH_ROUTES[i]?.path ?? null);
+}
+
 /** Czy trasa (ścieżka względna wobec AUTH_BASE_PATH) jest na liście dozwolonych. */
 export function isAllowedAuthRoute(method: string, relativePath: string): boolean {
   const m = method === 'HEAD' ? 'GET' : method;

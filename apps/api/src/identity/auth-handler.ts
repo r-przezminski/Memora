@@ -4,7 +4,7 @@ import type { NextFunction, Request, Response } from 'express';
 import type { Env } from '../config/env.js';
 import { PROBLEM_CONTENT_TYPE, type ProblemDetails } from '../http/problem.js';
 import { type RateLimiter, setRateHeaders } from '../ratelimit/rate-limiter.js';
-import { AUTH_BASE_PATH, isAllowedAuthRoute, type Auth } from './auth.js';
+import { AUTH_BASE_PATH, authRouteTemplate, isAllowedAuthRoute, type Auth } from './auth.js';
 
 // Middleware Expressa dla tras Better Auth (/api/auth/*). Zamontowany PRZED parserem JSON Nesta,
 // bo handler biblioteki (Fetch API) sam czyta surowe ciało żądania.
@@ -115,6 +115,23 @@ export function authMiddleware(auth: Auth, env: Env, limiter: RateLimiter) {
 
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     if (!req.path.startsWith(prefix)) return next();
+    // Metryki i log bez query i bez tokenów w ścieżce (szablon z listy dozwolonych tras).
+    const template = authRouteTemplate(req.method, req.path.slice(AUTH_BASE_PATH.length));
+    const route = template ? `${AUTH_BASE_PATH}${template}` : 'unmatched';
+    (res.locals as { metricsRoute?: string }).metricsRoute = route;
+    const started = process.hrtime.bigint();
+    res.on('finish', () =>
+      logger.log(
+        {
+          requestId: (req as Request & { id?: unknown }).id,
+          method: req.method,
+          route,
+          status: res.statusCode,
+          ms: Math.round(Number(process.hrtime.bigint() - started) / 1e6),
+        },
+        'auth request',
+      ),
+    );
     if (
       req.method !== 'OPTIONS' &&
       !isAllowedAuthRoute(req.method, req.path.slice(AUTH_BASE_PATH.length))

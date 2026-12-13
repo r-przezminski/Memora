@@ -4,6 +4,10 @@ import { ENV, type Env } from '../config/env.js';
 import type { Database } from '../db/database.js';
 import { DATABASE } from '../infra/infra.module.js';
 import { JobsService } from '../jobs/jobs.module.js';
+import { Metrics } from '../metrics/metrics.js';
+import { REDIS } from '../infra/infra.module.js';
+import type { Redis } from 'ioredis';
+import { Gauge } from 'prom-client';
 import { StorageService } from '../storage/storage.service.js';
 
 // Retencja i sprzątanie (D-92). Jedno przejście (codziennie w workerze, harmonogram BullMQ):
@@ -53,7 +57,29 @@ export class RetentionService implements OnModuleInit {
     @Inject(ENV) private readonly env: Env,
     private readonly jobs: JobsService,
     private readonly storage: StorageService,
+    private readonly metrics: Metrics,
+    @Inject(REDIS) private readonly redis: Redis,
   ) {}
+
+  private get lastSuccessKey(): string {
+    return `${this.env.RATE_LIMIT_PREFIX}:retention:last-success`;
+  }
+
+  /**
+   * Czas ostatniej udanej retencji w metrykach: znacznik w Redisie (przeżywa restart workera,
+   * więc alert „retencja nie działa” nie budzi się po każdym wdrożeniu), odczyt przy zbieraniu.
+   */
+  private registerLastSuccessGauge(): void {
+    const read = async () => Number((await this.redis.get(this.lastSuccessKey)) ?? 0);
+    new Gauge({
+      name: 'memora_retention_last_success_timestamp_seconds',
+      help: 'Unix time of the last finished retention pass (0 = never)',
+      registers: [this.metrics.registry],
+      async collect() {
+        this.set(await read());
+      },
+    });
+  }
 
   onModuleInit(): void {
     this.jobs.register('maintenance', async () => {
@@ -61,6 +87,7 @@ export class RetentionService implements OnModuleInit {
     });
     // Harmonogram zgłasza tylko proces z workerami. Bez czekania: niedostępny Redis nie może
     // blokować startu (polecenie czeka w kolejce ioredis i wykona się po połączeniu).
+    if (this.env.RUN_WORKERS) this.registerLastSuccessGauge();
     if (this.env.RUN_WORKERS)
       void this.jobs
         .schedule('maintenance', 'retention', this.env.RETENTION_CRON)
@@ -120,6 +147,8 @@ export class RetentionService implements OnModuleInit {
       files: await this.purgeFiles(deletedBefore, graceBefore),
       orphanObjects: await this.purgeOrphanObjects(graceBefore),
     };
+    for (const [kind, n] of Object.entries(report)) this.metrics.retentionDeleted.inc({ kind }, n);
+    await this.redis.set(this.lastSuccessKey, String(Math.floor(Date.now() / 1000)));
     this.logger.log({ report }, 'Retention pass finished');
     return report;
   }

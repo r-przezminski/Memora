@@ -4,7 +4,7 @@
 # Zmienne (ze środowiska albo z ENV_FILE, domyślnie ./.env): DATABASE_URL, S3_ENDPOINT, S3_ACCESS_KEY, S3_SECRET_KEY, S3_BUCKET (jak w aplikacji),
 #   BACKUP_DIR (domyślnie ./backups), BACKUP_KEEP_DAYS (30, zgodnie z retencją usuniętych danych,
 #   D-92), BACKUP_PASSPHRASE (szyfrowanie gpg AES-256; w produkcji wymagane: kopie zawierają dane
-#   osobowe), PG_IMAGE (postgres:17), MC_IMAGE (chainguard/minio-client:latest).
+#   osobowe), BACKUP_METRICS_FILE (plik .prom dla node_exportera), PG_IMAGE (postgres:17), MC_IMAGE (chainguard/minio-client:latest).
 # Narzędzia uruchamiane z obrazów Docker (ta sama wersja pg_dump co serwer), sieć hosta.
 #
 # Kolejność: najpierw baza, potem pliki. Pliki są wtedy nadzbiorem tego, na co wskazuje baza
@@ -88,6 +88,17 @@ JSON
 mv "$work" "$final"
 trap - ERR
 echo "$final"
+
+# Metryka dla textfile collectora node_exportera (D-95): alert przy braku świeżej kopii.
+if [[ -n "${BACKUP_METRICS_FILE:-}" ]]; then
+  {
+    echo '# HELP memora_backup_last_success_timestamp_seconds Unix time of the last finished backup'
+    echo '# TYPE memora_backup_last_success_timestamp_seconds gauge'
+    echo "memora_backup_last_success_timestamp_seconds $(date +%s)"
+  } >"$BACKUP_METRICS_FILE.tmp"
+  chmod 644 "$BACKUP_METRICS_FILE.tmp"
+  mv "$BACKUP_METRICS_FILE.tmp" "$BACKUP_METRICS_FILE"
+fi
 
 # 5. Retencja kopii: starsze niż BACKUP_KEEP_DAYS dni (także porzucone *.partial).
 find "$(dirname "$final")" -maxdepth 1 -type d -name 'memora-*' -mtime "+$BACKUP_KEEP_DAYS" \

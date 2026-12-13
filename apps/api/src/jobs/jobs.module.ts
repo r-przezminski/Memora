@@ -10,7 +10,9 @@ import {
 import { DelayedError, type Job, Queue, Worker } from 'bullmq';
 import { randomUUID } from 'node:crypto';
 import { Redis } from 'ioredis';
+import { Gauge } from 'prom-client';
 import { ENV, type Env } from '../config/env.js';
+import { Metrics } from '../metrics/metrics.js';
 
 // Kolejki zadań (BullMQ, D-64). Osobna kolejka na typ zadania (import, export). Każde zadanie
 // niesie userId; procesor dostaje wyłączność per użytkownik (blokada w Redisie), więc jeden
@@ -59,9 +61,32 @@ export class JobsService implements OnApplicationBootstrap, OnApplicationShutdow
   private readonly handlers = new Map<QueueName, JobHandler<UserJobData>>();
   private readonly workers: Worker[] = [];
 
-  constructor(@Inject(ENV) private readonly env: Env) {
+  constructor(
+    @Inject(ENV) private readonly env: Env,
+    private readonly metrics: Metrics,
+  ) {
     // BullMQ wymaga maxRetriesPerRequest: null dla połączeń blokujących (workery).
     this.connection = new Redis(env.REDIS_URL, { maxRetriesPerRequest: null, lazyConnect: true });
+  }
+
+  /**
+   * Stany kolejek w metrykach (D-95), zbierane przy odczycie metryk; tylko w procesie z workerami
+   * (API i worker nie raportują tych samych liczb podwójnie).
+   */
+  private registerQueueGauge(): void {
+    const counts = (name: QueueName) =>
+      this.queue(name).getJobCounts('waiting', 'active', 'delayed', 'failed', 'prioritized');
+    new Gauge({
+      name: 'memora_queue_jobs',
+      help: 'Jobs in each queue by state (collected by workers on scrape)',
+      labelNames: ['queue', 'state'] as const,
+      registers: [this.metrics.registry],
+      async collect() {
+        for (const name of QUEUE_NAMES)
+          for (const [state, n] of Object.entries(await counts(name)))
+            this.set({ queue: name, state }, n);
+      },
+    });
   }
 
   private queue(name: QueueName): Queue {
@@ -197,6 +222,7 @@ export class JobsService implements OnApplicationBootstrap, OnApplicationShutdow
 
   onApplicationBootstrap(): void {
     if (!this.env.RUN_WORKERS) return;
+    this.registerQueueGauge();
     for (const [name, handler] of this.handlers) {
       const worker = new Worker<UserJobData>(
         name,
@@ -239,8 +265,18 @@ export class JobsService implements OnApplicationBootstrap, OnApplicationShutdow
     const renew = setInterval(() => {
       void this.connection.eval(EXTEND, 1, key, owner, String(LOCK_TTL_MS)).catch(() => undefined);
     }, LOCK_TTL_MS / 3);
+    const end = this.metrics.jobDuration.startTimer({ queue: name });
     try {
       await handler(job.data, job);
+      end();
+      this.metrics.jobs.inc({ queue: name, result: 'completed' });
+    } catch (err) {
+      if (err instanceof DelayedError) this.metrics.jobs.inc({ queue: name, result: 'delayed' });
+      else {
+        end();
+        this.metrics.jobs.inc({ queue: name, result: 'failed' });
+      }
+      throw err;
     } finally {
       clearInterval(renew);
       await this.connection.eval(RELEASE, 1, key, owner).catch(() => undefined);

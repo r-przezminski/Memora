@@ -147,6 +147,10 @@ export const envSchema = z.object({
     .regex(/^$|^(\S+\s+){4}\S+$/)
     .default('30 3 * * *'),
 
+  // Metryki Prometheus (D-95): osobny port wewnętrzny; brak = wyłączone. 0 = dowolny wolny (testy).
+  METRICS_PORT: z.coerce.number().int().min(0).max(65535).optional(),
+  METRICS_HOST: z.string().min(1).default('127.0.0.1'),
+
   /** Limit rozmiaru ciała żądania JSON (format body-parsera, np. "1mb"). */
   BODY_LIMIT: z
     .string()

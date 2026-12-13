@@ -461,3 +461,18 @@ Faza 7, etap 7d (kopie zapasowe): **zamknięty** (stan na 2026-12-13):
   - brak PITR;
   - próba poza CI;
   - po odtworzeniu ręczne ponowne usunięcie kont usuniętych po czasie kopii (procedura w `docs/ops/backup.md`).
+
+Faza 7, etap 7e (obserwowalność): **zamknięty** (stan na 2026-12-13):
+
+- ✅ Metryki Prometheus (D-95, `docs/ops/observability.md`): osobny port w API i workerze (`METRICS_PORT`), etykiety tylko z szablonów tras. Mierzone: HTTP, filtry, limity, zadania i stany kolejek, zależności, retencja (znacznik w Redisie), czas ostatniej kopii (`BACKUP_METRICS_FILE`).
+- ✅ Żądania auth logowane bez query i tokenów (wcześniej nie trafiały do logów wcale).
+- ✅ Alerty `ops/prometheus/alerts.yml` (12 reguł) z testem spójności nazw metryk.
+- ✅ Testy:
+  - `metrics.spec.ts` (3; m.in. brak UUID, tokenów i e-maili w etykietach; endpoint niedostępny przez publiczne API); unit `alerts.spec.ts` (2);
+  - mutacje: surowa ścieżka w etykiecie, literówka w regule;
+  - cały `test:db`: **278/278**, api unit 61.
+- ✅ Smoke na prawdziwych procesach z `.env`: metryki API i workera, `memora_dependency_up` = 1, harmonogram retencji widoczny w `memora_queue_jobs`, token z adresu resetu nieobecny w logu.
+- ⚠️ Otwarte:
+  - Prometheus, Alertmanager i retencja logów przy wdrożeniu (7i);
+  - reguły bez `promtool`;
+  - brak OpenTelemetry.

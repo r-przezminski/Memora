@@ -3,6 +3,7 @@ import type { Response } from 'express';
 import type { Redis } from 'ioredis';
 import { ENV, type Env } from '../config/env.js';
 import { REDIS } from '../infra/infra.module.js';
+import { Metrics } from '../metrics/metrics.js';
 
 // Rate limiting w Redisie (D-59): okno stałe, atomowo jednym skryptem Lua (INCR + PEXPIRE przy
 // pierwszym trafieniu w oknie). Klucz: <prefiks>:<koszyk>:<podmiot>. Przy niedostępnym Redisie
@@ -36,6 +37,7 @@ export class RateLimiter {
   constructor(
     @Inject(REDIS) private readonly redis: Redis,
     @Inject(ENV) private readonly env: Env,
+    private readonly metrics: Metrics,
   ) {
     this.limits = {
       auth: env.RATE_LIMIT_AUTH,
@@ -67,6 +69,7 @@ export class RateLimiter {
         String(windowMs),
       )) as [number, number];
       const resetSec = Math.max(1, Math.ceil((ttl > 0 ? ttl : windowMs) / 1000));
+      if (count > limit) this.metrics.rateLimited.inc({ bucket });
       return { allowed: count <= limit, limit, remaining: Math.max(0, limit - count), resetSec };
     } catch (err) {
       this.logger.warn({ err, bucket }, 'Rate limiter unavailable, allowing request (fail-open)');

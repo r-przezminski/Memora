@@ -10,6 +10,7 @@ import { ensureRequestId } from './http/request-id.js';
 import { IdentityModule } from './identity/identity.module.js';
 import { ImportExportModule } from './import-export/import-export.module.js';
 import { MaintenanceModule } from './maintenance/retention.service.js';
+import { MetricsModule } from './metrics/metrics.js';
 import { InfraModule } from './infra/infra.module.js';
 import { JobsModule } from './jobs/jobs.module.js';
 import { LibraryModule } from './library/library.module.js';
@@ -63,6 +64,7 @@ export class AppModule {
         ConfigModule.forRoot(env, options),
         DiscoveryModule,
         InfraModule,
+        MetricsModule,
         MailModule,
         RateLimitModule,
         QuotaModule,
