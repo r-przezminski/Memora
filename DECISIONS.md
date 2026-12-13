@@ -766,6 +766,7 @@ Odpowiedzi właściciela na pytania planu fazy 2 (2026-12-12): zgoda na wszystki
   - Mutacje: kontekst zawsze w roli właściciela → sonda pada. Usunięcie `user_id` z odczytu zasobu (ta sama mutacja, która w fazie 1 oblewała 2 przypadki macierzy) → macierz izolacji przechodzi 65/65, bo RLS zatrzymuje wyciek.
   - Cały `test:db` (280), Playwright (8) i próba odtworzenia z 7d (API na odtworzonej bazie pod RLS) przechodzą.
 - **Narzut** (`docs/perf/phase7-rls.md`, seed 2 × ok. 100 tys. kart): od −12 do +2,4 ms na zapytaniach od 1 do 85 ms, czyli w granicach szumu. Koszt to jedno dodatkowe zapytanie przy pobraniu połączenia; polityka `user_id = app_user_id()` korzysta z istniejących indeksów `(user_id, …)`.
+  - **Korekta (7g, D-97):** ten pomiar był zafałszowany. Zwykła instancja w `test:perf` dostawała połączenia z rolą ustawioną wcześniej przez instancję RLS, więc obie strony szły pod RLS. Po poprawce harnessu: na 100 tys. kart zapytania z tekstem +3–8 ms; na 1 mln: rzadkie słowo +45 ms, folder + tagi + tekst +110 ms. Pod RLS `LIKE` (nie leakproof) nie może użyć indeksu trigramowego; reszta zapytań bez zmian (`docs/perf/phase7.md`).
 - **Kopie zapasowe:** `pg_dump` i `pg_restore` bez `--no-privileges` (uprawnienia `memora_app` wracają z kopią). Rola jest obiektem klastra: na nowym serwerze tworzy ją migracja 012; przy odtwarzaniu kopii na czystym klastrze trzeba ją najpierw utworzyć (`docs/ops/backup.md`).
 - **Przy okazji:** `test:perf` był zepsuty od migracji 011 (seed przypisywał ten sam plik kilku zasobom). Poprawiony seed: każdy zasób-plik ma własny plik.
 - **Granice:**
@@ -773,3 +774,19 @@ Odpowiedzi właściciela na pytania planu fazy 2 (2026-12-12): zgoda na wszystki
   - zadanie w workerze bez kontekstu (gdyby ktoś wywołał serwis poza `runExclusive`) pracuje jak właściciel;
   - wstrzyknięcie SQL mogłoby zmienić rolę (`RESET ROLE`): RLS chroni przed błędem w warunku, nie przed wstrzyknięciem (przed nim chronią parametry Kysely, niezmiennik 6);
   - w produkcji właściciel tabel nie powinien być superużytkownikiem.
+
+**D-97: wydajność na 1 mln kart, wyszukiwanie, front, obciążenie** (etap 7g). Analiza: `docs/perf/phase7.md`.
+
+- **`pnpm test:perf:1m`** (`PERF_SCALE=10`): użytkownik główny ok. 1 mln kart, 2 mln logów, 30 tys. zasobów; raporty `phase7-10x-*`. Harness ustawia rolę jawnie przy każdym połączeniu i `EXPLAIN` (korekta D-96). `test:perf` naprawiony (seed sprzeczny z migracją 011).
+- **Migracja 013** (zastosowana na dev, zamrożona; 13 migracji):
+  - indeksy częściowe kolejki (`cards_learning_due_idx`, `cards_review_due_idx`): paczka nauki 181 → 8 ms;
+  - `cards_lapses_idx`: sort po pomyłkach 207 → 1,5 ms.
+  - Koszt: odpowiedź 5,7 → 8–10 ms (trzy indeksy więcej na `cards`).
+- **Znane przekroczenia budżetu na 1 mln:**
+  - sort zasobów po liczbie kart 1,1–1,25 s przy 30 tys. zasobów (skorelowane podzapytanie; poprawka: licznik utrzymywany wyzwalaczem, odłożona);
+  - filtr tekstowy pod RLS (decyzja otwarta, wyżej);
+  - liczniki nauki 85 ms przy nierealnych 40 tys. kart w nauce.
+- **Wyszukiwanie tekstowe pod RLS: decyzja właściciela (otwarta).** Warianty i liczby w `docs/perf/phase7.md`: funkcja `SECURITY DEFINER` (sprawdzona i cofnięta: częste słowa 3× wolniej), `LEAKPROOF` (odrzucona), zapytania z tekstem w roli właściciela (szybko, bez drugiej linii obrony dla nich), zostawić (w budżecie do ok. 300 tys. kart).
+- **Meilisearch/Typesense:** na tę skalę nie (koszt usługi, synchronizacji, izolacji i RODO; łączenie z filtrami SQL ma ten sam problem dużych zbiorów). Rozważyć przy potrzebie literówek i rankingu albo p95 wyszukiwania > 300 ms na produkcji.
+- **Obciążenie** (`scripts/load/api-load.mjs`): jeden proces API ok. 510 żądań/s bez błędów (20 użytkowników: p95 36–64 ms; 50: p95 85–177 ms). Wąskie gardło to wątek Node (100% CPU, PostgreSQL 10–20%), większa pula nic nie daje. Skalowanie: kilka instancji API (7i).
+- **Front:** `e2e/performance.spec.ts` (Lighthouse, desktop ≥ 90, mobile ≥ 70, CLS ≤ 0,1, TBT z limitem): desktop 94–100, mobile 92–99. Poprawione przesunięcia układu na telefonie: biblioteka (drzewo o stałej wysokości) 0,14 → 0,06, nauka (karta „Na dziś” z zarezerwowanym miejscem) 0,18 → 0,08. Kompresję doda serwer w obrazie (7i).

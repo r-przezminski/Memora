@@ -484,9 +484,22 @@ Faza 7, etap 7f (RLS): **zamknięty** (stan na 2026-12-13):
 - ✅ `rls.spec.ts`: kontrola schematu i sonda z celowo pominiętym `user_id` (odczyt, zapis z cudzym `user_id`, UPDATE i DELETE bez `WHERE`) w prawdziwej aplikacji.
   - Mutacje: bez kontekstu RLS sonda pada; usunięcie `user_id` z odczytu zasobu nie psuje już macierzy izolacji (65/65), bo zatrzymuje to RLS.
   - Cały `test:db`: **280/280**; Playwright 8/8 na stacku z RLS; próba odtworzenia przechodzi (kopie z uprawnieniami).
-- ✅ Narzut RLS w granicach szumu (`docs/perf/phase7-rls.md`, 2 × ok. 100 tys. kart). `test:perf` znów działa (seed zepsuty od migracji 011, poprawiony).
+- ✅ Narzut RLS na 100 tys. kart: +3–8 ms przy zapytaniach z tekstem, reszta w szumie (`docs/perf/phase7-rls.md`; pierwszy pomiar był zafałszowany, korekta w 7g). `test:perf` znów działa (seed zepsuty od migracji 011, poprawiony).
 - ✅ Naprawiony wyścig w `sources-csp.spec.ts` (`s` w trakcie zmiany karty); 5/5 przebiegów.
 - ⚠️ Otwarte:
   - kod w `SYSTEM_DATABASE` i wywołania poza kontekstem pracują bez RLS;
   - RLS nie chroni przed wstrzyknięciem SQL (to rola parametrów);
   - właściciel tabel w produkcji nie powinien być superużytkownikiem (7i).
+
+Faza 7, etap 7g (wydajność): **zamknięty z otwartą decyzją** (stan na 2026-12-13):
+
+- ✅ `pnpm test:perf:1m`: ok. 1 mln kart użytkownika; analiza `docs/perf/phase7.md` (D-97). Migracja 013 (zastosowana na dev, zamrożona; 13 migracji): indeksy kolejki nauki (paczka 181 → 8 ms) i pomyłek (207 → 1,5 ms).
+- ✅ Korekta pomiaru RLS z 7f (harness ustawia rolę jawnie): pod RLS filtr tekstowy nie używa indeksu trigramowego (1 mln kart: rzadkie słowo 47 ms, folder + tagi + tekst 134 ms; bez RLS 1–25 ms).
+- ✅ Ocena Meilisearch/Typesense: na tę skalę zostajemy przy pg_trgm (uzasadnienie w D-97).
+- ✅ Obciążenie (`scripts/load/api-load.mjs`): ok. 510 żądań/s na proces, 0 błędów; wąskie gardło to CPU Node, skalowanie instancjami (7i).
+- ✅ Lighthouse wydajność (`e2e/performance.spec.ts`): desktop 94–100, mobile 92–99, CLS na telefonie poprawiony (biblioteka 0,14 → 0,06, nauka 0,18 → 0,08). Playwright: 9 testów.
+- ✅ Cały `test:db` po migracji 013: **280/280**.
+- ⚠️ Otwarte:
+  - **decyzja: wyszukiwanie tekstowe pod RLS** (warianty w `docs/perf/phase7.md`);
+  - sort zasobów po liczbie kart przy 30 tys. zasobów 1,1 s (licznik wyzwalaczem, odłożony);
+  - pomiary na laptopie z domyślną konfiguracją PostgreSQL.
