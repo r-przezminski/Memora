@@ -49,7 +49,7 @@ async function audit(path: string): Promise<{ score: number; failures: string[] 
   return { score: lhr.categories['accessibility']?.score ?? 0, failures };
 }
 
-test('Lighthouse accessibility ≥ 90 on the main screens; axe finds no serious issues in dialogs and the filter editor', async () => {
+test('Lighthouse accessibility ≥ 90 on the main screens; axe finds no serious issues in dialogs, the filter editor and the study session', async () => {
   const page = context.pages()[0] ?? (await context.newPage());
   page.setDefaultTimeout(15_000);
   const results: { screen: string; path: string; score: number; failures: string[] }[] = [];
@@ -73,16 +73,19 @@ test('Lighthouse accessibility ≥ 90 on the main screens; axe finds no serious 
         body: JSON.stringify(body),
       }).then((r) => r.json());
     const folder = (await post('/api/v1/folders', { name: 'Biologia' })) as { id: string };
-    await post('/api/v1/resources', {
+    const doc = (await post('/api/v1/resources', {
       type: 'document',
       title: 'Cykl Krebsa',
       bodyMd: '# Cykl Krebsa\n\nW **mitochondriach**.',
       folderId: folder.id,
-    });
+    })) as { id: string };
+    // Notatka ze źródłem: karta do ekranów nauki i panelu źródła (5d).
     await post('/api/v1/notes', {
       template: 'cloze',
       fields: { text: 'Mitochondria wytwarzają {{c1::ATP}}' },
       folderId: folder.id,
+      sourceResourceId: doc.id,
+      sourceAnchor: { type: 'heading', slug: 'cykl-krebsa' },
     });
   });
 
@@ -94,6 +97,8 @@ test('Lighthouse accessibility ≥ 90 on the main screens; axe finds no serious 
     ['Edycja dokumentu', '/library/resources/new?type=document'],
     ['Tagi', '/library/tags'],
     ['Ustawienia', '/settings'],
+    ['Nauka', '/study'],
+    ['Sesja nauki', '/study/session?source=all'],
   ] as const) {
     results.push({ screen, path, ...(await audit(path)) });
   }
@@ -113,10 +118,25 @@ test('Lighthouse accessibility ≥ 90 on the main screens; axe finds no serious 
   const dialogScan = await new AxeBuilder({ page }).include('[role="dialog"]').analyze();
   await page.keyboard.press('Escape');
 
+  // axe-core: sesja nauki po odsłonięciu odpowiedzi, z otwartym panelem źródła.
+  await page.goto(`${BASE}/study/session?source=all`);
+  await expect(page.locator('.card')).toBeVisible();
+  await page.keyboard.press('Space');
+  await page.keyboard.press('s');
+  await expect(page.locator('app-source-panel .anchor-target')).toBeVisible();
+  const sessionScan = await new AxeBuilder({ page }).analyze();
+
   // Ciemny motyw (Lighthouse sprawdza jasny): pełny skan axe głównych ekranów.
   await page.emulateMedia({ colorScheme: 'dark' });
   const darkScans = [];
-  for (const path of ['/library', '/library?tab=cards', '/settings', '/library/notes/new']) {
+  for (const path of [
+    '/library',
+    '/library?tab=cards',
+    '/settings',
+    '/library/notes/new',
+    '/study',
+    '/study/session?source=all',
+  ]) {
     await page.goto(`${BASE}${path}`);
     await page.waitForLoadState('networkidle');
     darkScans.push(await new AxeBuilder({ page }).analyze());
@@ -125,6 +145,7 @@ test('Lighthouse accessibility ≥ 90 on the main screens; axe finds no serious 
   const serious = [
     ...filterScan.violations,
     ...dialogScan.violations,
+    ...sessionScan.violations,
     ...darkScans.flatMap((d) => d.violations),
   ]
     .filter((v) => v.impact === 'serious' || v.impact === 'critical')
@@ -144,7 +165,7 @@ test('Lighthouse accessibility ≥ 90 on the main screens; axe finds no serious 
           `| ${r.screen} | \`${r.path}\` | ${Math.round(r.score * 100)} | ${r.failures.join('; ') || '–'} |`,
       ),
       '',
-      `axe-core (filtr zaawansowany, dialog, ciemny motyw: biblioteka, karty, ustawienia, notatka): ${serious.length === 0 ? 'brak poważnych naruszeń' : serious.join('; ')}`,
+      `axe-core (filtr zaawansowany, dialog, sesja nauki z panelem źródła, ciemny motyw: biblioteka, karty, ustawienia, notatka, nauka, sesja): ${serious.length === 0 ? 'brak poważnych naruszeń' : serious.join('; ')}`,
     ].join('\n'),
   );
   console.log(

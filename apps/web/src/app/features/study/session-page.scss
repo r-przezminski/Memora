@@ -98,10 +98,14 @@
   }
 }
 
+// Skróty klawiszowe: kolor tekstu przycisku (kontrast jak etykieta), wyróżnione ramką, nie szarością.
 kbd {
-  font: 500 0.75rem/1rem var(--font-sans);
-  color: var(--muted-foreground);
+  font: 500 0.75rem/1rem var(--font-mono);
+  color: inherit;
   margin-inline-start: 6px;
+  padding: 0 4px;
+  border: 1px solid color-mix(in oklch, currentColor 40%, transparent);
+  border-radius: 4px;
 }
 
 .done {
