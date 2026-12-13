@@ -21,7 +21,7 @@ import { ENV, type Env } from '../config/env.js';
 // Proces API tylko dodaje zadania. Workery startują wyłącznie przy RUN_WORKERS=true
 // (proces dist/worker.js; testy e2e uruchamiają je w tym samym procesie).
 
-export const QUEUE_NAMES = ['import', 'export', 'files', 'links'] as const;
+export const QUEUE_NAMES = ['import', 'export', 'files', 'links', 'account'] as const;
 export type QueueName = (typeof QUEUE_NAMES)[number];
 
 export interface UserJobData {
@@ -68,14 +68,84 @@ export class JobsService implements OnApplicationBootstrap, OnApplicationShutdow
   }
 
   /** Dodaje zadanie; jobId (np. id rekordu zadania) chroni przed podwójnym dodaniem. Bez ":" (BullMQ). */
-  async enqueue<T extends UserJobData>(name: QueueName, jobId: string, data: T): Promise<void> {
+  async enqueue<T extends UserJobData>(
+    name: QueueName,
+    jobId: string,
+    data: T,
+    options: { removeOnComplete?: boolean } = {},
+  ): Promise<void> {
     await this.queue(name).add(name, data, {
       jobId,
       attempts: 3,
       backoff: { type: 'exponential', delay: 2000 },
-      removeOnComplete: 1000,
+      // Zadania kont usuwanych (RODO) nie zostawiają śladu po wykonaniu.
+      removeOnComplete: options.removeOnComplete ? true : 1000,
       removeOnFail: 5000,
     });
+  }
+
+  /**
+   * Zadania użytkownika we wszystkich kolejkach (RODO, D-91): usuwa czekające, opóźnione, oczekujące na podzadania,
+   * zakończone i nieudane; zwraca liczbę aktywnych (tych nie da się usunąć – trwają w workerze).
+   * `except` pomija zadanie wywołującego (sprzątanie konta samo jest zadaniem).
+   */
+  async purgeUserJobs(
+    userId: string,
+    except?: string,
+  ): Promise<{ removed: number; active: number }> {
+    let removed = 0;
+    let active = 0;
+    for (const name of QUEUE_NAMES) {
+      const q = this.queue(name);
+      for (const job of await q.getJobs(['active'])) {
+        if (job?.data?.userId === userId && job.id !== except) active++;
+      }
+      const states = [
+        'waiting',
+        'delayed',
+        'prioritized',
+        'waiting-children',
+        'completed',
+        'failed',
+      ] as const;
+      for (const job of await q.getJobs([...states])) {
+        if (job?.data?.userId !== userId || job.id === except) continue;
+        await job.remove().catch(() => undefined);
+        removed++;
+      }
+    }
+    return { removed, active };
+  }
+
+  /** Klucze Redisa z identyfikatorem użytkownika (blokady zadań, liczniki limitów). */
+  async deleteUserKeys(userId: string): Promise<number> {
+    if (!/^[0-9a-f-]{36}$/i.test(userId)) throw new Error('invalid user id');
+    let deleted = 0;
+    let cursor = '0';
+    do {
+      const [next, keys] = await this.connection.scan(
+        cursor,
+        'MATCH',
+        `${this.env.RATE_LIMIT_PREFIX}:*${userId}*`,
+        'COUNT',
+        500,
+      );
+      cursor = next;
+      if (keys.length) deleted += await this.connection.del(...keys);
+    } while (cursor !== '0');
+    return deleted;
+  }
+
+  /** Klucze Redisa pasujące do wzorca (testy braku pozostałości). */
+  async keys(pattern: string): Promise<string[]> {
+    const found: string[] = [];
+    let cursor = '0';
+    do {
+      const [next, keys] = await this.connection.scan(cursor, 'MATCH', pattern, 'COUNT', 500);
+      cursor = next;
+      found.push(...keys);
+    } while (cursor !== '0');
+    return found;
   }
 
   onApplicationBootstrap(): void {

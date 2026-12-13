@@ -178,6 +178,15 @@ const CASES: Record<string, Case> = {
   'PATCH /api/v1/me': async () => {
     status(await B.patch('/api/v1/me').send({ displayName: 'B changed' }), 200, 'patch me');
   },
+  // Usunięcie konta dotyczy wyłącznie zalogowanego (bez parametru id): złe hasło → 403, konto A
+  // nietknięte (migawka po atakach). Nie usuwamy B – macierz biegnie dalej.
+  'DELETE /api/v1/me': async () => {
+    const res = await B.delete('/api/v1/me').send({
+      password: 'not-B-password',
+      confirm: 'DELETE',
+    });
+    status(res, 403, 'delete account with a wrong password');
+  },
   'GET /api/v1/me/settings': async () =>
     status(await B.get('/api/v1/me/settings'), 200, 'settings'),
   'PATCH /api/v1/me/settings': async () =>

@@ -4,13 +4,14 @@ import { ENV, type Env } from '../config/env.js';
 import type { Database } from '../db/database.js';
 import { DATABASE } from '../infra/infra.module.js';
 import { MAILER, type Mailer } from '../mail/mailer.js';
+import { AccountDeletionService } from './account-deletion.service.js';
 import { AUTH, createAuth } from './auth.js';
 import { MeController } from './me.controller.js';
 import { SessionGuard } from './session.guard.js';
 import { SettingsService } from './settings.service.js';
 
 // Moduł identity: Better Auth (trasy /api/auth/* montowane w createApp), globalny guard sesji,
-// profil i ustawienia użytkownika.
+// profil i ustawienia użytkownika, usunięcie konta (RODO, D-91).
 
 @Module({
   providers: [
@@ -21,6 +22,7 @@ import { SettingsService } from './settings.service.js';
     },
     { provide: APP_GUARD, useClass: SessionGuard },
     SettingsService,
+    AccountDeletionService,
   ],
   controllers: [MeController],
   exports: [AUTH, SettingsService],

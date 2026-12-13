@@ -1,4 +1,4 @@
-import { Controller, Get, HttpCode, Inject, Patch } from '@nestjs/common';
+import { Controller, Delete, Get, HttpCode, Inject, Patch } from '@nestjs/common';
 import {
   DEFAULT_STUDY_PREFERENCES,
   readStudyPreferences,
@@ -10,6 +10,7 @@ import type { Database } from '../db/database.js';
 import { Endpoint, ValidBody } from '../http/endpoint.js';
 import { ApiError } from '../http/problem.js';
 import { DATABASE } from '../infra/infra.module.js';
+import { AccountDeletionService } from './account-deletion.service.js';
 import { CurrentUser, type UserContext } from './session.guard.js';
 
 // Profil i ustawienia nauki zalogowanego użytkownika.
@@ -66,6 +67,12 @@ export const settingsSchema = z
   })
   .meta({ id: 'StudySettings' });
 
+/** Usunięcie konta: hasło (świeże potwierdzenie) i stała fraza (świadoma decyzja w interfejsie). */
+const accountDeletion = z.strictObject({
+  password: z.string().min(1).max(128),
+  confirm: z.literal('DELETE'),
+});
+
 const settingsPatch = z
   .strictObject({
     newPerDay: z.int().min(0).max(9999).optional(),
@@ -86,7 +93,28 @@ type Settings = z.infer<typeof settingsSchema>;
 
 @Controller('me')
 export class MeController {
-  constructor(@Inject(DATABASE) private readonly db: Database) {}
+  constructor(
+    @Inject(DATABASE) private readonly db: Database,
+    private readonly deletion: AccountDeletionService,
+  ) {}
+
+  @Delete()
+  @HttpCode(202)
+  @Endpoint({
+    summary:
+      'Delete the account and all its data (GDPR); files and queued jobs are removed in the background',
+    tags: ['Me'],
+    body: accountDeletion,
+    response: null,
+    status: 202,
+    errors: [400, 403],
+  })
+  async deleteAccount(
+    @CurrentUser() user: UserContext,
+    @ValidBody() body: z.infer<typeof accountDeletion>,
+  ): Promise<void> {
+    await this.deletion.deleteAccount(user.userId, body.password);
+  }
 
   @Get()
   @Endpoint({ summary: 'Current user profile', tags: ['Me'], response: profileSchema })

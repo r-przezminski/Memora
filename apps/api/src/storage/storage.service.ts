@@ -6,6 +6,8 @@ import {
   NotFound,
   S3Client,
   DeleteObjectCommand,
+  DeleteObjectsCommand,
+  ListObjectsV2Command,
 } from '@aws-sdk/client-s3';
 import { Upload } from '@aws-sdk/lib-storage';
 import { createPresignedPost, type PresignedPost } from '@aws-sdk/s3-presigned-post';
@@ -140,6 +142,47 @@ export class StorageService implements OnApplicationShutdown {
 
   async remove(key: string): Promise<void> {
     await this.s3.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: key }));
+  }
+
+  /** Prefiks wszystkich plików użytkownika (jego katalog w buckecie). */
+  userPrefix(userId: string): string {
+    return `${userId}/`;
+  }
+
+  /** Klucze pod prefiksem (stronicowanie S3 po 1000). */
+  async list(prefix: string): Promise<string[]> {
+    const keys: string[] = [];
+    let token: string | undefined;
+    do {
+      const page = await this.s3.send(
+        new ListObjectsV2Command({ Bucket: this.bucket, Prefix: prefix, ContinuationToken: token }),
+      );
+      for (const o of page.Contents ?? []) if (o.Key) keys.push(o.Key);
+      token = page.IsTruncated ? page.NextContinuationToken : undefined;
+    } while (token);
+    return keys;
+  }
+
+  /**
+   * Usuwa wszystkie obiekty pod prefiksem (RODO, D-91); zwraca liczbę usuniętych. Prefiks musi
+   * kończyć się „/” (katalog użytkownika), żeby literówka nie skasowała cudzych plików.
+   */
+  async removePrefix(prefix: string): Promise<number> {
+    if (!/^[0-9a-f-]{36}\/$/i.test(prefix))
+      throw new Error(`refusing to delete prefix "${prefix}"`);
+    const keys = await this.list(prefix);
+    for (let i = 0; i < keys.length; i += 1000) {
+      const batch = keys.slice(i, i + 1000);
+      const res = await this.s3.send(
+        new DeleteObjectsCommand({
+          Bucket: this.bucket,
+          Delete: { Objects: batch.map((Key) => ({ Key })), Quiet: true },
+        }),
+      );
+      if (res.Errors?.length)
+        throw new Error(`S3 delete failed for ${res.Errors.length} objects under ${prefix}`);
+    }
+    return keys.length;
   }
 }
 
