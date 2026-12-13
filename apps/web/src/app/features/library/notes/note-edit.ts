@@ -72,6 +72,12 @@ export class NoteEditPage implements OnInit {
   readonly id = input<string>();
   readonly folder = input<string>();
   readonly source = input<string>();
+  /**
+   * Kotwica nowej notatki z adresu (?anchor=), w postaci wpisywanej w pole: id węzła, slug, numer
+   * strony albo czas. Moduły (np. „Nowa fiszka z węzła” w diagramach) otwierają notatkę od razu
+   * na właściwym miejscu źródła; poprawność sprawdza ta sama walidacja co przy wpisaniu ręcznym.
+   */
+  readonly anchorParam = input<string | undefined>(undefined, { alias: 'anchor' });
 
   private readonly api = inject(ApiClient);
   private readonly router = inject(Router);
@@ -161,7 +167,11 @@ export class NoteEditPage implements OnInit {
       } else {
         this.folderId.set(this.folder() ?? null);
         const source = this.source();
-        if (source) await this.setSource(source);
+        if (source) {
+          await this.setSource(source);
+          const anchor = this.anchorParam()?.trim();
+          if (anchor) this.anchorInput.set(anchor.slice(0, 200));
+        }
       }
     } catch (err) {
       this.notify.error(err);
