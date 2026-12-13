@@ -595,3 +595,28 @@ Odpowiedzi właściciela na pytania planu fazy 2 (2026-12-12): zgoda na wszystki
   - zakres tłumaczeń modułu (`i18nScope` w rejestrze) wczytywany razem z głównym słownikiem, bo bez tego etykieta modułu w menu powłoki wymagałaby wpisu we wspólnym słowniku;
   - edytor notatki czyta `?anchor=` obok `?source=` (ta sama walidacja co przy wpisaniu ręcznym).
 - **Granice modułu:** zmiany etapu poza tymi dwoma commitami obejmują wyłącznie `features/diagrams/`, `public/i18n/diagrams/` i wpis w `app.modules.ts` (sprawdzone na liście zmienionych plików).
+
+**D-89: testy XSS diagramów** (etap 6d; `e2e/diagram-xss.spec.ts`).
+
+- **Gdzie:** w prawdziwym Chrome, bo render Mermaida potrzebuje układu SVG, którego jsdom nie ma.
+- **Jak:** 12 złośliwych źródeł, każde renderowane w edytorze modułu i na stronie zasobu w bibliotece:
+  - HTML w etykietach;
+  - `click` z `javascript:`, `call` i `callback`;
+  - dyrektywa `%%{init}%%` z `securityLevel: loose`, `htmlLabels` i `dompurifyConfig`;
+  - `themeCSS`/`fontFamily` z `url()` do obcego serwera;
+  - `url()` w `style`, wyjście z `classDef`;
+  - etykiety Markdown, kody encji;
+  - notatki i linki w diagramie sekwencji;
+  - SVG z `onload` i `foreignObject`;
+  - HTML w mapie myśli.
+- **Kryteria:**
+  - zero okien `alert`/`confirm`/`prompt` i brak `window.__xss`;
+  - w całym dokumencie brak nowych skryptów (względem stanu aplikacji przed diagramami: build produkcyjny ma własny skrypt Beasties), uchwytów `on*`, adresów `javascript:`, `iframe`/`object`/`embed`/`foreignObject`;
+  - w rysunku brak `a`, `img`, `image`, `use`;
+  - zero żądań do obcego serwera (przechwycone i przerwane);
+  - każdy ładunek ma oczekiwany wynik: 10 wyrenderowanych, 2 odrzucone przez parser Mermaida (`url()` w `style`, nawias klamrowy w `classDef`), więc test nie przechodzi „przypadkiem” na błędzie składni.
+- **Sprawdzone mutacyjnie:**
+  - bez DOMPurify i z `securityLevel: loose` i etykietami HTML test pada (linki `javascript:`, `img`, `foreignObject`);
+  - bez samego DOMPurify też pada: tryb `strict` zostawia elementy `<a>`, które usuwa dopiero nasza warstwa.
+  - Obie mutacje pokazują, że warstwy się uzupełniają.
+- **Uwaga do uruchamiania:** Playwright używa już działającego serwera na :4200 (`reuseExistingServer`), więc przy włączonym podglądzie deweloperskim testy idą na buildzie deweloperskim. Testy akceptacyjne uruchamiać przy wyłączonym podglądzie (build produkcyjny).

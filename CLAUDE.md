@@ -369,4 +369,10 @@ Faza 6, etap 6c (edytor i lista diagramów): **zamknięty** (stan na 2026-12-13)
   - wybór węzła „C” → edytor notatki z kotwicą `C` → notatka → diagram znika z listy „bez fiszek”; ten sam filtr w bibliotece daje 1 zasób;
   - „Dodaj → Diagram” prowadzi do `/diagrams/new`.
 - Granice: zmiany modułu tylko w `features/diagrams/`, `public/i18n/diagrams/` i `app.modules.ts`.
-- ⏳ Etapy 6d (XSS), 6e (akceptacja): nie rozpoczęte.
+
+Faza 6, etap 6d (testy XSS): **zamknięty** (stan na 2026-12-13):
+
+- ✅ `e2e/diagram-xss.spec.ts` (D-89): 12 złośliwych źródeł Mermaida (HTML w etykietach, `javascript:`, dyrektywy `init`, CSS z `url()`, SVG z `onload`/`foreignObject`, Markdown, encje, diagram sekwencji, mapa myśli) w edytorze i na stronie zasobu. Bez okien alert, bez nowych skryptów, uchwytów i `javascript:` w DOM, bez linków i obrazów w rysunku, bez żądań do obcych serwerów; każdy ładunek ma oczekiwany wynik (10 wyrenderowanych, 2 odrzucone przez parser).
+- ✅ Sprawdzone mutacyjnie na buildzie produkcyjnym: bez DOMPurify (sam albo z `loose` i etykietami HTML) test pada.
+- ✅ Playwright: 5 testów przechodzi.
+- ⏳ Etap 6e (akceptacja): nie rozpoczęty.
