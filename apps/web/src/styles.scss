@@ -32,9 +32,8 @@ body {
   font: var(--mat-sys-body-large);
 }
 
-a {
-  color: var(--mat-sys-primary);
-}
+// Kolor i podkreślenie linków: w warstwie `base` w tailwind.css (próba Spartana), żeby klasy
+// Tailwinda i style Material mogły je nadpisać.
 
 // Widoczny fokus dla nawigacji klawiaturą (a11y).
 :focus-visible {
