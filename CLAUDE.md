@@ -318,4 +318,16 @@ Zmiana biblioteki UI na Spartan (D-83): **zamknięta** (stan na 2026-12-13, gał
   - jasny i ciemny motyw; nawigacja jako arkusz na wąskim ekranie.
   - Znalezione i poprawione: dialogi bez nazwy (własne `id` nadpisywane przez brain), kolizje klas `.grid`/`.group` z Tailwindem, Markdown bez list (style bez enkapsulacji), wyszukiwanie tagów niewyczyszczone po wyborze.
 - Po drodze (osobny commit, dotyczy też `main`): `guestGuard` wołał `inject(Router)` po `await` (NG0203 przy wejściu zalogowanego na stronę gościa).
-- ⏳ Etapy 5d (źródło w panelu), 5e (akceptacja): nie rozpoczęte.
+
+Faza 5, etap 5d (źródło w panelu): **zamknięty** (stan na 2026-12-13):
+
+- ✅ Źródło karty w sesji (D-84): link po odsłonięciu (albo zawsze, jeśli notatka tak ustawia), niemodalny panel obok karty (na wąskim ekranie na całość), skróty `s`/Esc. Widoki: dokument z nagłówkiem z kotwicy, film od sekundy, PDF na stronie, obraz, link, diagram (źródło). Zmiana karty zamyka panel. Slugi nagłówków w `@memora/notes`, podpowiedzi kotwic w edytorze notatki.
+- ✅ Testy: notes 16 (slugi), web 60 (model źródła: widoczność, kotwice, widoki, adres PDF; Markdown: slugi, podświetlenie, XSS na DOM komponentu). Playwright z 4d przechodzi (Lighthouse 100 na 9 ekranach).
+- ✅ Smoke w przeglądarce (3 karty w osobnym folderze):
+  - przed odsłonięciem linku nie ma; po odsłonięciu panel z dokumentem przewiniętym do „Cykl Krebsa” i podświetlonym nagłówkiem;
+  - `3` z fokusem w panelu nie ocenia, Esc zamyka i oddaje fokus;
+  - karta z filmem („zawsze”) ma link przed odsłonięciem, odtwarzacz `?start=42`;
+  - PDF z `#page=2` (czytnik pokazuje stronę 2 przy powiększeniu; dwie małe strony testowego pliku mieszczą się naraz);
+  - wąski ekran, podpowiedź slugów w edytorze notatki.
+  - Znalezione i poprawione: sanitizer Angulara wycinał `data-heading-slug` (wynik DOMPurify oznaczony jako zaufany, test na DOM komponentu), nadpisany klucz `study.source`.
+- ⏳ Etap 5e (akceptacja): nie rozpoczęty.

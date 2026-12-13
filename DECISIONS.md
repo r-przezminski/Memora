@@ -505,3 +505,26 @@ Odpowiedzi właściciela na pytania planu fazy 2 (2026-12-12): zgoda na wszystki
   - fonty 0 wobec 483 kB.
   - Startowy bundle 453 kB (110 kB po kompresji) wobec 367 kB (99 kB), bo style komponentów są w globalnym CSS zamiast w leniwych plikach JS. Budżet `initial`: ostrzeżenie 480 kB, błąd 560 kB (było 400/500).
 - **Poza zakresem:** ostrzeżenie „fields.front: must not be empty” przy pustej nowej notatce i angielskie komunikaty niektórych błędów API to stan sprzed zmiany.
+
+**D-84: źródło karty w sesji nauki** (etap 5d, wdrożone; `features/study/source*.ts`).
+
+- **Kiedy widać źródło:** przycisk „Źródło: tytuł” pod kartą pojawia się dopiero po odsłonięciu odpowiedzi (`sourceReveal: after_answer`) albo od razu (`always`). Zasób jest pobierany dopiero wtedy, bo sam tytuł też może zdradzić odpowiedź. Zasób usunięty albo niedostępny daje komunikat zamiast przycisku.
+- **Panel:**
+  - niemodalny `<aside>` (rola complementary) obok karty na ekranach ≥ 1100 px; na węższych zajmuje cały obszar pod paskiem;
+  - fokus na tytule po otwarciu, a po zamknięciu wraca na przycisk;
+  - skrót `s` otwiera i zamyka, Esc zamyka;
+  - skróty nauki (spacja, 1–4, z) nie działają z fokusem w panelu, bo tam spacja przewija treść;
+  - zmiana karty (ocena, cofnięcie) zamyka panel, bo źródło następnej karty mogłoby zdradzić jej odpowiedź;
+  - „Otwórz w nowej karcie” prowadzi do strony zasobu i nie przerywa sesji.
+- **Widoki według typu i kotwicy:**
+  - dokument: Markdown z przewinięciem do nagłówka (`heading.slug`) i jego podświetleniem;
+  - film: odtwarzacz (`playerUrl`) od sekundy z kotwicy;
+  - PDF: czytnik przeglądarki w iframe, adres z `disposition=inline` i `#page=N`;
+  - obraz: znacznik `img`;
+  - link: opis i otwarcie w nowej karcie (strony zwykle blokują osadzanie);
+  - diagram: na razie źródło Mermaid (renderowanie w fazie 6);
+  - inne pliki: nazwa, typ i pobranie.
+- **Slugi nagłówków:** `headingSlug`/`uniqueSlugs` w `@memora/notes` (małe litery, spacje → „-”, tylko litery, cyfry, „_” i „-”, polskie litery zostają; powtórzenia „-2”, „-3”, jak w GitHubie). Renderer Markdown nadaje je atrybutem `data-heading-slug`, a nie `id`, żeby treść użytkownika nie nadpisywała identyfikatorów strony. Z tych samych tokenów markdown-it edytor notatki podpowiada kotwice (`datalist` nagłówków dokumentu źródłowego).
+- **Bezpieczeństwo:**
+  - wynik `renderMarkdown` (już po DOMPurify, D-43) jest oznaczany jako zaufany (`bypassSecurityTrustHtml`), bo sanitizer Angulara wycinał `data-heading-slug`; testy XSS sprawdzają DOM komponentu, nie tylko wynik funkcji;
+  - adresy w iframe tylko z zaufanych wzorców: `playerUrl` (lista dostawców) i `pdfViewerUrl` (tylko http(s) z adresu z API).
