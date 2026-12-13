@@ -22,6 +22,12 @@ const answer = (n: number, cardId = `card-${n}`): AnswerBody => ({
   mode: 'scheduled',
 });
 const tick = () => new Promise((r) => setTimeout(r, 0));
+/** logId wpisów skrzynki konta w localStorage (klucze memora.outbox.<user>.<logId>). */
+const storedLogIds = () =>
+  Object.keys(localStorage)
+    .filter((k) => k.startsWith(`memora.outbox.${USER}.`))
+    .map((k) => k.slice(`memora.outbox.${USER}.`.length))
+    .sort();
 
 async function nextAnswerRequest(http: HttpTestingController) {
   for (let i = 0; i < 50; i++) {
@@ -107,7 +113,9 @@ describe('AnswerOutbox', () => {
     await tick();
     expect(outbox.pendingCount()).toBe(0);
     expect(outbox.failed()).toHaveLength(1); // odrzucona zostaje widoczna
-    expect(JSON.parse(localStorage.getItem(`memora.outbox.${USER}`) ?? '[]')).toHaveLength(1);
+    // Stary format (jedna lista) przeniesiony na wpisy pod osobnymi kluczami (D-98).
+    expect(localStorage.getItem(`memora.outbox.${USER}`)).toBeNull();
+    expect(storedLogIds()).toEqual([answer(8).logId]);
   });
 
   it('permanent errors are kept as failed (never silently dropped) and do not block the queue', async () => {
@@ -165,5 +173,99 @@ describe('AnswerOutbox', () => {
     expect(outbox.remove(answer(1).logId)).toBe(false);
     expect(outbox.remove(answer(2).logId)).toBe(true);
     expect(outbox.isPending('card-2')).toBe(false);
+  });
+});
+
+/** Web Locks w pamięci (wspólne dla „kart” w teście): ifAvailable zwraca null, gdy zajęte. */
+function fakeLocks() {
+  const held = new Set<string>();
+  const locks = {
+    held,
+    async request<T>(
+      name: string,
+      _opts: { ifAvailable: boolean },
+      cb: (lock: unknown) => Promise<T>,
+    ): Promise<T> {
+      if (held.has(name)) return cb(null);
+      held.add(name);
+      try {
+        return await cb({ name });
+      } finally {
+        held.delete(name);
+      }
+    },
+  };
+  Object.defineProperty(navigator, 'locks', { value: locks, configurable: true });
+  return locks;
+}
+
+/** Druga karta przeglądarki: osobna instancja na tym samym localStorage. */
+const secondTab = () => TestBed.runInInjectionContext(() => new AnswerOutbox());
+/** Zdarzenie `storage` (przeglądarka wysyła je do innych kart po zapisie). */
+const storageChanged = () => window.dispatchEvent(new StorageEvent('storage', { key: null }));
+const ok = (n: number) => ({
+  logId: answer(n).logId,
+  duplicate: false,
+  stale: false,
+  affectsSchedule: true,
+  card: {},
+});
+
+describe('AnswerOutbox in several browser tabs (D-98)', () => {
+  beforeEach(() => localStorage.clear());
+  afterEach(() => Reflect.deleteProperty(navigator, 'locks'));
+
+  it('tabs never overwrite each other; one tab sends everything once and the other gets its confirmation', async () => {
+    fakeLocks();
+    const { http, outbox: tabA } = setup();
+    const tabB = secondTab();
+    TestBed.tick();
+
+    const confirmedA = tabA.enqueue(answer(1));
+    const first = await nextAnswerRequest(http); // A trzyma blokadę i wysyła 1
+    const confirmedB = tabB.enqueue(answer(2)); // B: blokada zajęta, wpis tylko zapisany
+    await tick();
+    expect(storedLogIds()).toEqual([answer(1).logId, answer(2).logId]);
+    expect(http.match('/api/v1/study/answer')).toHaveLength(0);
+
+    storageChanged(); // A widzi odpowiedź B
+    first.flush(ok(1));
+    await expect(confirmedA).resolves.toBeUndefined();
+    const second = await nextAnswerRequest(http); // A wysyła odpowiedź B, ten sam logId
+    expect(second.request.body.logId).toBe(answer(2).logId);
+    second.flush(ok(2));
+    await tick();
+    storageChanged(); // B widzi, że jej wpis zniknął
+    await expect(confirmedB).resolves.toBeUndefined();
+    expect(storedLogIds()).toEqual([]);
+    expect(tabB.pendingCount()).toBe(0);
+    http.verify();
+  });
+
+  it('a live sender keeps its in-flight answer; after it closes, another tab takes over', async () => {
+    const locks = fakeLocks();
+    localStorage.setItem(
+      `memora.outbox.${USER}.${answer(5).logId}`,
+      JSON.stringify({
+        answer: answer(5),
+        status: 'sending',
+        attempts: 0,
+        nextAttemptAt: 0,
+        error: null,
+      }),
+    );
+    locks.held.add(`memora-outbox-${USER}`); // inna karta wysyła
+    const { http, outbox } = setup();
+    await tick();
+    expect(http.match('/api/v1/study/answer')).toHaveLength(0);
+    expect(outbox.entries()[0]?.status).toBe('sending'); // nie ruszamy cudzej wysyłki
+
+    locks.held.clear(); // tamta karta zamknięta
+    outbox.retryNow();
+    const req = await nextAnswerRequest(http);
+    expect(req.request.body.logId).toBe(answer(5).logId);
+    req.flush({ ...ok(5), duplicate: true });
+    await tick();
+    expect(storedLogIds()).toEqual([]);
   });
 });

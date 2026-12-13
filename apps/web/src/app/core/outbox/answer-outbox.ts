@@ -3,6 +3,7 @@ import { ApiClient, type BodyOf } from '../api/api-client';
 import type { ApiProblem } from '../api/problem';
 import { toProblem } from '../api/problem';
 import { SessionService } from '../auth/session.service';
+import { entryPrefix, loadEntries, persistDiff, withSenderLock } from './outbox-store';
 
 export type AnswerBody = BodyOf<'/api/v1/study/answer', 'post'>;
 
@@ -14,7 +15,10 @@ export type AnswerBody = BodyOf<'/api/v1/study/answer', 'post'>;
 // - sieć, 408, 5xx: ponawianie z wykładniczym odstępem (do 60 s); 429: czeka Retry-After;
 //   401: pauza do ponownego zalogowania; inne 4xx (np. 404 – karta usunięta gdzie indziej):
 //   odpowiedź oznaczona jako odrzucona, widoczna do ręcznego usunięcia, nigdy nie znika sama;
-// - po przeładowaniu strony niewysłane odpowiedzi są wczytywane i wysyłane dalej.
+// - po przeładowaniu strony niewysłane odpowiedzi są wczytywane i wysyłane dalej;
+// - kilka kart przeglądarki (D-98): wpisy pod osobnymi kluczami (outbox-store), zmiany innych kart
+//   przez zdarzenie `storage`, jeden nadawca naraz (Web Locks); karta, która przejmuje wysyłkę,
+//   ponawia wpisy „sending” po zamkniętej karcie (ten sam logId, więc bez duplikatów).
 
 export type OutboxStatus = 'pending' | 'sending' | 'failed';
 
@@ -27,8 +31,9 @@ export interface OutboxEntry {
   readonly error: { readonly status: number; readonly code: string } | null;
 }
 
-const KEY_PREFIX = 'memora.outbox.';
 const MAX_DELAY_MS = 60_000;
+/** Co ile sprawdzać, czy wysyłająca karta nadal żyje (gdy blokadę trzyma inna karta). */
+const LOCK_RETRY_MS = 3_000;
 
 /** Czy błąd oznacza, że ponowienie ma sens. */
 export function retryable(problem: ApiProblem): boolean {
@@ -58,6 +63,8 @@ export class AnswerOutbox {
 
   private userId: string | null = null;
   private running = false;
+  /** Ostatnia próba: blokadę nadawcy trzymała inna karta. */
+  private lockBusy = false;
   private timer: ReturnType<typeof setTimeout> | null = null;
   /** Oczekujący na potwierdzenie (tylko w tej karcie przeglądarki; po przeładowaniu ich nie ma). */
   private readonly waiters = new Map<
@@ -74,10 +81,33 @@ export class AnswerOutbox {
       untracked(() => this.switchUser(id));
     });
     globalThis.addEventListener?.('online', () => this.kick(true));
+    // Zmiany skrzynki z innych kart tego samego konta.
+    globalThis.addEventListener?.('storage', (e: StorageEvent) => {
+      if (this.userId && (e.key === null || e.key.startsWith(entryPrefix(this.userId))))
+        this.syncFromStorage();
+    });
   }
 
-  private storageKey(): string | null {
-    return this.userId ? `${KEY_PREFIX}${this.userId}` : null;
+  /**
+   * Stan z magazynu po zmianie w innej karcie. Odpowiedź tej karty, której wpis zniknął, została
+   * wysłana gdzie indziej (potwierdzenie); odrzucona gdzie indziej – błąd.
+   */
+  private syncFromStorage(): void {
+    if (!this.userId) return;
+    const next = loadEntries(globalThis.localStorage, this.userId);
+    for (const [logId, waiter] of [...this.waiters]) {
+      const entry = next.find((e) => e.answer.logId === logId);
+      if (!entry) {
+        waiter.resolve();
+        this.waiters.delete(logId);
+        this.confirmed.update((n) => n + 1);
+      } else if (entry.status === 'failed') {
+        waiter.reject(entry.error);
+        this.waiters.delete(logId);
+      }
+    }
+    this.state.set(next);
+    this.schedule();
   }
 
   private switchUser(id: string | null): void {
@@ -91,40 +121,16 @@ export class AnswerOutbox {
     }
     this.userId = id;
     this.paused.set(false);
-    const key = this.storageKey();
-    let loaded: OutboxEntry[] = [];
-    if (key) {
-      try {
-        const raw: unknown = JSON.parse(globalThis.localStorage?.getItem(key) ?? '[]');
-        loaded = Array.isArray(raw)
-          ? (raw as OutboxEntry[])
-              .filter(
-                (e) => e && typeof e === 'object' && e.answer && typeof e.answer.logId === 'string',
-              )
-              // „sending” z poprzedniej sesji przeglądarki: nie wiadomo, czy dotarło → ponów (idempotentne).
-              .map((e) =>
-                e.status === 'sending' ? { ...e, status: 'pending' as const, nextAttemptAt: 0 } : e,
-              )
-          : [];
-      } catch {
-        loaded = [];
-      }
-    }
+    // Wpisy „sending” mogą należeć do innej, żywej karty: ponawiamy je dopiero z blokadą nadawcy.
+    const loaded = id ? loadEntries(globalThis.localStorage, id) : [];
     this.state.set(loaded);
     this.kick(true);
   }
 
-  private persist(): void {
-    const key = this.storageKey();
-    if (!key) return;
-    const entries = this.state();
-    if (entries.length === 0) globalThis.localStorage?.removeItem(key);
-    else globalThis.localStorage?.setItem(key, JSON.stringify(entries));
-  }
-
   private update(fn: (list: readonly OutboxEntry[]) => readonly OutboxEntry[]): void {
+    const prev = this.state();
     this.state.update(fn);
-    this.persist();
+    if (this.userId) persistDiff(globalThis.localStorage, this.userId, prev, this.state());
   }
 
   /** Dodanie odpowiedzi; Promise rozwiązuje się po potwierdzeniu przez serwer. */
@@ -199,6 +205,12 @@ export class AnswerOutbox {
   }
 
   private schedule(): void {
+    if (this.lockBusy && this.state().some((e) => e.status !== 'failed')) {
+      // Wysyła inna karta; sprawdzamy co jakiś czas, czy nadal żyje (wtedy przejmujemy wysyłkę).
+      if (this.timer) clearTimeout(this.timer);
+      this.timer = setTimeout(() => void this.run(), LOCK_RETRY_MS);
+      return;
+    }
     const next = this.state()
       .filter((e) => e.status === 'pending')
       .reduce((min, e) => Math.min(min, e.nextAttemptAt), Number.POSITIVE_INFINITY);
@@ -211,6 +223,24 @@ export class AnswerOutbox {
     if (this.running || this.paused() || !this.userId) return;
     this.running = true;
     try {
+      const userId = this.userId;
+      this.lockBusy = !(await withSenderLock(userId, () => this.send()));
+    } finally {
+      this.running = false;
+      this.schedule();
+    }
+  }
+
+  /** Pętla wysyłki; wywoływana z blokadą nadawcy (żadna inna karta nie wysyła). */
+  private async send(): Promise<void> {
+    // Stan z magazynu (inne karty mogły dodać odpowiedzi), a „sending” bez nadawcy wraca do kolejki.
+    if (this.userId) this.syncFromStorage();
+    this.update((list) =>
+      list.map((e) =>
+        e.status === 'sending' ? { ...e, status: 'pending' as const, nextAttemptAt: 0 } : e,
+      ),
+    );
+    {
       for (;;) {
         const entry = this.state().find((e) => e.status === 'pending');
         if (!entry || entry.nextAttemptAt > Date.now()) break; // kolejność: najstarsza pierwsza
@@ -263,9 +293,6 @@ export class AnswerOutbox {
           break; // błąd przejściowy: kolejne też by się nie udały – czekamy
         }
       }
-    } finally {
-      this.running = false;
-      this.schedule();
     }
   }
 }
