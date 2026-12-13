@@ -10,47 +10,56 @@ import { AUTH_UI, PASSWORD_MAX, PASSWORD_MIN } from './auth-ui';
   imports: [...AUTH_UI],
   template: `
     <main class="form-page">
-      <mat-card class="form-card" appearance="outlined">
-        <h1>{{ 'auth.reset.title' | transloco }}</h1>
-        @if (error() || !token()) {
-          <p role="alert">{{ 'auth.reset.invalid' | transloco }}</p>
-          <div class="form-actions">
-            <a mat-stroked-button routerLink="/auth/forgot">{{
-              'auth.forgot.title' | transloco
-            }}</a>
-          </div>
-        } @else if (done()) {
-          <p role="status">{{ 'auth.reset.done' | transloco }}</p>
-          <div class="form-actions">
-            <a mat-flat-button routerLink="/auth/login">{{ 'auth.login.link' | transloco }}</a>
-          </div>
-        } @else {
-          <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
-            <mat-form-field>
-              <mat-label>{{ 'auth.newPassword' | transloco }}</mat-label>
-              <input
-                matInput
-                type="password"
-                formControlName="password"
-                autocomplete="new-password"
-                required
-              />
-              <mat-hint>{{ 'auth.passwordHint' | transloco: { min: min } }}</mat-hint>
-              @if (form.controls.password.invalid) {
-                <mat-error>{{ 'auth.passwordHint' | transloco: { min: min } }}</mat-error>
-              }
-            </mat-form-field>
-            @if (failure()) {
-              <p class="form-error" role="alert">{{ failure() }}</p>
-            }
+      <section hlmCard class="form-card" aria-labelledby="reset-title">
+        <div hlmCardHeader>
+          <h1 hlmCardTitle id="reset-title" class="text-2xl">
+            {{ 'auth.reset.title' | transloco }}
+          </h1>
+        </div>
+        <div hlmCardContent>
+          @if (error() || !token()) {
+            <p role="alert" class="m-0">{{ 'auth.reset.invalid' | transloco }}</p>
             <div class="form-actions">
-              <button mat-flat-button type="submit" [disabled]="pending()">
-                {{ 'auth.reset.submit' | transloco }}
-              </button>
+              <a hlmBtn variant="outline" routerLink="/auth/forgot">{{
+                'auth.forgot.title' | transloco
+              }}</a>
             </div>
-          </form>
-        }
-      </mat-card>
+          } @else if (done()) {
+            <p role="status" class="m-0">{{ 'auth.reset.done' | transloco }}</p>
+            <div class="form-actions">
+              <a hlmBtn routerLink="/auth/login">{{ 'auth.login.link' | transloco }}</a>
+            </div>
+          } @else {
+            <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="grid gap-5">
+              <div hlmField>
+                <label hlmFieldLabel for="reset-password">{{
+                  'auth.newPassword' | transloco
+                }}</label>
+                <input
+                  hlmInput
+                  id="reset-password"
+                  type="password"
+                  formControlName="password"
+                  autocomplete="new-password"
+                  required
+                />
+                <p hlmFieldDescription>{{ 'auth.passwordHint' | transloco: { min: min } }}</p>
+                <hlm-field-error>{{
+                  'auth.passwordHint' | transloco: { min: min }
+                }}</hlm-field-error>
+              </div>
+              @if (failure()) {
+                <p class="form-error" role="alert">{{ failure() }}</p>
+              }
+              <div class="form-actions">
+                <button hlmBtn type="submit" [disabled]="pending()">
+                  {{ 'auth.reset.submit' | transloco }}
+                </button>
+              </div>
+            </form>
+          }
+        </div>
+      </section>
     </main>
   `,
 })

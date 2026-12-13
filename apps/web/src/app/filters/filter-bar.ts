@@ -11,7 +11,6 @@ import {
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
-import { MatDialog } from '@angular/material/dialog';
 import { HlmDialogService } from '@spartan-ng/helm/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -85,8 +84,7 @@ export class FilterBar {
   private readonly registry = inject(FILTER_FIELDS);
   private readonly api = inject(ApiClient);
   private readonly notify = inject(NotifyService);
-  private readonly dialog = inject(MatDialog);
-  private readonly confirmDialog = inject(HlmDialogService);
+  private readonly dialog = inject(HlmDialogService);
   protected readonly tags = inject(TagsStore);
   private readonly t = inject(TranslocoService);
 
@@ -255,7 +253,7 @@ export class FilterBar {
   protected async removeSaved(): Promise<void> {
     const current = this.current();
     if (!current) return;
-    const ok = await confirm(this.confirmDialog, {
+    const ok = await confirm(this.dialog, {
       titleKey: 'filters.saved.deleteTitle',
       messageKey: 'filters.saved.deleteBody',
       params: { name: current.name },

@@ -1,15 +1,14 @@
-import { HlmFieldImports } from '@spartan-ng/helm/field';
-import { HlmSelectImports } from '@spartan-ng/helm/select';
 import { Component, inject, signal, type OnInit } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatSelectModule } from '@angular/material/select';
-import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmCardImports } from '@spartan-ng/helm/card';
+import { HlmFieldImports } from '@spartan-ng/helm/field';
+import { HlmInputImports } from '@spartan-ng/helm/input';
+import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
+import { HlmSelectImports } from '@spartan-ng/helm/select';
+import { HlmSwitchImports } from '@spartan-ng/helm/switch';
+import { ProgressLine } from '../../core/ui/progress-line';
 import { ApiClient } from '../../core/api/api-client';
 import { ApiProblem } from '../../core/api/problem';
 import { SessionService } from '../../core/auth/session.service';
@@ -34,17 +33,16 @@ export function zoneOptions(current: string | null, supported?: readonly string[
 @Component({
   selector: 'app-settings',
   imports: [
-    HlmFieldImports,
-    HlmSelectImports,
     ReactiveFormsModule,
-    MatCardModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatSelectModule,
-    MatSlideToggleModule,
-    MatButtonModule,
-    MatProgressBarModule,
     TranslocoPipe,
+    HlmCardImports,
+    HlmFieldImports,
+    HlmInputImports,
+    HlmNativeSelectImports,
+    HlmSelectImports,
+    HlmSwitchImports,
+    HlmButtonImports,
+    ProgressLine,
   ],
   templateUrl: './settings.html',
   styleUrl: './settings.scss',

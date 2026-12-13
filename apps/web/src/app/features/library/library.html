@@ -1,8 +1,8 @@
 <div class="layout">
   <aside class="side">
     <app-folder-tree [selected]="folderId()" (selectedChange)="navigate({ folder: $event })" />
-    <a mat-button routerLink="/library/tags" class="tags-link">
-      <mat-icon aria-hidden="true">sell</mat-icon>{{ 'library.tags.manage' | transloco }}
+    <a hlmBtn variant="ghost" size="sm" routerLink="/library/tags" class="tags-link">
+      <app-icon name="sell" />{{ 'library.tags.manage' | transloco }}
     </a>
   </aside>
 
@@ -17,49 +17,54 @@
           }
         </h1>
       </nav>
-      <button mat-flat-button [matMenuTriggerFor]="newMenu">
-        <mat-icon aria-hidden="true">add</mat-icon>{{ 'library.new' | transloco }}
+      <button hlmBtn type="button" [hlmDropdownMenuTrigger]="newMenu" align="end">
+        <app-icon name="add" />{{ 'library.new' | transloco }}
       </button>
-      <mat-menu #newMenu="matMenu">
-        <a mat-menu-item routerLink="/library/notes/new" [queryParams]="{ folder: folderId() }">
-          <mat-icon aria-hidden="true">style</mat-icon>{{ 'library.notes.new' | transloco }}
-        </a>
-        @for (type of types; track type) {
+      <ng-template #newMenu>
+        <div hlmDropdownMenu class="w-56">
           <a
-            mat-menu-item
-            routerLink="/library/resources/new"
-            [queryParams]="{ type, folder: folderId() }"
+            hlmDropdownMenuItem
+            routerLink="/library/notes/new"
+            [queryParams]="{ folder: folderId() }"
           >
-            <mat-icon aria-hidden="true">{{ icons[type] }}</mat-icon>{{
-              'library.type.' + type | transloco
-            }}
+            <app-icon name="style" />{{ 'library.notes.new' | transloco }}
           </a>
-        }
-      </mat-menu>
+          @for (type of types; track type) {
+            <a
+              hlmDropdownMenuItem
+              routerLink="/library/resources/new"
+              [queryParams]="{ type, folder: folderId() }"
+            >
+              <app-icon [name]="icons[type]" />{{ 'library.type.' + type | transloco }}
+            </a>
+          }
+        </div>
+      </ng-template>
     </div>
 
-    <nav mat-tab-nav-bar [tabPanel]="panel" [attr.aria-label]="'library.views' | transloco">
+    <!-- Widoki to linki (stan w adresie), więc nawigacja z aria-current, nie wzorzec ARIA tabs. -->
+    <nav class="views" [attr.aria-label]="'library.views' | transloco">
       <a
-        mat-tab-link
-        [active]="activeTab() === 'resources'"
         [routerLink]="[]"
         [queryParams]="{ tab: null, f: null }"
         queryParamsHandling="merge"
+        [class.active]="activeTab() === 'resources'"
+        [attr.aria-current]="activeTab() === 'resources' ? 'page' : null"
       >
         {{ 'library.resources' | transloco }}
       </a>
       <a
-        mat-tab-link
-        [active]="activeTab() === 'cards'"
         [routerLink]="[]"
         [queryParams]="{ tab: 'cards', f: null }"
         queryParamsHandling="merge"
+        [class.active]="activeTab() === 'cards'"
+        [attr.aria-current]="activeTab() === 'cards' ? 'page' : null"
       >
         {{ 'library.cards' | transloco }}
       </a>
     </nav>
 
-    <mat-tab-nav-panel #panel>
+    <div class="panel">
       <app-filter-bar [target]="target()" [value]="userFilter()" (applied)="onFilter($event)" />
       <p class="count" aria-live="polite">
         @if (pager().count(); as c) {
@@ -75,9 +80,10 @@
           @for (item of resources.items(); track item.id) {
             <li>
               <a [routerLink]="['/library/resources', item.id]" class="row">
-                <mat-icon aria-hidden="true">{{
-                  item.embedProvider ? 'smart_display' : icons[item.type]
-                }}</mat-icon>
+                <app-icon
+                  [name]="item.embedProvider ? 'smart_display' : icons[item.type]"
+                  size="20px"
+                />
                 <span class="text">
                   <span class="title">{{ item.title }}</span>
                   <span class="sub">
@@ -116,7 +122,7 @@
           @for (card of cards.items(); track card.id) {
             <li>
               <a [routerLink]="['/library/notes', card.noteId]" class="row">
-                <mat-icon aria-hidden="true">style</mat-icon>
+                <app-icon name="style" size="20px" />
                 <span class="text">
                   <span class="title">{{ excerpt(card) || '…' }}</span>
                   <span class="sub">
@@ -146,11 +152,11 @@
         </ul>
       }
       @if (pager().loading()) {
-        <mat-progress-bar mode="indeterminate" [attr.aria-label]="'common.loading' | transloco" />
+        <app-progress-line class="my-2" [label]="'common.loading' | transloco" />
       }
       @if (!pager().done()) {
         <div (appInfiniteScroll)="pager().loadMore()" class="sentinel"></div>
       }
-    </mat-tab-nav-panel>
+    </div>
   </section>
 </div>

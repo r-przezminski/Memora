@@ -1,10 +1,3 @@
-h1 {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font: var(--mat-sys-headline-small);
-}
-
 .grid {
   display: grid;
   gap: 16px;
@@ -13,23 +6,13 @@ h1 {
 
 .fields {
   display: grid;
+  gap: 20px;
   max-width: 640px;
 }
 
-.full,
-mat-form-field {
-  width: 100%;
-}
-
-.file {
-  display: grid;
-  gap: 8px;
-  margin-bottom: 16px;
-}
-
 .hint {
-  font: var(--mat-sys-body-small);
-  color: var(--mat-sys-on-surface-variant);
+  font: 400 0.875rem/1.25rem var(--font-sans);
+  color: var(--muted-foreground);
 }
 
 .body-head {
@@ -38,7 +21,7 @@ mat-form-field {
   justify-content: space-between;
 
   h2 {
-    font: var(--mat-sys-title-medium);
+    font: 500 1rem/1.5rem var(--font-sans);
   }
 }
 
@@ -94,7 +77,7 @@ mat-form-field {
   gap: 4px 16px;
 
   dt {
-    color: var(--mat-sys-on-surface-variant);
+    color: var(--muted-foreground);
   }
 
   dd {

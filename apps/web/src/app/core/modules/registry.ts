@@ -1,3 +1,4 @@
+import type { IconName } from '../ui/icon';
 import { InjectionToken } from '@angular/core';
 import type { LoadChildrenCallback, Route, Routes } from '@angular/router';
 import { authGuard } from '../auth/guards';
@@ -10,7 +11,7 @@ export interface ModuleNav {
   /** Klucz tłumaczenia etykiety. */
   readonly labelKey: string;
   /** Nazwa ikony Material Symbols. */
-  readonly icon: string;
+  readonly icon: IconName;
   /** Kolejność w menu (rosnąco). */
   readonly order: number;
 }

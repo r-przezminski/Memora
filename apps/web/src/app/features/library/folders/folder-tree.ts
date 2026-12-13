@@ -9,11 +9,12 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { MatButtonModule } from '@angular/material/button';
-import { MatDialog } from '@angular/material/dialog';
-import { MatIconModule } from '@angular/material/icon';
-import { MatMenuModule } from '@angular/material/menu';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmDialogService } from '@spartan-ng/helm/dialog';
+import { HlmDropdownMenuImports } from '@spartan-ng/helm/dropdown-menu';
+import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { AppIcon } from '../../../core/ui/icon';
 import { NotifyService } from '../../../core/ui/notify.service';
 import { FoldersStore } from '../data/folders.store';
 import { canMove } from '../data/tree';
@@ -29,7 +30,7 @@ const ALL = '__all__';
 
 @Component({
   selector: 'app-folder-tree',
-  imports: [MatIconModule, MatButtonModule, MatMenuModule, TranslocoPipe],
+  imports: [HlmButtonImports, HlmDropdownMenuImports, HlmTooltipImports, AppIcon, TranslocoPipe],
   templateUrl: './folder-tree.html',
   styleUrl: './folder-tree.scss',
 })
@@ -38,7 +39,7 @@ export class FolderTree {
   readonly selectedChange = output<string | null>();
 
   protected readonly store = inject(FoldersStore);
-  private readonly dialog = inject(MatDialog);
+  private readonly dialog = inject(HlmDialogService);
   private readonly notify = inject(NotifyService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);

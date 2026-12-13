@@ -9,22 +9,23 @@ import {
   type OnInit,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
-import { MatDialog } from '@angular/material/dialog';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmCardImports } from '@spartan-ng/helm/card';
 import { HlmDialogService } from '@spartan-ng/helm/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { HlmFieldImports } from '@spartan-ng/helm/field';
+import { HlmInputImports } from '@spartan-ng/helm/input';
+import { HlmLabelImports } from '@spartan-ng/helm/label';
+import { HlmSwitchImports } from '@spartan-ng/helm/switch';
+import { HlmTextareaImports } from '@spartan-ng/helm/textarea';
 import { DomSanitizer, type SafeResourceUrl } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ApiClient } from '../../../core/api/api-client';
 import { ApiProblem } from '../../../core/api/problem';
 import { LanguageService } from '../../../core/i18n/i18n';
+import { AppIcon } from '../../../core/ui/icon';
 import { NotifyService } from '../../../core/ui/notify.service';
+import { ProgressLine } from '../../../core/ui/progress-line';
 import { FoldersStore } from '../data/folders.store';
 import { TagsStore } from '../data/tags.store';
 import { RESOURCE_TYPES, TYPE_ICONS, type Resource, type ResourceType } from '../data/types';
@@ -48,13 +49,15 @@ const POLL_MS = 1500;
     RouterLink,
     DatePipe,
     DecimalPipe,
-    MatCardModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatButtonModule,
-    MatIconModule,
-    MatProgressBarModule,
-    MatSlideToggleModule,
+    HlmButtonImports,
+    HlmCardImports,
+    HlmFieldImports,
+    HlmInputImports,
+    HlmLabelImports,
+    HlmSwitchImports,
+    HlmTextareaImports,
+    AppIcon,
+    ProgressLine,
     FolderSelect,
     TagPicker,
     MarkdownEditor,
@@ -72,8 +75,7 @@ export class ResourceEditPage implements OnInit, OnDestroy {
   private readonly api = inject(ApiClient);
   private readonly router = inject(Router);
   private readonly notify = inject(NotifyService);
-  private readonly dialog = inject(MatDialog);
-  private readonly confirmDialog = inject(HlmDialogService);
+  private readonly dialog = inject(HlmDialogService);
   private readonly uploads = inject(UploadService);
   private readonly sanitizer = inject(DomSanitizer);
   private readonly folders = inject(FoldersStore);
@@ -280,7 +282,7 @@ export class ResourceEditPage implements OnInit, OnDestroy {
   protected async remove(): Promise<void> {
     const r = this.resource();
     if (!r) return;
-    const ok = await confirm(this.confirmDialog, {
+    const ok = await confirm(this.dialog, {
       titleKey: 'library.resource.deleteTitle',
       messageKey: 'library.resource.deleteBody',
       params: { title: r.title },

@@ -1,24 +1,22 @@
-import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmCardImports } from '@spartan-ng/helm/card';
+import { HlmFieldImports } from '@spartan-ng/helm/field';
+import { HlmInputImports } from '@spartan-ng/helm/input';
+import { ProgressLine } from '../../core/ui/progress-line';
 
-/** Wspólne importy ekranów konta. */
+/** Wspólne importy ekranów konta (Spartan, D-83). */
 export const AUTH_UI = [
   ReactiveFormsModule,
   RouterLink,
-  MatCardModule,
-  MatFormFieldModule,
-  MatInputModule,
-  MatButtonModule,
-  MatIconModule,
-  MatProgressBarModule,
   TranslocoPipe,
+  HlmCardImports,
+  HlmFieldImports,
+  HlmInputImports,
+  HlmButtonImports,
+  ProgressLine,
 ] as const;
 
 export const PASSWORD_MIN = 10;

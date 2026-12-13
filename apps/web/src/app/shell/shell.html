@@ -21,9 +21,7 @@
                 [attr.aria-current]="rla.isActive ? 'page' : null"
                 (click)="closeMobileNav()"
               >
-                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">{{
-                  item.icon
-                }}</span>
+                <app-icon [name]="item.icon" />
                 <span>{{ item.labelKey | transloco }}</span>
               </a>
             </li>
@@ -46,7 +44,7 @@
         [attr.aria-label]="'shell.menu' | transloco"
         [hlmTooltip]="'shell.menu' | transloco"
       >
-        <span class="material-symbols-outlined" aria-hidden="true">menu</span>
+        <app-icon name="menu" />
       </button>
       <span class="flex-1"></span>
 
@@ -61,9 +59,7 @@
           [attr.aria-label]="'outbox.label' | transloco: { n: unsent() }"
           [hlmTooltip]="'outbox.label' | transloco: { n: unsent() }"
         >
-          <span class="material-symbols-outlined" aria-hidden="true">{{
-            outbox.failed().length > 0 ? 'cloud_off' : 'cloud_upload'
-          }}</span>
+          <app-icon [name]="outbox.failed().length > 0 ? 'cloud_off' : 'cloud_upload'" />
           <span
             hlmBadge
             [variant]="outbox.failed().length > 0 ? 'destructive' : 'default'"
@@ -76,7 +72,7 @@
           <div hlmDropdownMenu class="w-72">
             <div hlmDropdownMenuLabel>{{ 'outbox.label' | transloco: { n: unsent() } }}</div>
             <button hlmDropdownMenuItem type="button" (triggered)="outbox.retryNow()">
-              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">sync</span>
+              <app-icon name="sync" />
               {{ 'study.outbox.retry' | transloco }}
             </button>
             @for (e of outbox.failed(); track e.answer.logId) {
@@ -86,7 +82,7 @@
                 type="button"
                 (triggered)="outbox.remove(e.answer.logId)"
               >
-                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
+                <app-icon name="delete" />
                 {{ 'outbox.discard' | transloco: { code: e.error?.code ?? '' } }}
               </button>
             }
@@ -103,7 +99,7 @@
         [hlmTooltip]="'shell.language' | transloco"
         [attr.aria-label]="'shell.language' | transloco"
       >
-        <span class="material-symbols-outlined" aria-hidden="true">translate</span>
+        <app-icon name="translate" />
       </button>
       <ng-template #langMenu>
         <div hlmDropdownMenu class="w-40">
@@ -131,7 +127,7 @@
         [hlmTooltip]="'shell.theme' | transloco"
         [attr.aria-label]="'shell.theme' | transloco"
       >
-        <span class="material-symbols-outlined" aria-hidden="true">contrast</span>
+        <app-icon name="contrast" />
       </button>
       <ng-template #themeMenu>
         <div hlmDropdownMenu class="w-40">
@@ -158,17 +154,17 @@
         [hlmDropdownMenuTrigger]="userMenu"
         align="end"
       >
-        <span class="material-symbols-outlined" aria-hidden="true">account_circle</span>
+        <app-icon name="account_circle" />
         <span class="truncate">{{ userLabel() }}</span>
       </button>
       <ng-template #userMenu>
         <div hlmDropdownMenu class="w-48">
           <a hlmDropdownMenuItem routerLink="/settings">
-            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">settings</span>
+            <app-icon name="settings" />
             {{ 'nav.settings' | transloco }}
           </a>
           <button hlmDropdownMenuItem type="button" (triggered)="signOut()">
-            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>
+            <app-icon name="logout" />
             {{ 'auth.signOut' | transloco }}
           </button>
         </div>

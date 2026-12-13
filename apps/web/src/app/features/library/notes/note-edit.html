@@ -1,79 +1,92 @@
-<a mat-button routerLink="/library" [queryParams]="{ folder: folderId(), tab: 'cards' }">
-  <mat-icon aria-hidden="true">arrow_back</mat-icon>{{ 'nav.library' | transloco }}
+<a
+  hlmBtn
+  variant="ghost"
+  size="sm"
+  routerLink="/library"
+  [queryParams]="{ folder: folderId(), tab: 'cards' }"
+>
+  <app-icon name="arrow_back" />{{ 'nav.library' | transloco }}
 </a>
-<h1>{{ (note() ? 'library.notes.edit' : 'library.notes.new') | transloco }}</h1>
+<h1 class="mt-2">{{ (note() ? 'library.notes.edit' : 'library.notes.new') | transloco }}</h1>
 
 <div class="layout">
   <form class="form" (ngSubmit)="save()" novalidate>
     @if (!note()) {
-      <mat-button-toggle-group
+      <hlm-toggle-group
+        type="single"
+        variant="outline"
         [value]="template()"
-        (change)="template.set($event.value)"
+        (valueChange)="pickTemplate($event)"
         [attr.aria-label]="'library.notes.template' | transloco"
+        class="w-fit"
       >
         @for (t of templates; track t) {
-          <mat-button-toggle [value]="t">{{
-            'library.template.' + t | transloco
-          }}</mat-button-toggle>
+          <button hlmToggleGroupItem type="button" [value]="t">
+            {{ 'library.template.' + t | transloco }}
+          </button>
         }
-      </mat-button-toggle-group>
+      </hlm-toggle-group>
     } @else {
       <p class="hint">{{ 'library.template.' + template() | transloco }}</p>
     }
 
     @if (template() === 'cloze') {
-      <mat-form-field>
-        <mat-label>{{ 'library.notes.text' | transloco }}</mat-label>
+      <div hlmField>
+        <label hlmFieldLabel for="note-text">{{ 'library.notes.text' | transloco }}</label>
         <textarea
           #clozeArea
-          matInput
+          hlmTextarea
+          id="note-text"
           name="text"
           rows="6"
           [ngModel]="text()"
           (ngModelChange)="text.set($event)"
           (keydown)="clozeKey($event)"
         ></textarea>
-        <mat-hint>{{ 'library.notes.clozeHint' | transloco }}</mat-hint>
-      </mat-form-field>
+        <p hlmFieldDescription>{{ 'library.notes.clozeHint' | transloco }}</p>
+      </div>
       <div class="actions">
-        <button mat-stroked-button type="button" (click)="insertCloze()">
+        <button hlmBtn variant="outline" type="button" (click)="insertCloze()">
           {{ 'library.notes.insertCloze' | transloco }}
         </button>
-        <button mat-button type="button" (click)="insertCloze(true)">
+        <button hlmBtn variant="ghost" type="button" (click)="insertCloze(true)">
           {{ 'library.notes.sameCloze' | transloco }}
         </button>
       </div>
-      <mat-form-field>
-        <mat-label>{{ 'library.notes.extra' | transloco }}</mat-label>
+      <div hlmField>
+        <label hlmFieldLabel for="note-extra">{{ 'library.notes.extra' | transloco }}</label>
         <textarea
-          matInput
+          hlmTextarea
+          id="note-extra"
           name="extra"
           rows="3"
           [ngModel]="extra()"
           (ngModelChange)="extra.set($event)"
         ></textarea>
-      </mat-form-field>
+      </div>
     } @else {
-      <mat-form-field>
-        <mat-label>{{ 'library.notes.front' | transloco }}</mat-label>
+      <div hlmField>
+        <label hlmFieldLabel for="note-front">{{ 'library.notes.front' | transloco }}</label>
         <textarea
-          matInput
+          hlmTextarea
+          id="note-front"
           name="front"
           rows="4"
           [ngModel]="front()"
           (ngModelChange)="front.set($event)"
         ></textarea>
-      </mat-form-field>
-      <mat-form-field>
-        <mat-label>{{ 'library.notes.back' | transloco }}</mat-label>
+      </div>
+      <div hlmField>
+        <label hlmFieldLabel for="note-back">{{ 'library.notes.back' | transloco }}</label>
         <textarea
-          matInput
+          hlmTextarea
+          id="note-back"
           name="back"
           rows="4"
           [ngModel]="back()"
           (ngModelChange)="back.set($event)"
         ></textarea>
-      </mat-form-field>
+      </div>
     }
     @for (issue of fieldIssues(); track issue.path) {
       <p class="form-error" role="alert">{{ issue.path }}: {{ issue.message }}</p>
@@ -82,58 +95,71 @@
     <h2>{{ 'library.notes.source' | transloco }}</h2>
     @if (sourceResource(); as r) {
       <div class="source">
-        <mat-icon aria-hidden="true">{{ icons[r.type] }}</mat-icon>
+        <app-icon [name]="icons[r.type]" />
         <a [routerLink]="['/library/resources', r.id]">{{ r.title }}</a>
         <button
-          mat-icon-button
+          hlmBtn
+          variant="ghost"
+          size="icon-sm"
           type="button"
           (click)="clearSource()"
           [attr.aria-label]="'library.notes.clearSource' | transloco"
         >
-          <mat-icon aria-hidden="true">close</mat-icon>
+          <app-icon name="close" />
         </button>
       </div>
       @if (anchorKind(); as kind) {
-        <mat-form-field>
-          <mat-label>{{ 'library.anchor.' + kind | transloco }}</mat-label>
+        <div hlmField>
+          <label hlmFieldLabel for="note-anchor">{{ 'library.anchor.' + kind | transloco }}</label>
           <input
-            matInput
+            hlmInput
+            id="note-anchor"
             name="anchor"
             [ngModel]="anchorInput()"
             (ngModelChange)="anchorInput.set($event)"
             [type]="kind === 'page' ? 'number' : 'text'"
           />
-          <mat-hint>{{ 'library.anchor.' + kind + 'Hint' | transloco }}</mat-hint>
-        </mat-form-field>
-        @if (anchor().error) {
-          @let ae = anchorError();
-          <p class="form-error" role="alert">{{ ae.key | transloco: ae.params }}</p>
-        }
+          <p hlmFieldDescription>{{ 'library.anchor.' + kind + 'Hint' | transloco }}</p>
+          @if (anchor().error) {
+            @let ae = anchorError();
+            <hlm-field-error forceShow>{{ ae.key | transloco: ae.params }}</hlm-field-error>
+          }
+        </div>
       } @else {
         <p class="hint">{{ 'library.anchor.none' | transloco }}</p>
       }
-      <mat-slide-toggle [checked]="revealAlways()" (change)="revealAlways.set($event.checked)">
-        {{ 'library.notes.revealAlways' | transloco }}
-      </mat-slide-toggle>
-    } @else {
-      <mat-form-field>
-        <mat-label>{{ 'library.notes.findSource' | transloco }}</mat-label>
-        <input
-          matInput
-          name="sourceQuery"
-          [ngModel]="sourceQuery()"
-          (ngModelChange)="searchSources($event)"
-          [matAutocomplete]="sourceAuto"
+      <div class="flex items-center gap-2">
+        <hlm-switch
+          inputId="note-reveal"
+          [checked]="revealAlways()"
+          (checkedChange)="revealAlways.set($event)"
         />
-        <mat-autocomplete #sourceAuto (optionSelected)="pickSource($event.option.value)">
-          @for (r of sourceOptions(); track r.id) {
-            <mat-option [value]="r.id"
-              ><mat-icon aria-hidden="true">{{ icons[r.type] }}</mat-icon
-              >{{ r.title }}</mat-option
-            >
-          }
-        </mat-autocomplete>
-      </mat-form-field>
+        <label hlmLabel for="note-reveal">{{ 'library.notes.revealAlways' | transloco }}</label>
+      </div>
+    } @else {
+      <div hlmField>
+        <label hlmFieldLabel for="note-source">{{ 'library.notes.findSource' | transloco }}</label>
+        <hlm-autocomplete
+          [search]="sourceQuery()"
+          (searchChange)="searchSources($event)"
+          (valueChange)="pickSource($event)"
+          [itemToString]="sourceTitle"
+        >
+          <hlm-autocomplete-input inputId="note-source" />
+          <hlm-autocomplete-content *hlmAutocompletePortal>
+            <hlm-autocomplete-empty>{{
+              'library.notes.noSources' | transloco
+            }}</hlm-autocomplete-empty>
+            <div hlmAutocompleteList>
+              @for (r of sourceOptions(); track r.id) {
+                <hlm-autocomplete-item [value]="r.id">
+                  <app-icon [name]="icons[r.type]" />{{ r.title }}
+                </hlm-autocomplete-item>
+              }
+            </div>
+          </hlm-autocomplete-content>
+        </hlm-autocomplete>
+      </div>
     }
 
     <app-folder-select [(value)]="folderId" />
@@ -144,15 +170,15 @@
     }
     <div class="actions">
       <button
-        mat-flat-button
+        hlmBtn
         type="submit"
         [disabled]="saving() || fieldIssues().length > 0 || !!anchor().error"
       >
         {{ (note() ? 'common.save' : 'common.create') | transloco }}
       </button>
       @if (note()) {
-        <button mat-button type="button" (click)="remove()">
-          <mat-icon aria-hidden="true">delete</mat-icon>{{ 'common.delete' | transloco }}
+        <button hlmBtn variant="ghost" type="button" (click)="remove()">
+          <app-icon name="delete" />{{ 'common.delete' | transloco }}
         </button>
       }
     </div>
@@ -165,15 +191,15 @@
       }})
     </h2>
     @for (p of previews(); track p.ord) {
-      <mat-card appearance="outlined" class="card">
-        <mat-card-content>
+      <section hlmCard class="py-4">
+        <div hlmCardContent class="grid gap-2">
           <p class="side-label">{{ 'library.notes.cardFront' | transloco: { n: p.ord + 1 } }}</p>
           <app-markdown [text]="p.front" />
           <hr />
           <p class="side-label">{{ 'library.notes.cardBack' | transloco }}</p>
           <app-markdown [text]="p.back" />
-        </mat-card-content>
-      </mat-card>
+        </div>
+      </section>
     } @empty {
       <p class="hint">{{ 'library.notes.noPreview' | transloco }}</p>
     }

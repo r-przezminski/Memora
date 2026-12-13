@@ -1,5 +1,5 @@
 .group {
-  border: 1px solid var(--mat-sys-outline-variant);
+  border: 1px solid var(--border);
   border-radius: 12px;
   padding: 8px 12px;
 }
@@ -40,8 +40,8 @@ li {
   min-width: 56px;
 
   &.on {
-    background: var(--mat-sys-error-container);
-    color: var(--mat-sys-on-error-container);
+    background: color-mix(in oklch, var(--destructive) 12%, transparent);
+    color: var(--destructive);
   }
 }
 
@@ -75,18 +75,18 @@ li {
 
 .relation-label {
   margin: 0 0 4px;
-  font: var(--mat-sys-label-medium);
-  color: var(--mat-sys-on-surface-variant);
+  font: 500 0.75rem/1rem var(--font-sans);
+  color: var(--muted-foreground);
 }
 
 .issue {
   margin: 0;
-  color: var(--mat-sys-error);
-  font: var(--mat-sys-body-small);
+  color: var(--destructive);
+  font: 400 0.875rem/1.25rem var(--font-sans);
 }
 
 .empty {
   display: block;
-  color: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-body-small);
+  color: var(--muted-foreground);
+  font: 400 0.875rem/1.25rem var(--font-sans);
 }

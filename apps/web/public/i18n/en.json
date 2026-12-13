@@ -192,7 +192,8 @@
       "delete": "Delete tag {name}",
       "deleteTitle": "Delete tag?",
       "deleteBody": "Tag \"{name}\" will be removed from all notes and resources.",
-      "empty": "You have no tags yet."
+      "empty": "You have no tags yet.",
+      "createNamed": "Create tag “{name}”"
     },
     "resource": {
       "new": "New resource: {type}",
@@ -247,7 +248,8 @@
       "cardBack": "Answer",
       "noPreview": "Fill in the fields to see the cards.",
       "deleteTitle": "Delete note?",
-      "deleteBody": "Its cards ({count}) will be deleted too."
+      "deleteBody": "Its cards ({count}) will be deleted too.",
+      "noSources": "No matching resources (type at least 2 characters)"
     },
     "anchor": {
       "node": "Diagram node (id)",

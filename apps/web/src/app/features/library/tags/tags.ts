@@ -1,13 +1,13 @@
 import { Component, inject, signal, type OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
-import { MatDialog } from '@angular/material/dialog';
 import { HlmDialogService } from '@spartan-ng/helm/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmFieldImports } from '@spartan-ng/helm/field';
+import { HlmInputImports } from '@spartan-ng/helm/input';
+import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
+import { AppIcon } from '../../../core/ui/icon';
 import { NotifyService } from '../../../core/ui/notify.service';
 import { TagsStore } from '../data/tags.store';
 import type { Tag } from '../data/types';
@@ -19,93 +19,70 @@ import { confirm, prompt } from '../shared/dialogs';
   imports: [
     FormsModule,
     RouterLink,
-    MatButtonModule,
-    MatIconModule,
-    MatFormFieldModule,
-    MatInputModule,
+    HlmButtonImports,
+    HlmFieldImports,
+    HlmInputImports,
+    HlmTooltipImports,
+    AppIcon,
     TranslocoPipe,
   ],
   template: `
-    <a mat-button routerLink="/library"
-      ><mat-icon aria-hidden="true">arrow_back</mat-icon>{{ 'nav.library' | transloco }}</a
+    <a hlmBtn variant="ghost" size="sm" routerLink="/library"
+      ><app-icon name="arrow_back" />{{ 'nav.library' | transloco }}</a
     >
-    <h1>{{ 'library.tags.title' | transloco }}</h1>
-    <form class="new" (ngSubmit)="create()">
-      <mat-form-field>
-        <mat-label>{{ 'library.tags.newName' | transloco }}</mat-label>
-        <input matInput name="name" [(ngModel)]="name" maxlength="100" />
-      </mat-form-field>
-      <button mat-flat-button type="submit" [disabled]="!name().trim() || busy()">
+    <h1 class="mt-2">{{ 'library.tags.title' | transloco }}</h1>
+    <form class="flex max-w-xl flex-wrap items-end gap-3" (ngSubmit)="create()">
+      <div hlmField class="min-w-60 flex-1">
+        <label hlmFieldLabel for="tag-new-name">{{ 'library.tags.newName' | transloco }}</label>
+        <input hlmInput id="tag-new-name" name="name" [(ngModel)]="name" maxlength="100" />
+      </div>
+      <button hlmBtn type="submit" [disabled]="!name().trim() || busy()">
         {{ 'common.create' | transloco }}
       </button>
     </form>
-    <ul class="list">
+    <ul class="mt-6 grid max-w-xl list-none gap-1 p-0">
       @for (tag of store.tags(); track tag.id) {
-        <li>
+        <li class="flex items-center gap-3 rounded-md px-1 py-0.5 hover:bg-muted/50">
           <input
             type="color"
+            class="size-8 cursor-pointer rounded border-0 bg-transparent p-0"
             [value]="tag.color ?? '#888888'"
             (change)="recolor(tag, $any($event.target).value)"
             [attr.aria-label]="'library.tags.color' | transloco: { name: tag.name }"
           />
-          <span class="name">{{ tag.name }}</span>
+          <span class="flex-1">{{ tag.name }}</span>
           <button
-            mat-icon-button
+            hlmBtn
+            variant="ghost"
+            size="icon-sm"
+            type="button"
             (click)="rename(tag)"
             [attr.aria-label]="'library.tags.rename' | transloco: { name: tag.name }"
+            [hlmTooltip]="'library.tags.rename' | transloco: { name: tag.name }"
           >
-            <mat-icon aria-hidden="true">edit</mat-icon>
+            <app-icon name="edit" />
           </button>
           <button
-            mat-icon-button
+            hlmBtn
+            variant="ghost"
+            size="icon-sm"
+            type="button"
             (click)="remove(tag)"
             [attr.aria-label]="'library.tags.delete' | transloco: { name: tag.name }"
+            [hlmTooltip]="'library.tags.delete' | transloco: { name: tag.name }"
           >
-            <mat-icon aria-hidden="true">delete</mat-icon>
+            <app-icon name="delete" />
           </button>
         </li>
       } @empty {
-        <li class="empty">{{ 'library.tags.empty' | transloco }}</li>
+        <li class="text-muted-foreground">{{ 'library.tags.empty' | transloco }}</li>
       }
     </ul>
-  `,
-  styles: `
-    .new {
-      display: flex;
-      gap: 12px;
-      align-items: baseline;
-      flex-wrap: wrap;
-    }
-    .list {
-      list-style: none;
-      padding: 0;
-      max-width: 560px;
-    }
-    li {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 4px 0;
-    }
-    .name {
-      flex: 1;
-    }
-    input[type='color'] {
-      width: 32px;
-      height: 32px;
-      border: 0;
-      background: none;
-      padding: 0;
-    }
-    .empty {
-      color: var(--mat-sys-on-surface-variant);
-    }
   `,
 })
 export class TagsPage implements OnInit {
   protected readonly store = inject(TagsStore);
-  private readonly dialog = inject(MatDialog);
-  private readonly confirmDialog = inject(HlmDialogService);
+  private readonly dialog = inject(HlmDialogService);
   private readonly notify = inject(NotifyService);
   protected readonly name = signal('');
   protected readonly busy = signal(false);
@@ -137,7 +114,7 @@ export class TagsPage implements OnInit {
   }
 
   protected async remove(tag: Tag): Promise<void> {
-    const ok = await confirm(this.confirmDialog, {
+    const ok = await confirm(this.dialog, {
       titleKey: 'library.tags.deleteTitle',
       messageKey: 'library.tags.deleteBody',
       params: { name: tag.name },

@@ -17,35 +17,35 @@
   margin: 8px 0;
 
   dt {
-    font: var(--mat-sys-label-large);
-    color: var(--mat-sys-on-surface-variant);
+    font: 500 0.875rem/1.25rem var(--font-sans);
+    color: var(--muted-foreground);
   }
 
   dd {
     margin: 0;
-    font: var(--mat-sys-display-small);
+    font: 600 2.25rem/2.5rem var(--font-sans);
   }
 
   .learning {
-    color: var(--mat-sys-error);
+    color: var(--destructive);
   }
 
   .review {
-    color: var(--mat-sys-primary);
+    color: var(--primary);
   }
 
   .new {
-    color: var(--mat-sys-tertiary);
+    color: var(--chart-2);
   }
 }
 
 .hint {
-  font: var(--mat-sys-body-small);
-  color: var(--mat-sys-on-surface-variant);
+  font: 400 0.875rem/1.25rem var(--font-sans);
+  color: var(--muted-foreground);
 }
 
 .cram {
-  border-color: var(--mat-sys-tertiary);
+  border-color: var(--chart-2);
 }
 
 .cram-fields {

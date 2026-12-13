@@ -13,16 +13,12 @@
 
 .form {
   display: grid;
-  gap: 4px;
+  gap: 16px;
 
   h2 {
-    font: var(--mat-sys-title-medium);
-    margin: 16px 0 4px;
+    font: 500 1rem/1.5rem var(--font-sans);
+    margin: 8px 0 0;
   }
-}
-
-mat-form-field {
-  width: 100%;
 }
 
 .actions {
@@ -30,7 +26,7 @@ mat-form-field {
   gap: 12px;
   flex-wrap: wrap;
   align-items: center;
-  margin: 4px 0 12px;
+  margin: 0;
 }
 
 .source {
@@ -40,8 +36,9 @@ mat-form-field {
 }
 
 .hint {
-  font: var(--mat-sys-body-small);
-  color: var(--mat-sys-on-surface-variant);
+  font: 400 0.875rem/1.25rem var(--font-sans);
+  color: var(--muted-foreground);
+  margin: 0;
 }
 
 .previews {
@@ -51,18 +48,19 @@ mat-form-field {
   top: 80px;
 
   h2 {
-    font: var(--mat-sys-title-medium);
+    font: 500 1rem/1.5rem var(--font-sans);
     margin: 0;
   }
 }
 
 .side-label {
-  font: var(--mat-sys-label-medium);
-  color: var(--mat-sys-on-surface-variant);
+  font: 500 0.75rem/1rem var(--font-sans);
+  color: var(--muted-foreground);
   margin: 0;
 }
 
 hr {
   border: 0;
-  border-top: 1px solid var(--mat-sys-outline-variant);
+  border-top: 1px solid var(--border);
+  margin: 4px 0;
 }

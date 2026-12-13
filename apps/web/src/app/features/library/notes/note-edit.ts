@@ -1,16 +1,16 @@
 import type { ElementRef } from '@angular/core';
 import { Component, computed, inject, input, signal, viewChild, type OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { MatAutocompleteModule } from '@angular/material/autocomplete';
-import { MatButtonModule } from '@angular/material/button';
-import { MatButtonToggleModule } from '@angular/material/button-toggle';
-import { MatCardModule } from '@angular/material/card';
-import { MatDialog } from '@angular/material/dialog';
+import { HlmAutocompleteImports } from '@spartan-ng/helm/autocomplete';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmCardImports } from '@spartan-ng/helm/card';
 import { HlmDialogService } from '@spartan-ng/helm/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
-import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { HlmFieldImports } from '@spartan-ng/helm/field';
+import { HlmInputImports } from '@spartan-ng/helm/input';
+import { HlmLabelImports } from '@spartan-ng/helm/label';
+import { HlmSwitchImports } from '@spartan-ng/helm/switch';
+import { HlmTextareaImports } from '@spartan-ng/helm/textarea';
+import { HlmToggleGroupImports } from '@spartan-ng/helm/toggle-group';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import {
@@ -26,6 +26,7 @@ import {
 } from '@memora/notes';
 import { ApiClient } from '../../../core/api/api-client';
 import { ApiProblem } from '../../../core/api/problem';
+import { AppIcon } from '../../../core/ui/icon';
 import { NotifyService } from '../../../core/ui/notify.service';
 import { FoldersStore } from '../data/folders.store';
 import { TagsStore } from '../data/tags.store';
@@ -47,14 +48,16 @@ const TEMPLATES: readonly NoteTemplate[] = ['basic', 'basic_reverse', 'cloze'];
   imports: [
     FormsModule,
     RouterLink,
-    MatButtonModule,
-    MatButtonToggleModule,
-    MatCardModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatIconModule,
-    MatAutocompleteModule,
-    MatSlideToggleModule,
+    HlmAutocompleteImports,
+    HlmButtonImports,
+    HlmCardImports,
+    HlmFieldImports,
+    HlmInputImports,
+    HlmLabelImports,
+    HlmSwitchImports,
+    HlmTextareaImports,
+    HlmToggleGroupImports,
+    AppIcon,
     FolderSelect,
     TagPicker,
     MarkdownView,
@@ -71,8 +74,7 @@ export class NoteEditPage implements OnInit {
   private readonly api = inject(ApiClient);
   private readonly router = inject(Router);
   private readonly notify = inject(NotifyService);
-  private readonly dialog = inject(MatDialog);
-  private readonly confirmDialog = inject(HlmDialogService);
+  private readonly dialog = inject(HlmDialogService);
   private readonly folders = inject(FoldersStore);
   private readonly tagsStore = inject(TagsStore);
   private readonly clozeArea = viewChild<ElementRef<HTMLTextAreaElement>>('clozeArea');
@@ -220,7 +222,17 @@ export class NoteEditPage implements OnInit {
     }
   }
 
-  protected async pickSource(id: string): Promise<void> {
+  /** Tytuł podpowiedzi źródła (tekst w polu po wyborze). */
+  protected readonly sourceTitle = (id: string): string =>
+    this.sourceOptions().find((r) => r.id === id)?.title ?? '';
+
+  protected pickTemplate(value: unknown): void {
+    const t = this.templates.find((x) => x === value);
+    if (t) this.template.set(t);
+  }
+
+  protected async pickSource(id: string | null | undefined): Promise<void> {
+    if (!id) return;
     this.sourceQuery.set('');
     this.sourceOptions.set([]);
     try {
@@ -291,7 +303,7 @@ export class NoteEditPage implements OnInit {
   protected async remove(): Promise<void> {
     const note = this.note();
     if (!note) return;
-    const ok = await confirm(this.confirmDialog, {
+    const ok = await confirm(this.dialog, {
       titleKey: 'library.notes.deleteTitle',
       messageKey: 'library.notes.deleteBody',
       params: { count: note.cards.length },

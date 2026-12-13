@@ -1,11 +1,15 @@
 <div class="header">
   <h2 id="folders-label">{{ 'library.folders.title' | transloco }}</h2>
   <button
-    mat-icon-button
+    hlmBtn
+    variant="ghost"
+    size="icon-sm"
+    type="button"
     (click)="create(selected())"
     [attr.aria-label]="'library.folders.new' | transloco"
+    [hlmTooltip]="'library.folders.new' | transloco"
   >
-    <mat-icon aria-hidden="true">create_new_folder</mat-icon>
+    <app-icon name="create_new_folder" />
   </button>
 </div>
 <ul role="tree" aria-labelledby="folders-label" class="tree">
@@ -22,7 +26,7 @@
     (dragleave)="dropTarget.set(null)"
     (drop)="drop($event, ALL)"
   >
-    <mat-icon aria-hidden="true">folder_special</mat-icon>
+    <app-icon name="folder_special" />
     <span class="name">{{ 'library.folders.all' | transloco }}</span>
   </li>
   @for (node of store.visible(); track node.folder.id) {
@@ -53,51 +57,58 @@
           aria-hidden="true"
           (click)="$event.stopPropagation(); store.toggle(node.folder.id)"
         >
-          <mat-icon>{{ node.expanded ? 'expand_more' : 'chevron_right' }}</mat-icon>
+          <app-icon [name]="node.expanded ? 'expand_more' : 'chevron_right'" />
         </button>
       } @else {
         <span class="twisty-space"></span>
       }
-      <mat-icon aria-hidden="true">{{
-        node.expanded && node.hasChildren ? 'folder_open' : 'folder'
-      }}</mat-icon>
+      <app-icon [name]="node.expanded && node.hasChildren ? 'folder_open' : 'folder'" />
       <span class="name">{{ node.folder.name }}</span>
       <button
-        mat-icon-button
+        hlmBtn
+        variant="ghost"
+        size="icon-xs"
+        type="button"
         class="more"
         tabindex="-1"
-        [matMenuTriggerFor]="menu"
+        [hlmDropdownMenuTrigger]="menu"
         (click)="$event.stopPropagation()"
         [attr.aria-label]="'library.folders.actions' | transloco: { name: node.folder.name }"
       >
-        <mat-icon aria-hidden="true">more_vert</mat-icon>
+        <app-icon name="more_vert" />
       </button>
-      <mat-menu #menu="matMenu">
-        <button mat-menu-item (click)="create(node.folder.id)">
-          <mat-icon aria-hidden="true">create_new_folder</mat-icon
-          >{{ 'library.folders.newSub' | transloco }}
-        </button>
-        <button mat-menu-item (click)="rename(node.folder.id)">
-          <mat-icon aria-hidden="true">edit</mat-icon>{{ 'library.folders.rename' | transloco }}
-          <kbd>F2</kbd>
-        </button>
-        <button mat-menu-item (click)="moveTo(node.folder.id)">
-          <mat-icon aria-hidden="true">drive_file_move</mat-icon
-          >{{ 'library.folders.moveTo' | transloco }} <kbd>M</kbd>
-        </button>
-        <button mat-menu-item (click)="reorder(node.folder.id, -1)">
-          <mat-icon aria-hidden="true">arrow_upward</mat-icon>{{ 'library.folders.up' | transloco }}
-          <kbd>Alt+↑</kbd>
-        </button>
-        <button mat-menu-item (click)="reorder(node.folder.id, 1)">
-          <mat-icon aria-hidden="true">arrow_downward</mat-icon
-          >{{ 'library.folders.down' | transloco }} <kbd>Alt+↓</kbd>
-        </button>
-        <button mat-menu-item (click)="remove(node.folder.id)">
-          <mat-icon aria-hidden="true">delete</mat-icon>{{ 'common.delete' | transloco }}
-          <kbd>Del</kbd>
-        </button>
-      </mat-menu>
+      <ng-template #menu>
+        <div hlmDropdownMenu class="w-64">
+          <button hlmDropdownMenuItem type="button" (triggered)="create(node.folder.id)">
+            <app-icon name="create_new_folder" />{{ 'library.folders.newSub' | transloco }}
+          </button>
+          <button hlmDropdownMenuItem type="button" (triggered)="rename(node.folder.id)">
+            <app-icon name="edit" />{{ 'library.folders.rename' | transloco }}
+            <span hlmDropdownMenuShortcut>F2</span>
+          </button>
+          <button hlmDropdownMenuItem type="button" (triggered)="moveTo(node.folder.id)">
+            <app-icon name="drive_file_move" />{{ 'library.folders.moveTo' | transloco }}
+            <span hlmDropdownMenuShortcut>M</span>
+          </button>
+          <button hlmDropdownMenuItem type="button" (triggered)="reorder(node.folder.id, -1)">
+            <app-icon name="arrow_upward" />{{ 'library.folders.up' | transloco }}
+            <span hlmDropdownMenuShortcut>Alt+↑</span>
+          </button>
+          <button hlmDropdownMenuItem type="button" (triggered)="reorder(node.folder.id, 1)">
+            <app-icon name="arrow_downward" />{{ 'library.folders.down' | transloco }}
+            <span hlmDropdownMenuShortcut>Alt+↓</span>
+          </button>
+          <button
+            hlmDropdownMenuItem
+            variant="destructive"
+            type="button"
+            (triggered)="remove(node.folder.id)"
+          >
+            <app-icon name="delete" />{{ 'common.delete' | transloco }}
+            <span hlmDropdownMenuShortcut>Del</span>
+          </button>
+        </div>
+      </ng-template>
     </li>
   }
 </ul>

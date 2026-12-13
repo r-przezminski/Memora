@@ -1,96 +1,96 @@
 import { Component, computed, inject, model, signal } from '@angular/core';
-import {
-  MatAutocompleteModule,
-  type MatAutocompleteSelectedEvent,
-} from '@angular/material/autocomplete';
-import { MatChipsModule } from '@angular/material/chips';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatIconModule } from '@angular/material/icon';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { HlmComboboxImports } from '@spartan-ng/helm/combobox';
+import { HlmFieldImports } from '@spartan-ng/helm/field';
 import { NotifyService } from '../../../core/ui/notify.service';
 import { TagsStore } from '../data/tags.store';
 
-/** Tagi obiektu: chipsy + podpowiedzi; Enter z nową nazwą tworzy tag. */
+/** Wartość specjalnej pozycji „utwórz tag” (nie jest identyfikatorem żadnego tagu). */
+const CREATE = '__create__';
+let nextId = 0;
+
+/**
+ * Tagi obiektu (Spartan combobox z chipsami, D-83): podpowiedzi filtrowane po nazwie; gdy wpisanej
+ * nazwy nie ma, lista proponuje „Utwórz tag …” (Enter albo kliknięcie tworzy i dodaje tag).
+ */
 @Component({
   selector: 'app-tag-picker',
-  imports: [
-    MatFormFieldModule,
-    MatChipsModule,
-    MatAutocompleteModule,
-    MatIconModule,
-    TranslocoPipe,
-  ],
+  imports: [HlmComboboxImports, HlmFieldImports, TranslocoPipe],
   template: `
-    <mat-form-field class="full">
-      <mat-label>{{ 'library.tags.title' | transloco }}</mat-label>
-      <mat-chip-grid #grid [attr.aria-label]="'library.tags.title' | transloco">
-        @for (id of value(); track id) {
-          <mat-chip-row
-            (removed)="remove(id)"
-            [style.--tag-color]="tags.byId().get(id)?.color ?? null"
-          >
-            {{ tags.byId().get(id)?.name ?? '…' }}
-            <button
-              matChipRemove
-              [attr.aria-label]="
-                'library.tags.remove' | transloco: { name: tags.byId().get(id)?.name ?? '' }
-              "
-            >
-              <mat-icon aria-hidden="true">cancel</mat-icon>
-            </button>
-          </mat-chip-row>
-        }
-        <input
-          [placeholder]="'library.tags.add' | transloco"
-          [matChipInputFor]="grid"
-          [matAutocomplete]="auto"
-          [value]="query()"
-          (input)="query.set($any($event.target).value)"
-          (matChipInputTokenEnd)="createOrAdd()"
-        />
-      </mat-chip-grid>
-      <mat-autocomplete #auto (optionSelected)="selected($event)">
-        @for (tag of suggestions(); track tag.id) {
-          <mat-option [value]="tag.id">{{ tag.name }}</mat-option>
-        }
-      </mat-autocomplete>
-    </mat-form-field>
+    <div hlmField>
+      <label hlmFieldLabel [for]="inputId">{{ 'library.tags.title' | transloco }}</label>
+      <hlm-combobox-multiple
+        [value]="value()"
+        (valueChange)="changed($event)"
+        [(search)]="query"
+        [itemToString]="label"
+      >
+        <hlm-combobox-chips class="w-full">
+          <ng-template hlmComboboxValues let-values>
+            @for (id of values; track id) {
+              <hlm-combobox-chip
+                [value]="id"
+                [removeLabel]="'library.tags.remove' | transloco: { name: label(id) }"
+                [style.--tag-color]="tags.byId().get(id)?.color ?? null"
+                >{{ label(id) }}</hlm-combobox-chip
+              >
+            }
+          </ng-template>
+          <input
+            hlmComboboxChipInput
+            [id]="inputId"
+            [placeholder]="'library.tags.add' | transloco"
+          />
+        </hlm-combobox-chips>
+        <hlm-combobox-content *hlmComboboxPortal>
+          <hlm-combobox-empty>{{ 'library.tags.empty' | transloco }}</hlm-combobox-empty>
+          <div hlmComboboxList>
+            @for (tag of tags.tags(); track tag.id) {
+              <hlm-combobox-item [value]="tag.id">{{ tag.name }}</hlm-combobox-item>
+            }
+            @if (canCreate()) {
+              <hlm-combobox-item [value]="CREATE">{{
+                'library.tags.createNamed' | transloco: { name: query().trim() }
+              }}</hlm-combobox-item>
+            }
+          </div>
+        </hlm-combobox-content>
+      </hlm-combobox-multiple>
+    </div>
   `,
-  styles: '.full { width: 100%; }',
 })
 export class TagPicker {
   readonly value = model<string[]>([]);
   protected readonly tags = inject(TagsStore);
   private readonly notify = inject(NotifyService);
+  protected readonly CREATE = CREATE;
+  protected readonly inputId = `tag-picker-${nextId++}`;
   protected readonly query = signal('');
-  protected readonly suggestions = computed(() => {
-    const q = this.query().trim().toLowerCase();
-    const chosen = new Set(this.value());
-    return this.tags
-      .tags()
-      .filter((t) => !chosen.has(t.id) && t.name.toLowerCase().includes(q))
-      .slice(0, 20);
+  /** Pozycja „utwórz” tylko dla nazwy, której jeszcze nie ma (bez rozróżniania wielkości liter). */
+  protected readonly canCreate = computed(() => {
+    const name = this.query().trim().toLowerCase();
+    return name !== '' && !this.tags.tags().some((t) => t.name.toLowerCase() === name);
   });
+  /** Tekst pozycji do filtrowania i chipsów; pozycja „utwórz” zawsze pasuje do wpisanej frazy. */
+  protected readonly label = (id: string): string =>
+    id === CREATE ? this.query() : (this.tags.byId().get(id)?.name ?? '…');
 
-  protected remove(id: string): void {
-    this.value.update((ids) => ids.filter((x) => x !== id));
-  }
-
-  protected selected(event: MatAutocompleteSelectedEvent): void {
-    const id = String(event.option.value);
-    if (!this.value().includes(id)) this.value.update((ids) => [...ids, id]);
-    this.query.set('');
-  }
-
-  protected async createOrAdd(): Promise<void> {
+  protected async changed(ids: string[] | null | undefined): Promise<void> {
+    const list = ids ?? [];
+    if (!list.includes(CREATE)) {
+      // Dodanie tagu czyści wpisaną frazę (usunięcie chipa jej nie rusza).
+      if (list.length > this.value().length) this.query.set('');
+      this.value.set(list);
+      return;
+    }
+    const rest = list.filter((id) => id !== CREATE);
     const name = this.query().trim();
-    if (!name) return;
-    const existing = this.tags.tags().find((t) => t.name.toLowerCase() === name.toLowerCase());
     try {
-      const tag = existing ?? (await this.tags.create(name));
-      if (!this.value().includes(tag.id)) this.value.update((ids) => [...ids, tag.id]);
+      const tag = await this.tags.create(name);
+      this.value.set(rest.includes(tag.id) ? rest : [...rest, tag.id]);
       this.query.set('');
     } catch (err) {
+      this.value.set(rest);
       this.notify.error(err);
     }
   }

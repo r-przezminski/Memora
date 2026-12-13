@@ -1,3 +1,4 @@
+import type { IconName } from '../../../core/ui/icon';
 import type { BodyOf, ResponseOf } from '../../../core/api/api-client';
 
 // Typy danych biblioteki wyprowadzone z API (schema.gen.ts).
@@ -21,7 +22,7 @@ export const RESOURCE_TYPES = [
   'diagram',
 ] as const satisfies readonly ResourceType[];
 
-export const TYPE_ICONS: Record<ResourceType, string> = {
+export const TYPE_ICONS: Record<ResourceType, IconName> = {
   document: 'description',
   link: 'link',
   video: 'smart_display',

@@ -192,7 +192,8 @@
       "delete": "Usuń tag {name}",
       "deleteTitle": "Usunąć tag?",
       "deleteBody": "Tag „{name}” zniknie ze wszystkich notatek i zasobów.",
-      "empty": "Nie masz jeszcze tagów."
+      "empty": "Nie masz jeszcze tagów.",
+      "createNamed": "Utwórz tag „{name}”"
     },
     "resource": {
       "new": "Nowy zasób: {type}",
@@ -247,7 +248,8 @@
       "cardBack": "Odpowiedź",
       "noPreview": "Uzupełnij pola, aby zobaczyć karty.",
       "deleteTitle": "Usunąć notatkę?",
-      "deleteBody": "Usunięte zostaną też jej karty ({count})."
+      "deleteBody": "Usunięte zostaną też jej karty ({count}).",
+      "noSources": "Brak pasujących zasobów (wpisz co najmniej 2 znaki)"
     },
     "anchor": {
       "node": "Węzeł diagramu (id)",

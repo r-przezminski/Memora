@@ -81,11 +81,11 @@ describe('module registry', () => {
       a.getAttribute('href'),
     ]);
     expect(links).toEqual([
-      ['homeStart', '/'],
-      ['schoolNauka', '/study'],
-      ['local_libraryBiblioteka', '/library'],
-      ['scienceFikcyjny', '/fake'],
-      ['settingsUstawienia', '/settings'],
+      ['Start', '/'],
+      ['Nauka', '/study'],
+      ['Biblioteka', '/library'],
+      ['Fikcyjny', '/fake'],
+      ['Ustawienia', '/settings'],
     ]);
   });
 });

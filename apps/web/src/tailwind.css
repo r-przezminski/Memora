@@ -95,7 +95,48 @@
   * {
     @apply border-border outline-ring/50;
   }
+  /* Nagłówki stron i sekcji (preflight zeruje style przeglądarki). */
+  h1 {
+    @apply mb-6 text-2xl font-semibold tracking-tight;
+  }
+  h2 {
+    @apply text-lg font-semibold;
+  }
+  h3 {
+    @apply text-base font-semibold;
+  }
   body {
     @apply bg-background text-foreground;
+  }
+}
+
+/* Wspólne klasy aplikacji (D-83). */
+@layer components {
+  .form-page {
+    @apply grid place-items-start justify-center px-4 py-12;
+  }
+  .form-card {
+    @apply w-[min(440px,100%)];
+  }
+  .form-actions {
+    @apply mt-2 flex flex-wrap items-center gap-3;
+  }
+  .form-error {
+    @apply m-0 text-sm text-destructive;
+  }
+}
+
+@keyframes progress-slide {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [role='progressbar'] > div {
+    animation-duration: 4s;
   }
 }

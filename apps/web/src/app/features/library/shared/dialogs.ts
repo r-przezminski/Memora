@@ -1,21 +1,23 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
-import type { MatDialog } from '@angular/material/dialog';
-import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatListModule } from '@angular/material/list';
-import { MatRadioModule } from '@angular/material/radio';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { BrnDialogRef, injectBrnDialogContext } from '@spartan-ng/brain/dialog';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmDialogImports, type HlmDialogService } from '@spartan-ng/helm/dialog';
+import { HlmFieldImports } from '@spartan-ng/helm/field';
+import { HlmInputImports } from '@spartan-ng/helm/input';
+import { HlmLabelImports } from '@spartan-ng/helm/label';
+import { HlmRadioGroupImports } from '@spartan-ng/helm/radio-group';
 import { firstValueFrom } from 'rxjs';
-import { canMove, visibleNodes, buildTree } from '../data/tree';
-
-export { confirm, ConfirmDialog } from '../../../core/ui/confirm-dialog';
+import { buildTree, canMove, visibleNodes } from '../data/tree';
 import type { Folder } from '../data/types';
 
-// Dialogi biblioteki: nazwa (nowy folder, zmiana nazwy), potwierdzenie, wybór folderu docelowego
+export { confirm, ConfirmDialog } from '../../../core/ui/confirm-dialog';
+
+// Dialogi biblioteki (Spartan, D-83): nazwa (nowy folder, zmiana nazwy), wybór folderu docelowego
 // (klawiaturowy odpowiednik przeciągania) i usunięcie folderu z decyzją o zawartości.
+// Każdy dialog ma tytuł podpięty przez aria-labelledby (identyfikatory są stałe: naraz otwarty
+// jest najwyżej jeden dialog).
 
 interface PromptData {
   readonly titleKey: string;
@@ -25,42 +27,44 @@ interface PromptData {
 
 @Component({
   imports: [
-    MatDialogModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatButtonModule,
+    HlmDialogImports,
+    HlmFieldImports,
+    HlmInputImports,
+    HlmButtonImports,
     FormsModule,
     TranslocoPipe,
   ],
   template: `
-    <h2 mat-dialog-title>{{ data.titleKey | transloco }}</h2>
-    <form (ngSubmit)="save()">
-      <mat-dialog-content>
-        <mat-form-field class="full">
-          <mat-label>{{ data.labelKey | transloco }}</mat-label>
-          <input
-            matInput
-            name="value"
-            [(ngModel)]="value"
-            required
-            maxlength="200"
-            cdkFocusInitial
-          />
-        </mat-form-field>
-      </mat-dialog-content>
-      <mat-dialog-actions align="end">
-        <button mat-button type="button" mat-dialog-close>{{ 'common.cancel' | transloco }}</button>
-        <button mat-flat-button type="submit" [disabled]="!value().trim()">
+    <form (ngSubmit)="save()" class="grid gap-4">
+      <hlm-dialog-header>
+        <h2 hlmDialogTitle id="prompt-dialog-title">{{ data.titleKey | transloco }}</h2>
+      </hlm-dialog-header>
+      <div hlmField>
+        <label hlmFieldLabel for="prompt-dialog-value">{{ data.labelKey | transloco }}</label>
+        <input
+          hlmInput
+          id="prompt-dialog-value"
+          name="value"
+          [(ngModel)]="value"
+          required
+          maxlength="200"
+          autocomplete="off"
+        />
+      </div>
+      <hlm-dialog-footer>
+        <button hlmBtn variant="outline" type="button" (click)="ref.close()">
+          {{ 'common.cancel' | transloco }}
+        </button>
+        <button hlmBtn type="submit" [disabled]="!value().trim()">
           {{ 'common.save' | transloco }}
         </button>
-      </mat-dialog-actions>
+      </hlm-dialog-footer>
     </form>
   `,
-  styles: '.full { width: 100%; min-width: 280px; }',
 })
 export class PromptDialog {
-  protected readonly data = inject<PromptData>(MAT_DIALOG_DATA);
-  private readonly ref = inject(MatDialogRef<PromptDialog, string>);
+  protected readonly data = injectBrnDialogContext<PromptData>();
+  protected readonly ref = inject<BrnDialogRef<string>>(BrnDialogRef);
   protected readonly value = signal(this.data.value);
   protected save(): void {
     const value = this.value().trim();
@@ -76,34 +80,50 @@ interface PickerData {
 }
 
 @Component({
-  imports: [MatDialogModule, MatListModule, MatButtonModule, TranslocoPipe],
+  imports: [HlmDialogImports, HlmButtonImports, TranslocoPipe],
   template: `
-    <h2 mat-dialog-title>{{ 'library.folders.moveTo' | transloco }}</h2>
-    <mat-dialog-content>
-      <mat-selection-list
-        [multiple]="false"
-        (selectionChange)="pick($event.options[0]?.value)"
-        [attr.aria-label]="'library.folders.moveTo' | transloco"
-      >
-        <mat-list-option [value]="ROOT" [disabled]="data.current === null">{{
-          'library.folders.root' | transloco
-        }}</mat-list-option>
-        @for (node of nodes; track node.folder.id) {
-          <mat-list-option [value]="node.folder.id" [disabled]="!allowed(node.folder.id)">
-            <span [style.padding-inline-start.px]="node.depth * 16">{{ node.folder.name }}</span>
-          </mat-list-option>
-        }
-      </mat-selection-list>
-    </mat-dialog-content>
-    <mat-dialog-actions align="end">
-      <button mat-button mat-dialog-close>{{ 'common.cancel' | transloco }}</button>
-    </mat-dialog-actions>
+    <hlm-dialog-header>
+      <h2 hlmDialogTitle id="picker-dialog-title">{{ 'library.folders.moveTo' | transloco }}</h2>
+    </hlm-dialog-header>
+    <ul class="m-0 grid max-h-[60vh] list-none gap-0.5 overflow-y-auto p-0">
+      <li>
+        <button
+          hlmBtn
+          variant="ghost"
+          type="button"
+          class="w-full justify-start"
+          [disabled]="data.current === null"
+          (click)="pick(null)"
+        >
+          {{ 'library.folders.root' | transloco }}
+        </button>
+      </li>
+      @for (node of nodes; track node.folder.id) {
+        <li>
+          <button
+            hlmBtn
+            variant="ghost"
+            type="button"
+            class="w-full justify-start"
+            [style.padding-inline-start.px]="10 + node.depth * 16"
+            [disabled]="!allowed(node.folder.id)"
+            (click)="pick(node.folder.id)"
+          >
+            {{ node.folder.name }}
+          </button>
+        </li>
+      }
+    </ul>
+    <hlm-dialog-footer>
+      <button hlmBtn variant="outline" type="button" (click)="ref.close()">
+        {{ 'common.cancel' | transloco }}
+      </button>
+    </hlm-dialog-footer>
   `,
 })
 export class FolderPickerDialog {
-  protected readonly ROOT = '__root__';
-  protected readonly data = inject<PickerData>(MAT_DIALOG_DATA);
-  private readonly ref = inject(MatDialogRef<FolderPickerDialog, { target: string | null }>);
+  protected readonly data = injectBrnDialogContext<PickerData>();
+  protected readonly ref = inject<BrnDialogRef<{ target: string | null }>>(BrnDialogRef);
   protected readonly nodes = visibleNodes(
     buildTree(this.data.folders),
     new Set(this.data.folders.map((f) => f.id)),
@@ -114,69 +134,108 @@ export class FolderPickerDialog {
       (this.data.moving === null || canMove(this.data.folders, this.data.moving, id))
     );
   }
-  protected pick(value: unknown): void {
-    if (typeof value === 'string') this.ref.close({ target: value === this.ROOT ? null : value });
+  protected pick(target: string | null): void {
+    this.ref.close({ target });
   }
 }
 
 @Component({
-  imports: [MatDialogModule, MatButtonModule, MatRadioModule, FormsModule, TranslocoPipe],
+  imports: [
+    HlmDialogImports,
+    HlmButtonImports,
+    HlmRadioGroupImports,
+    HlmLabelImports,
+    FormsModule,
+    TranslocoPipe,
+  ],
   template: `
-    <h2 mat-dialog-title>{{ 'library.folders.deleteTitle' | transloco: { name: data.name } }}</h2>
-    <mat-dialog-content>
-      <p>{{ 'library.folders.deleteBody' | transloco }}</p>
-      <mat-radio-group
-        [(ngModel)]="contents"
-        [attr.aria-label]="'library.folders.deleteTitle' | transloco: { name: data.name }"
-        class="options"
-      >
-        <mat-radio-button value="moveToRoot">{{
+    <hlm-dialog-header>
+      <h2 hlmDialogTitle id="delete-folder-title">
+        {{ 'library.folders.deleteTitle' | transloco: { name: data.name } }}
+      </h2>
+      <p hlmDialogDescription id="delete-folder-body">
+        {{ 'library.folders.deleteBody' | transloco }}
+      </p>
+    </hlm-dialog-header>
+    <hlm-radio-group
+      [(ngModel)]="contents"
+      aria-labelledby="delete-folder-title"
+      class="grid gap-3"
+    >
+      <div class="flex items-center gap-3">
+        <hlm-radio value="moveToRoot" inputId="delete-folder-move">
+          <hlm-radio-indicator indicator />
+        </hlm-radio>
+        <label hlmLabel for="delete-folder-move">{{
           'library.folders.moveToRoot' | transloco
-        }}</mat-radio-button>
-        <mat-radio-button value="delete">{{
+        }}</label>
+      </div>
+      <div class="flex items-center gap-3">
+        <hlm-radio value="delete" inputId="delete-folder-all">
+          <hlm-radio-indicator indicator />
+        </hlm-radio>
+        <label hlmLabel for="delete-folder-all">{{
           'library.folders.deleteAll' | transloco
-        }}</mat-radio-button>
-      </mat-radio-group>
-    </mat-dialog-content>
-    <mat-dialog-actions align="end">
-      <button mat-button mat-dialog-close>{{ 'common.cancel' | transloco }}</button>
-      <button mat-flat-button [mat-dialog-close]="contents()">
+        }}</label>
+      </div>
+    </hlm-radio-group>
+    <hlm-dialog-footer>
+      <button hlmBtn variant="outline" type="button" (click)="ref.close()">
+        {{ 'common.cancel' | transloco }}
+      </button>
+      <button hlmBtn variant="destructive" type="button" (click)="ref.close(contents())">
         {{ 'common.delete' | transloco }}
       </button>
-    </mat-dialog-actions>
+    </hlm-dialog-footer>
   `,
-  styles: '.options { display: grid; gap: 8px; }',
 })
 export class DeleteFolderDialog {
-  protected readonly data = inject<{ name: string }>(MAT_DIALOG_DATA);
+  protected readonly data = injectBrnDialogContext<{ name: string }>();
+  protected readonly ref = inject<BrnDialogRef<'moveToRoot' | 'delete'>>(BrnDialogRef);
   protected readonly contents = signal<'moveToRoot' | 'delete'>('moveToRoot');
 }
 
-/** Skróty do otwierania dialogów z wynikiem jako Promise. */
-export async function prompt(dialog: MatDialog, data: PromptData): Promise<string | undefined> {
-  return firstValueFrom(
-    dialog.open<PromptDialog, PromptData, string>(PromptDialog, { data }).afterClosed(),
-  );
+/** Wspólne otwarcie: kontekst jako dane, tytuł podpięty, wynik jako Promise. */
+async function open<R, C>(
+  dialog: HlmDialogService,
+  component: Parameters<HlmDialogService['open']>[0],
+  context: C,
+  labelledBy: string,
+): Promise<R | undefined> {
+  const ref = dialog.open<R, C>(component, {
+    context,
+    ariaLabelledBy: labelledBy,
+    showCloseButton: false,
+    contentClass: 'sm:max-w-md',
+  });
+  return (await firstValueFrom(ref.closed$)) ?? undefined;
+}
+
+export async function prompt(
+  dialog: HlmDialogService,
+  data: PromptData,
+): Promise<string | undefined> {
+  return open<string, PromptData>(dialog, PromptDialog, data, 'prompt-dialog-title');
 }
 export async function pickFolder(
-  dialog: MatDialog,
+  dialog: HlmDialogService,
   data: PickerData,
 ): Promise<{ target: string | null } | undefined> {
-  return firstValueFrom(
-    dialog
-      .open<FolderPickerDialog, PickerData, { target: string | null }>(FolderPickerDialog, { data })
-      .afterClosed(),
+  return open<{ target: string | null }, PickerData>(
+    dialog,
+    FolderPickerDialog,
+    data,
+    'picker-dialog-title',
   );
 }
 export async function askDeleteFolder(
-  dialog: MatDialog,
+  dialog: HlmDialogService,
   name: string,
 ): Promise<'moveToRoot' | 'delete' | undefined> {
-  return firstValueFrom(
-    dialog
-      .open<DeleteFolderDialog, { name: string }, 'moveToRoot' | 'delete'>(DeleteFolderDialog, {
-        data: { name },
-      })
-      .afterClosed(),
+  return open<'moveToRoot' | 'delete', { name: string }>(
+    dialog,
+    DeleteFolderDialog,
+    { name },
+    'delete-folder-title',
   );
 }

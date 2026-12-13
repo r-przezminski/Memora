@@ -18,7 +18,7 @@ import type { EditorView } from '@codemirror/view';
   template: '<div #host class="host" [attr.aria-label]="label()"></div>',
   styles: `
     .host {
-      border: 1px solid var(--mat-sys-outline-variant);
+      border: 1px solid var(--border);
       border-radius: 4px;
       min-height: 320px;
     }
@@ -40,24 +40,24 @@ export class MarkdownEditor implements AfterViewInit, OnDestroy {
     if (!this.el.nativeElement.isConnected) return;
     const theme = View.theme({
       '&': {
-        color: 'var(--mat-sys-on-surface)',
-        backgroundColor: 'var(--mat-sys-surface-container-lowest)',
+        color: 'var(--foreground)',
+        backgroundColor: 'var(--card)',
         minHeight: '320px',
       },
       '.cm-content': {
-        caretColor: 'var(--mat-sys-primary)',
+        caretColor: 'var(--primary)',
         fontFamily: 'ui-monospace, monospace',
       },
       '.cm-gutters': {
-        backgroundColor: 'var(--mat-sys-surface-container)',
-        color: 'var(--mat-sys-on-surface-variant)',
+        backgroundColor: 'var(--muted)',
+        color: 'var(--muted-foreground)',
         border: 'none',
       },
       '&.cm-focused .cm-selectionBackground, .cm-selectionBackground': {
-        backgroundColor: 'var(--mat-sys-primary-container)',
+        backgroundColor: 'var(--accent)',
       },
       '.cm-activeLine, .cm-activeLineGutter': {
-        backgroundColor: 'var(--mat-sys-surface-container-high)',
+        backgroundColor: 'var(--muted)',
       },
     });
     this.view = new View({

@@ -27,12 +27,12 @@
 }
 
 .invalid {
-  color: var(--mat-sys-error);
-  font: var(--mat-sys-body-small);
+  color: var(--destructive);
+  font: 400 0.875rem/1.25rem var(--font-sans);
 }
 
 .menu-empty {
   padding: 8px 16px;
   margin: 0;
-  color: var(--mat-sys-on-surface-variant);
+  color: var(--muted-foreground);
 }

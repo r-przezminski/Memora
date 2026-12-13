@@ -28,12 +28,41 @@
 
   h1 {
     margin: 0;
-    font: var(--mat-sys-headline-small);
+    font: 600 1.5rem/2rem var(--font-sans);
   }
 }
 
+.views {
+  display: flex;
+  gap: 4px;
+  margin-top: 16px;
+  border-bottom: 1px solid var(--border);
+
+  a {
+    padding: 8px 12px;
+    margin-bottom: -1px;
+    border-bottom: 2px solid transparent;
+    color: var(--muted-foreground);
+    font: 500 0.875rem/1.25rem var(--font-sans);
+    text-decoration: none;
+
+    &:hover {
+      color: var(--foreground);
+    }
+
+    &.active {
+      color: var(--foreground);
+      border-bottom-color: var(--foreground);
+    }
+  }
+}
+
+.panel {
+  padding-top: 12px;
+}
+
 .count {
-  color: var(--mat-sys-on-surface-variant);
+  color: var(--muted-foreground);
   min-height: 1.5em;
 }
 
@@ -48,13 +77,13 @@
   gap: 12px;
   align-items: center;
   padding: 10px 12px;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   color: inherit;
   text-decoration: none;
 
   &:hover,
   &:focus-visible {
-    background: var(--mat-sys-surface-container-high);
+    background: var(--muted);
   }
 }
 
@@ -65,27 +94,27 @@
 }
 
 .title {
-  font: var(--mat-sys-title-small);
+  font: 500 0.875rem/1.25rem var(--font-sans);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .sub {
-  font: var(--mat-sys-body-small);
-  color: var(--mat-sys-on-surface-variant);
+  font: 400 0.875rem/1.25rem var(--font-sans);
+  color: var(--muted-foreground);
 }
 
 .status {
-  font: var(--mat-sys-label-small);
+  font: 500 0.75rem/1rem var(--font-sans);
   padding: 2px 8px;
   border-radius: 8px;
-  background: var(--mat-sys-tertiary-container);
-  color: var(--mat-sys-on-tertiary-container);
+  background: var(--accent);
+  color: var(--accent-foreground);
 
   &.failed {
-    background: var(--mat-sys-error-container);
-    color: var(--mat-sys-on-error-container);
+    background: color-mix(in oklch, var(--destructive) 12%, transparent);
+    color: var(--destructive);
   }
 }
 
@@ -97,16 +126,16 @@
 }
 
 .chip {
-  font: var(--mat-sys-label-small);
+  font: 500 0.75rem/1rem var(--font-sans);
   padding: 2px 8px;
   border-radius: 8px;
-  background: var(--mat-sys-secondary-container);
-  color: var(--mat-sys-on-secondary-container);
+  background: var(--secondary);
+  color: var(--secondary-foreground);
 }
 
 .empty {
   padding: 24px 12px;
-  color: var(--mat-sys-on-surface-variant);
+  color: var(--muted-foreground);
 }
 
 .sentinel {

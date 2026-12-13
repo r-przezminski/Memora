@@ -13,6 +13,7 @@ import { MODULE_REGISTRY, navItems } from '../core/modules/registry';
 import { AnswerOutbox } from '../core/outbox/answer-outbox';
 import { ThemeService, type ThemeMode } from '../core/theme/theme.service';
 import { confirm } from '../core/ui/confirm-dialog';
+import { AppIcon } from '../core/ui/icon';
 import { NotifyService } from '../core/ui/notify.service';
 
 // Powłoka dla zalogowanych (próba Spartana): panel boczny z nawigacją z rejestru modułów
@@ -28,6 +29,7 @@ import { NotifyService } from '../core/ui/notify.service';
     HlmDropdownMenuImports,
     HlmTooltipImports,
     HlmBadgeImports,
+    AppIcon,
     TranslocoPipe,
   ],
   templateUrl: './shell.html',

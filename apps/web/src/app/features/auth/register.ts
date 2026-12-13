@@ -12,62 +12,88 @@ import { AUTH_UI, PASSWORD_MAX, PASSWORD_MIN } from './auth-ui';
   imports: [...AUTH_UI],
   template: `
     <main class="form-page">
-      <mat-card class="form-card" appearance="outlined">
-        <h1>{{ 'auth.register.title' | transloco }}</h1>
-        @if (pending()) {
-          <mat-progress-bar mode="indeterminate" [attr.aria-label]="'common.loading' | transloco" />
-        }
-        <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
-          <mat-form-field>
-            <mat-label>{{ 'auth.name' | transloco }}</mat-label>
-            <input matInput formControlName="name" autocomplete="name" required />
-            @if (form.controls.name.hasError('required')) {
-              <mat-error>{{ 'validation.required' | transloco }}</mat-error>
-            }
-          </mat-form-field>
-          <mat-form-field>
-            <mat-label>{{ 'auth.email' | transloco }}</mat-label>
-            <input matInput type="email" formControlName="email" autocomplete="email" required />
-            @if (form.controls.email.hasError('required')) {
-              <mat-error>{{ 'validation.required' | transloco }}</mat-error>
-            } @else if (form.controls.email.hasError('email')) {
-              <mat-error>{{ 'validation.email' | transloco }}</mat-error>
-            } @else if (form.controls.email.hasError('server')) {
-              <mat-error>{{ form.controls.email.getError('server') }}</mat-error>
-            }
-          </mat-form-field>
-          <mat-form-field>
-            <mat-label>{{ 'auth.password' | transloco }}</mat-label>
-            <input
-              matInput
-              type="password"
-              formControlName="password"
-              autocomplete="new-password"
-              required
-            />
-            <mat-hint>{{ 'auth.passwordHint' | transloco: { min: min } }}</mat-hint>
-            @if (form.controls.password.hasError('required')) {
-              <mat-error>{{ 'validation.required' | transloco }}</mat-error>
-            } @else if (form.controls.password.hasError('minlength')) {
-              <mat-error>{{ 'auth.passwordHint' | transloco: { min: min } }}</mat-error>
-            } @else if (form.controls.password.hasError('server')) {
-              <mat-error>{{ form.controls.password.getError('server') }}</mat-error>
-            }
-          </mat-form-field>
-          @if (error()) {
-            <p class="form-error" role="alert">{{ error() }}</p>
+      <section hlmCard class="form-card" aria-labelledby="register-title">
+        <div hlmCardHeader>
+          <h1 hlmCardTitle id="register-title" class="text-2xl">
+            {{ 'auth.register.title' | transloco }}
+          </h1>
+        </div>
+        <div hlmCardContent>
+          @if (pending()) {
+            <app-progress-line [label]="'common.loading' | transloco" />
           }
-          <div class="form-actions">
-            <button mat-flat-button type="submit" [disabled]="pending()">
-              {{ 'auth.register.submit' | transloco }}
-            </button>
-          </div>
-        </form>
-        <p>
-          {{ 'auth.register.haveAccount' | transloco }}
-          <a routerLink="/auth/login">{{ 'auth.login.link' | transloco }}</a>
-        </p>
-      </mat-card>
+          <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="grid gap-5">
+            <div hlmField>
+              <label hlmFieldLabel for="register-name">{{ 'auth.name' | transloco }}</label>
+              <input
+                hlmInput
+                id="register-name"
+                formControlName="name"
+                autocomplete="name"
+                required
+              />
+              <hlm-field-error validator="required">{{
+                'validation.required' | transloco
+              }}</hlm-field-error>
+            </div>
+            <div hlmField>
+              <label hlmFieldLabel for="register-email">{{ 'auth.email' | transloco }}</label>
+              <input
+                hlmInput
+                id="register-email"
+                type="email"
+                formControlName="email"
+                autocomplete="email"
+                required
+              />
+              <hlm-field-error validator="required">{{
+                'validation.required' | transloco
+              }}</hlm-field-error>
+              <hlm-field-error validator="email">{{
+                'validation.email' | transloco
+              }}</hlm-field-error>
+              <hlm-field-error validator="server">{{
+                form.controls.email.getError('server')
+              }}</hlm-field-error>
+            </div>
+            <div hlmField>
+              <label hlmFieldLabel for="register-password">{{ 'auth.password' | transloco }}</label>
+              <input
+                hlmInput
+                id="register-password"
+                type="password"
+                formControlName="password"
+                autocomplete="new-password"
+                required
+              />
+              <p hlmFieldDescription>{{ 'auth.passwordHint' | transloco: { min: min } }}</p>
+              <hlm-field-error validator="required">{{
+                'validation.required' | transloco
+              }}</hlm-field-error>
+              <hlm-field-error validator="minlength">{{
+                'auth.passwordHint' | transloco: { min: min }
+              }}</hlm-field-error>
+              <hlm-field-error validator="server">{{
+                form.controls.password.getError('server')
+              }}</hlm-field-error>
+            </div>
+            @if (error()) {
+              <p class="form-error" role="alert">{{ error() }}</p>
+            }
+            <div class="form-actions">
+              <button hlmBtn type="submit" [disabled]="pending()">
+                {{ 'auth.register.submit' | transloco }}
+              </button>
+            </div>
+          </form>
+        </div>
+        <div hlmCardFooter class="text-sm">
+          <p class="m-0">
+            {{ 'auth.register.haveAccount' | transloco }}
+            <a routerLink="/auth/login">{{ 'auth.login.link' | transloco }}</a>
+          </p>
+        </div>
+      </section>
     </main>
   `,
 })

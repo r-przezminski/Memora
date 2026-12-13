@@ -1,9 +1,9 @@
-<a mat-button routerLink="/library" [queryParams]="{ folder: folderId() }">
-  <mat-icon aria-hidden="true">arrow_back</mat-icon>{{ 'nav.library' | transloco }}
+<a hlmBtn variant="ghost" size="sm" routerLink="/library" [queryParams]="{ folder: folderId() }">
+  <app-icon name="arrow_back" />{{ 'nav.library' | transloco }}
 </a>
 
-<h1>
-  <mat-icon aria-hidden="true">{{ icons[kind()] }}</mat-icon>
+<h1 class="mt-2 flex items-center gap-2">
+  <app-icon [name]="icons[kind()]" />
   {{
     (isNew() ? 'library.resource.new' : 'library.resource.edit')
       | transloco: { type: ('library.type.' + kind() | transloco) }
@@ -13,68 +13,80 @@
 <form class="grid" (ngSubmit)="save()" novalidate>
   <div class="fields">
     @if (kind() === 'file' && isNew()) {
-      <div class="file">
-        <label for="file-input">{{ 'library.resource.file' | transloco }}</label>
+      <div hlmField>
+        <label hlmFieldLabel for="file-input">{{ 'library.resource.file' | transloco }}</label>
         <input
+          hlmInput
           id="file-input"
           type="file"
           (change)="onFile($event)"
           accept=".pdf,.docx,.txt,.md,.markdown,image/png,image/jpeg,image/gif,image/webp"
         />
-        <p class="hint">{{ 'library.resource.fileHint' | transloco }}</p>
+        <p hlmFieldDescription>{{ 'library.resource.fileHint' | transloco }}</p>
         @if (errors()['fileId']) {
-          <p class="form-error" role="alert">{{ errors()['fileId'] | transloco }}</p>
+          <hlm-field-error forceShow>{{ errors()['fileId'] | transloco }}</hlm-field-error>
         }
         @if (progress() !== null) {
-          <mat-progress-bar
-            mode="determinate"
+          <app-progress-line
             [value]="(progress() ?? 0) * 100"
-            [attr.aria-label]="'library.resource.uploading' | transloco"
+            [label]="'library.resource.uploading' | transloco"
           />
         }
       </div>
     }
 
     @if (kind() === 'link' || kind() === 'video') {
-      <mat-form-field>
-        <mat-label>{{ 'library.resource.url' | transloco }}</mat-label>
-        <input matInput type="url" name="url" [(ngModel)]="url" required maxlength="2048" />
-        @if (errors()['url']) {
-          <mat-error>{{ errors()['url'] }}</mat-error>
-        }
+      <div hlmField>
+        <label hlmFieldLabel for="resource-url">{{ 'library.resource.url' | transloco }}</label>
+        <input
+          hlmInput
+          id="resource-url"
+          type="url"
+          name="url"
+          [(ngModel)]="url"
+          required
+          maxlength="2048"
+        />
         @if (kind() === 'video') {
-          <mat-hint>{{ 'library.resource.videoHint' | transloco }}</mat-hint>
+          <p hlmFieldDescription>{{ 'library.resource.videoHint' | transloco }}</p>
         }
-      </mat-form-field>
+        @if (errors()['url']) {
+          <hlm-field-error forceShow>{{ errors()['url'] }}</hlm-field-error>
+        }
+      </div>
     }
 
-    <mat-form-field>
-      <mat-label>{{ 'library.resource.title' | transloco }}</mat-label>
+    <div hlmField>
+      <label hlmFieldLabel for="resource-title">{{ 'library.resource.title' | transloco }}</label>
       <input
-        matInput
+        hlmInput
+        id="resource-title"
         name="title"
         [(ngModel)]="title"
         maxlength="500"
         [required]="kind() === 'document' || kind() === 'diagram'"
       />
       @if (isNew() && kind() !== 'document' && kind() !== 'diagram') {
-        <mat-hint>{{ 'library.resource.titleAuto' | transloco }}</mat-hint>
+        <p hlmFieldDescription>{{ 'library.resource.titleAuto' | transloco }}</p>
       }
       @if (errors()['title']) {
-        <mat-error>{{ errors()['title'] | transloco }}</mat-error>
+        <hlm-field-error forceShow>{{ errors()['title'] | transloco }}</hlm-field-error>
       }
-    </mat-form-field>
+    </div>
 
-    <mat-form-field>
-      <mat-label>{{ 'library.resource.description' | transloco }}</mat-label>
+    <div hlmField>
+      <label hlmFieldLabel for="resource-description">{{
+        'library.resource.description' | transloco
+      }}</label>
       <textarea
-        matInput
+        hlmTextarea
+        id="resource-description"
         name="description"
         [(ngModel)]="description"
         rows="2"
         maxlength="10000"
       ></textarea>
-    </mat-form-field>
+    </div>
 
     <app-folder-select [(value)]="folderId" />
     <app-tag-picker [(value)]="tagIds" />
@@ -84,16 +96,23 @@
     <div class="body">
       <div class="body-head">
         <h2>{{ 'library.resource.content' | transloco }}</h2>
-        <mat-slide-toggle [checked]="preview()" (change)="preview.set($event.checked)">{{
-          'library.resource.preview' | transloco
-        }}</mat-slide-toggle>
+        <div class="flex items-center gap-2">
+          <hlm-switch
+            inputId="resource-preview"
+            [checked]="preview()"
+            (checkedChange)="preview.set($event)"
+          />
+          <label hlmLabel for="resource-preview">{{
+            'library.resource.preview' | transloco
+          }}</label>
+        </div>
       </div>
       <div class="editor" [class.split]="preview()">
         <app-markdown-editor [(value)]="body" [label]="'library.resource.content' | transloco" />
         @if (preview()) {
-          <mat-card appearance="outlined" class="preview"
-            ><mat-card-content><app-markdown [text]="body()" /></mat-card-content
-          ></mat-card>
+          <section hlmCard class="preview">
+            <div hlmCardContent><app-markdown [text]="body()" /></div>
+          </section>
         }
       </div>
     </div>
@@ -101,35 +120,39 @@
 
   @if (kind() === 'diagram') {
     <div class="body">
-      <mat-form-field class="full">
-        <mat-label>{{ 'library.resource.mermaid' | transloco }}</mat-label>
+      <div hlmField>
+        <label hlmFieldLabel for="resource-mermaid">{{
+          'library.resource.mermaid' | transloco
+        }}</label>
         <textarea
-          matInput
+          hlmTextarea
+          id="resource-mermaid"
           name="body"
           [ngModel]="body()"
           (ngModelChange)="body.set($event)"
           rows="12"
-          class="mono"
+          class="font-mono"
         ></textarea>
-        <mat-hint>{{ 'library.resource.mermaidHint' | transloco }}</mat-hint>
-      </mat-form-field>
+        <p hlmFieldDescription>{{ 'library.resource.mermaidHint' | transloco }}</p>
+      </div>
     </div>
   }
 
   <div class="actions">
-    <button mat-flat-button type="submit" [disabled]="saving()">
+    <button hlmBtn type="submit" [disabled]="saving()">
       {{ (isNew() ? 'common.create' : 'common.save') | transloco }}
     </button>
     @if (resource(); as r) {
       <a
-        mat-stroked-button
+        hlmBtn
+        variant="outline"
         routerLink="/library/notes/new"
         [queryParams]="{ source: r.id, folder: r.folderId }"
       >
-        <mat-icon aria-hidden="true">style</mat-icon>{{ 'library.resource.newNote' | transloco }}
+        <app-icon name="style" />{{ 'library.resource.newNote' | transloco }}
       </a>
-      <button mat-button type="button" (click)="remove()">
-        <mat-icon aria-hidden="true">delete</mat-icon>{{ 'common.delete' | transloco }}
+      <button hlmBtn variant="ghost" type="button" (click)="remove()">
+        <app-icon name="delete" />{{ 'common.delete' | transloco }}
       </button>
     }
   </div>
@@ -138,12 +161,10 @@
 @if (resource(); as r) {
   <section class="details" [attr.aria-label]="'library.resource.details' | transloco">
     @if (processing()) {
-      <p role="status">
-        <mat-progress-bar
-          mode="indeterminate"
-          [attr.aria-label]="'library.status.processing' | transloco"
-        />{{ 'library.status.' + r.processingStatus | transloco }}
-      </p>
+      <div role="status" class="grid gap-2">
+        <app-progress-line [label]="'library.status.processing' | transloco" />
+        <span>{{ 'library.status.' + r.processingStatus | transloco }}</span>
+      </div>
     }
     @if (r.processingStatus === 'failed') {
       <p class="form-error" role="alert">{{ r.processingError }}</p>
@@ -163,24 +184,24 @@
     }
 
     @if (r.link; as link) {
-      <mat-card appearance="outlined">
-        <mat-card-header>
-          <h2 mat-card-title>{{ link.title ?? r.title }}</h2>
+      <section hlmCard>
+        <div hlmCardHeader>
+          <h2 hlmCardTitle>{{ link.title ?? r.title }}</h2>
           @if (link.siteName) {
-            <p mat-card-subtitle>{{ link.siteName }}</p>
+            <p hlmCardDescription>{{ link.siteName }}</p>
           }
-        </mat-card-header>
-        <mat-card-content>
+        </div>
+        <div hlmCardContent class="grid gap-2">
           @if (link.description) {
-            <p>{{ link.description }}</p>
+            <p class="m-0">{{ link.description }}</p>
           }
-          <p>
+          <p class="m-0 break-all">
             <a [href]="link.finalUrl" target="_blank" rel="noopener noreferrer nofollow">{{
               link.finalUrl
             }}</a>
           </p>
-        </mat-card-content>
-      </mat-card>
+        </div>
+      </section>
     }
 
     @if (r.file; as file) {
@@ -213,13 +234,13 @@
       </dl>
       <div class="actions">
         <button
-          mat-stroked-button
+          hlmBtn
+          variant="outline"
           type="button"
           (click)="download()"
           [disabled]="file.status !== 'ready'"
         >
-          <mat-icon aria-hidden="true">download</mat-icon
-          >{{ 'library.resource.download' | transloco }}
+          <app-icon name="download" />{{ 'library.resource.download' | transloco }}
         </button>
       </div>
     }
@@ -229,10 +250,11 @@
       !processing() &&
       r.processingStatus !== 'none'
     ) {
-      <button mat-button type="button" (click)="reprocess()">
-        <mat-icon aria-hidden="true">refresh</mat-icon
-        >{{ 'library.resource.reprocess' | transloco }}
-      </button>
+      <div>
+        <button hlmBtn variant="ghost" type="button" (click)="reprocess()">
+          <app-icon name="refresh" />{{ 'library.resource.reprocess' | transloco }}
+        </button>
+      </div>
     }
     <p class="hint">
       {{

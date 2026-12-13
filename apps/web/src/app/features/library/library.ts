@@ -9,14 +9,12 @@ import {
   untracked,
   type OnInit,
 } from '@angular/core';
-import { MatButtonModule } from '@angular/material/button';
-import { MatChipsModule } from '@angular/material/chips';
-import { MatIconModule } from '@angular/material/icon';
-import { MatMenuModule } from '@angular/material/menu';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatTabsModule } from '@angular/material/tabs';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmDropdownMenuImports } from '@spartan-ng/helm/dropdown-menu';
+import { AppIcon } from '../../core/ui/icon';
+import { ProgressLine } from '../../core/ui/progress-line';
 import { ApiClient } from '../../core/api/api-client';
 import { LanguageService } from '../../core/i18n/i18n';
 import { NotifyService } from '../../core/ui/notify.service';
@@ -57,12 +55,10 @@ export function cardExcerpt(card: Pick<CardItem, 'template' | 'fields'>): string
     InfiniteScroll,
     RouterLink,
     DatePipe,
-    MatTabsModule,
-    MatButtonModule,
-    MatIconModule,
-    MatMenuModule,
-    MatChipsModule,
-    MatProgressBarModule,
+    HlmButtonImports,
+    HlmDropdownMenuImports,
+    AppIcon,
+    ProgressLine,
     TranslocoPipe,
   ],
   templateUrl: './library.html',

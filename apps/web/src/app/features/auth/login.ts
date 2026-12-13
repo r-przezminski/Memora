@@ -5,29 +5,14 @@ import { ApiProblem } from '../../core/api/problem';
 import { safeReturnUrl } from '../../core/auth/guards';
 import { SessionService } from '../../core/auth/session.service';
 import { NotifyService } from '../../core/ui/notify.service';
-import { ReactiveFormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
-import { TranslocoPipe } from '@jsverse/transloco';
-import { HlmButtonImports } from '@spartan-ng/helm/button';
-import { HlmCardImports } from '@spartan-ng/helm/card';
-import { HlmFieldImports } from '@spartan-ng/helm/field';
-import { HlmInputImports } from '@spartan-ng/helm/input';
+import { AUTH_UI } from './auth-ui';
 
 @Component({
   selector: 'app-login',
-  // Próba Spartana: ekran logowania na helm (pozostałe ekranu konta nadal na Material).
-  imports: [
-    ReactiveFormsModule,
-    RouterLink,
-    TranslocoPipe,
-    HlmCardImports,
-    HlmFieldImports,
-    HlmInputImports,
-    HlmButtonImports,
-  ],
+  imports: [...AUTH_UI],
   template: `
-    <main class="grid place-items-start justify-center px-4 py-12">
-      <section hlmCard class="w-[min(440px,100%)]" aria-labelledby="login-title">
+    <main class="form-page">
+      <section hlmCard class="form-card" aria-labelledby="login-title">
         <div hlmCardHeader>
           <h1 hlmCardTitle id="login-title" class="text-2xl">
             {{ 'auth.login.title' | transloco }}
@@ -35,13 +20,7 @@ import { HlmInputImports } from '@spartan-ng/helm/input';
         </div>
         <div hlmCardContent>
           @if (pending()) {
-            <div
-              role="progressbar"
-              class="mb-4 h-1 w-full overflow-hidden rounded-full bg-muted"
-              [attr.aria-label]="'common.loading' | transloco"
-            >
-              <div class="h-full w-1/3 animate-pulse rounded-full bg-primary"></div>
-            </div>
+            <app-progress-line [label]="'common.loading' | transloco" />
           }
           <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="grid gap-5">
             <div hlmField>
@@ -78,7 +57,7 @@ import { HlmInputImports } from '@spartan-ng/helm/input';
               }}</hlm-field-error>
             </div>
             @if (error()) {
-              <p class="m-0 text-sm text-destructive" role="alert">{{ error() }}</p>
+              <p class="form-error" role="alert">{{ error() }}</p>
             }
             @if (unverified()) {
               <p class="m-0 text-sm">
@@ -91,7 +70,7 @@ import { HlmInputImports } from '@spartan-ng/helm/input';
                 </a>
               </p>
             }
-            <div class="flex flex-wrap items-center gap-3">
+            <div class="form-actions">
               <button hlmBtn type="submit" [disabled]="pending()">
                 {{ 'auth.login.submit' | transloco }}
               </button>

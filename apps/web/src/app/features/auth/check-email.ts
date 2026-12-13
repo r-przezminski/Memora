@@ -9,18 +9,32 @@ import { AUTH_UI } from './auth-ui';
   imports: [...AUTH_UI],
   template: `
     <main class="form-page">
-      <mat-card class="form-card" appearance="outlined">
-        <h1>{{ 'auth.checkEmail.title' | transloco }}</h1>
-        <p>{{ 'auth.checkEmail.body' | transloco: { email: email() ?? '' } }}</p>
-        <div class="form-actions">
-          @if (email()) {
-            <button mat-stroked-button (click)="resend()" [disabled]="pending() || sent()">
-              {{ (sent() ? 'auth.checkEmail.sent' : 'auth.checkEmail.resend') | transloco }}
-            </button>
-          }
-          <a mat-button routerLink="/auth/login">{{ 'auth.login.link' | transloco }}</a>
+      <section hlmCard class="form-card" aria-labelledby="check-title">
+        <div hlmCardHeader>
+          <h1 hlmCardTitle id="check-title" class="text-2xl">
+            {{ 'auth.checkEmail.title' | transloco }}
+          </h1>
         </div>
-      </mat-card>
+        <div hlmCardContent class="grid gap-4">
+          <p class="m-0">{{ 'auth.checkEmail.body' | transloco: { email: email() ?? '' } }}</p>
+          <div class="form-actions">
+            @if (email()) {
+              <button
+                hlmBtn
+                variant="outline"
+                type="button"
+                (click)="resend()"
+                [disabled]="pending() || sent()"
+              >
+                {{ (sent() ? 'auth.checkEmail.sent' : 'auth.checkEmail.resend') | transloco }}
+              </button>
+            }
+            <a hlmBtn variant="ghost" routerLink="/auth/login">{{
+              'auth.login.link' | transloco
+            }}</a>
+          </div>
+        </div>
+      </section>
     </main>
   `,
 })

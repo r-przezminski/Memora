@@ -26,7 +26,7 @@ export function renderMarkdown(text: string): string {
       overflow-wrap: anywhere;
     }
     .markdown :is(pre, code) {
-      background: var(--mat-sys-surface-container-high);
+      background: var(--muted);
       border-radius: 4px;
     }
     .markdown pre {
