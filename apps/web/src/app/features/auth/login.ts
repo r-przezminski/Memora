@@ -5,66 +5,111 @@ import { ApiProblem } from '../../core/api/problem';
 import { safeReturnUrl } from '../../core/auth/guards';
 import { SessionService } from '../../core/auth/session.service';
 import { NotifyService } from '../../core/ui/notify.service';
-import { AUTH_UI } from './auth-ui';
+import { ReactiveFormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmCardImports } from '@spartan-ng/helm/card';
+import { HlmFieldImports } from '@spartan-ng/helm/field';
+import { HlmInputImports } from '@spartan-ng/helm/input';
 
 @Component({
   selector: 'app-login',
-  imports: [...AUTH_UI],
+  // Próba Spartana: ekran logowania na helm (pozostałe ekranu konta nadal na Material).
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    TranslocoPipe,
+    HlmCardImports,
+    HlmFieldImports,
+    HlmInputImports,
+    HlmButtonImports,
+  ],
   template: `
-    <main class="form-page">
-      <mat-card class="form-card" appearance="outlined">
-        <h1>{{ 'auth.login.title' | transloco }}</h1>
-        @if (pending()) {
-          <mat-progress-bar mode="indeterminate" [attr.aria-label]="'common.loading' | transloco" />
-        }
-        <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
-          <mat-form-field>
-            <mat-label>{{ 'auth.email' | transloco }}</mat-label>
-            <input matInput type="email" formControlName="email" autocomplete="email" required />
-            @if (form.controls.email.hasError('required')) {
-              <mat-error>{{ 'validation.required' | transloco }}</mat-error>
-            } @else if (form.controls.email.hasError('email')) {
-              <mat-error>{{ 'validation.email' | transloco }}</mat-error>
-            }
-          </mat-form-field>
-          <mat-form-field>
-            <mat-label>{{ 'auth.password' | transloco }}</mat-label>
-            <input
-              matInput
-              type="password"
-              formControlName="password"
-              autocomplete="current-password"
-              required
-            />
-            @if (form.controls.password.hasError('required')) {
-              <mat-error>{{ 'validation.required' | transloco }}</mat-error>
-            }
-          </mat-form-field>
-          @if (error()) {
-            <p class="form-error" role="alert">{{ error() }}</p>
+    <main class="grid place-items-start justify-center px-4 py-12">
+      <section hlmCard class="w-[min(440px,100%)]" aria-labelledby="login-title">
+        <div hlmCardHeader>
+          <h1 hlmCardTitle id="login-title" class="text-2xl">
+            {{ 'auth.login.title' | transloco }}
+          </h1>
+        </div>
+        <div hlmCardContent>
+          @if (pending()) {
+            <div
+              role="progressbar"
+              class="mb-4 h-1 w-full overflow-hidden rounded-full bg-muted"
+              [attr.aria-label]="'common.loading' | transloco"
+            >
+              <div class="h-full w-1/3 animate-pulse rounded-full bg-primary"></div>
+            </div>
           }
-          @if (unverified()) {
-            <p>
-              <a
-                routerLink="/auth/check-email"
-                [queryParams]="{ email: form.controls.email.value }"
-              >
-                {{ 'auth.login.resend' | transloco }}
-              </a>
-            </p>
-          }
-          <div class="form-actions">
-            <button mat-flat-button type="submit" [disabled]="pending()">
-              {{ 'auth.login.submit' | transloco }}
-            </button>
-            <a mat-button routerLink="/auth/forgot">{{ 'auth.login.forgot' | transloco }}</a>
-          </div>
-        </form>
-        <p>
-          {{ 'auth.login.noAccount' | transloco }}
-          <a routerLink="/auth/register">{{ 'auth.register.link' | transloco }}</a>
-        </p>
-      </mat-card>
+          <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="grid gap-5">
+            <div hlmField>
+              <label hlmFieldLabel for="login-email">{{ 'auth.email' | transloco }}</label>
+              <input
+                hlmInput
+                id="login-email"
+                type="email"
+                formControlName="email"
+                autocomplete="email"
+                required
+              />
+              <hlm-field-error validator="required">{{
+                'validation.required' | transloco
+              }}</hlm-field-error>
+              @if (!form.controls.email.hasError('required')) {
+                <hlm-field-error validator="email">{{
+                  'validation.email' | transloco
+                }}</hlm-field-error>
+              }
+            </div>
+            <div hlmField>
+              <label hlmFieldLabel for="login-password">{{ 'auth.password' | transloco }}</label>
+              <input
+                hlmInput
+                id="login-password"
+                type="password"
+                formControlName="password"
+                autocomplete="current-password"
+                required
+              />
+              <hlm-field-error validator="required">{{
+                'validation.required' | transloco
+              }}</hlm-field-error>
+            </div>
+            @if (error()) {
+              <p class="m-0 text-sm text-destructive" role="alert">{{ error() }}</p>
+            }
+            @if (unverified()) {
+              <p class="m-0 text-sm">
+                <a
+                  class="underline underline-offset-4"
+                  routerLink="/auth/check-email"
+                  [queryParams]="{ email: form.controls.email.value }"
+                >
+                  {{ 'auth.login.resend' | transloco }}
+                </a>
+              </p>
+            }
+            <div class="flex flex-wrap items-center gap-3">
+              <button hlmBtn type="submit" [disabled]="pending()">
+                {{ 'auth.login.submit' | transloco }}
+              </button>
+              <a hlmBtn variant="link" routerLink="/auth/forgot">{{
+                'auth.login.forgot' | transloco
+              }}</a>
+            </div>
+          </form>
+        </div>
+        <div hlmCardFooter class="text-sm">
+          <p class="m-0">
+            {{ 'auth.login.noAccount' | transloco }}
+            <a class="font-medium underline underline-offset-4" routerLink="/auth/register">{{
+              'auth.register.link' | transloco
+            }}</a>
+          </p>
+        </div>
+      </section>
     </main>
   `,
 })

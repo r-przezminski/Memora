@@ -1,136 +1,182 @@
-<a class="skip-link" href="#main">{{ 'shell.skipToContent' | transloco }}</a>
-<mat-sidenav-container class="container">
-  <mat-sidenav
-    #drawer
-    [mode]="handset() ? 'over' : 'side'"
-    [opened]="!handset()"
-    class="sidenav"
-    [attr.aria-label]="'shell.navigation' | transloco"
-  >
-    <div class="brand">Memora</div>
-    <mat-nav-list>
-      @for (item of nav; track item.id) {
-        <a
-          mat-list-item
-          [routerLink]="item.link"
-          routerLinkActive
-          #rla="routerLinkActive"
-          [routerLinkActiveOptions]="{ exact: item.link === '/' }"
-          [activated]="rla.isActive"
-          [attr.aria-current]="rla.isActive ? 'page' : null"
-          (click)="handset() && drawer.close()"
-        >
-          <mat-icon matListItemIcon aria-hidden="true">{{ item.icon }}</mat-icon>
-          <span matListItemTitle>{{ item.labelKey | transloco }}</span>
-        </a>
-      }
-    </mat-nav-list>
-  </mat-sidenav>
+<a
+  class="sr-only focus:not-sr-only focus:absolute focus:start-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-foreground"
+  href="#main"
+  >{{ 'shell.skipToContent' | transloco }}</a
+>
+<div hlmSidebarWrapper>
+  <hlm-sidebar [srOnlySheetTitle]="'shell.navigation' | transloco" srOnlySheetDescription="">
+    <div hlmSidebarHeader class="px-4 pt-4 text-lg font-semibold">Memora</div>
+    <nav hlmSidebarContent [attr.aria-label]="'shell.navigation' | transloco">
+      <div hlmSidebarGroup>
+        <ul hlmSidebarMenu>
+          @for (item of nav; track item.id) {
+            <li hlmSidebarMenuItem>
+              <a
+                hlmSidebarMenuButton
+                [routerLink]="item.link"
+                routerLinkActive
+                #rla="routerLinkActive"
+                [routerLinkActiveOptions]="{ exact: item.link === '/' }"
+                [isActive]="rla.isActive"
+                [attr.aria-current]="rla.isActive ? 'page' : null"
+                (click)="closeMobileNav()"
+              >
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">{{
+                  item.icon
+                }}</span>
+                <span>{{ item.labelKey | transloco }}</span>
+              </a>
+            </li>
+          }
+        </ul>
+      </div>
+    </nav>
+  </hlm-sidebar>
 
-  <mat-sidenav-content>
-    <mat-toolbar class="toolbar">
-      @if (handset()) {
-        <button
-          mat-icon-button
-          (click)="drawer.toggle()"
-          [attr.aria-label]="'shell.menu' | transloco"
-        >
-          <mat-icon aria-hidden="true">menu</mat-icon>
-        </button>
-      }
-      <span class="spacer"></span>
+  <div class="relative flex min-w-0 flex-1 flex-col bg-background">
+    <header
+      class="sticky top-0 z-20 flex h-14 items-center gap-1 border-b bg-background/95 px-2 backdrop-blur"
+    >
+      <button
+        hlmBtn
+        variant="ghost"
+        size="icon"
+        type="button"
+        (click)="toggleNav()"
+        [attr.aria-label]="'shell.menu' | transloco"
+        [hlmTooltip]="'shell.menu' | transloco"
+      >
+        <span class="material-symbols-outlined" aria-hidden="true">menu</span>
+      </button>
+      <span class="flex-1"></span>
 
-      @if (outbox.pendingCount() + outbox.failed().length > 0) {
+      @if (unsent() > 0) {
         <button
-          mat-icon-button
-          [matMenuTriggerFor]="outboxMenu"
-          [attr.aria-label]="
-            'outbox.label' | transloco: { n: outbox.pendingCount() + outbox.failed().length }
-          "
-          [matTooltip]="
-            'outbox.label' | transloco: { n: outbox.pendingCount() + outbox.failed().length }
-          "
+          hlmBtn
+          variant="ghost"
+          size="icon"
+          type="button"
+          class="relative"
+          [hlmDropdownMenuTrigger]="outboxMenu"
+          [attr.aria-label]="'outbox.label' | transloco: { n: unsent() }"
+          [hlmTooltip]="'outbox.label' | transloco: { n: unsent() }"
         >
-          <mat-icon
+          <span class="material-symbols-outlined" aria-hidden="true">{{
+            outbox.failed().length > 0 ? 'cloud_off' : 'cloud_upload'
+          }}</span>
+          <span
+            hlmBadge
+            [variant]="outbox.failed().length > 0 ? 'destructive' : 'default'"
+            class="absolute -end-1 -top-1 h-4 min-w-4 px-1 text-[10px]"
             aria-hidden="true"
-            [matBadge]="outbox.pendingCount() + outbox.failed().length"
-            matBadgeSize="small"
-            [matBadgeColor]="outbox.failed().length > 0 ? 'warn' : 'primary'"
-            >{{ outbox.failed().length > 0 ? 'cloud_off' : 'cloud_upload' }}</mat-icon
+            >{{ unsent() }}</span
           >
         </button>
-        <mat-menu #outboxMenu="matMenu">
-          <p class="menu-text">
-            {{ 'outbox.label' | transloco: { n: outbox.pendingCount() + outbox.failed().length } }}
-          </p>
-          <button mat-menu-item (click)="outbox.retryNow()">
-            <mat-icon aria-hidden="true">sync</mat-icon>{{ 'study.outbox.retry' | transloco }}
-          </button>
-          @for (e of outbox.failed(); track e.answer.logId) {
-            <button mat-menu-item (click)="outbox.remove(e.answer.logId)">
-              <mat-icon aria-hidden="true">delete</mat-icon
-              >{{ 'outbox.discard' | transloco: { code: e.error?.code ?? '' } }}
+        <ng-template #outboxMenu>
+          <div hlmDropdownMenu class="w-72">
+            <div hlmDropdownMenuLabel>{{ 'outbox.label' | transloco: { n: unsent() } }}</div>
+            <button hlmDropdownMenuItem type="button" (triggered)="outbox.retryNow()">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">sync</span>
+              {{ 'study.outbox.retry' | transloco }}
             </button>
-          }
-        </mat-menu>
+            @for (e of outbox.failed(); track e.answer.logId) {
+              <button
+                hlmDropdownMenuItem
+                variant="destructive"
+                type="button"
+                (triggered)="outbox.remove(e.answer.logId)"
+              >
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
+                {{ 'outbox.discard' | transloco: { code: e.error?.code ?? '' } }}
+              </button>
+            }
+          </div>
+        </ng-template>
       }
 
       <button
-        mat-icon-button
-        [matMenuTriggerFor]="langMenu"
-        [matTooltip]="'shell.language' | transloco"
+        hlmBtn
+        variant="ghost"
+        size="icon"
+        type="button"
+        [hlmDropdownMenuTrigger]="langMenu"
+        [hlmTooltip]="'shell.language' | transloco"
         [attr.aria-label]="'shell.language' | transloco"
       >
-        <mat-icon aria-hidden="true">translate</mat-icon>
+        <span class="material-symbols-outlined" aria-hidden="true">translate</span>
       </button>
-      <mat-menu #langMenu="matMenu">
-        @for (lang of langs; track lang) {
-          <button
-            mat-menu-item
-            (click)="setLang(lang)"
-            [attr.aria-pressed]="language.lang() === lang"
-          >
-            {{ 'lang.' + lang | transloco }}
-          </button>
-        }
-      </mat-menu>
+      <ng-template #langMenu>
+        <div hlmDropdownMenu class="w-40">
+          @for (lang of langs; track lang) {
+            <button
+              hlmDropdownMenuRadio
+              type="button"
+              [checked]="language.lang() === lang"
+              [keepOpen]="false"
+              (triggered)="setLang(lang)"
+            >
+              <hlm-dropdown-menu-radio-indicator />
+              {{ 'lang.' + lang | transloco }}
+            </button>
+          }
+        </div>
+      </ng-template>
 
       <button
-        mat-icon-button
-        [matMenuTriggerFor]="themeMenu"
-        [matTooltip]="'shell.theme' | transloco"
+        hlmBtn
+        variant="ghost"
+        size="icon"
+        type="button"
+        [hlmDropdownMenuTrigger]="themeMenu"
+        [hlmTooltip]="'shell.theme' | transloco"
         [attr.aria-label]="'shell.theme' | transloco"
       >
-        <mat-icon aria-hidden="true">contrast</mat-icon>
+        <span class="material-symbols-outlined" aria-hidden="true">contrast</span>
       </button>
-      <mat-menu #themeMenu="matMenu">
-        @for (mode of themes; track mode) {
-          <button
-            mat-menu-item
-            (click)="theme.set(mode)"
-            [attr.aria-pressed]="theme.mode() === mode"
-          >
-            {{ 'theme.' + mode | transloco }}
+      <ng-template #themeMenu>
+        <div hlmDropdownMenu class="w-40">
+          @for (mode of themes; track mode) {
+            <button
+              hlmDropdownMenuRadio
+              type="button"
+              [checked]="theme.mode() === mode"
+              [keepOpen]="false"
+              (triggered)="theme.set(mode)"
+            >
+              <hlm-dropdown-menu-radio-indicator />
+              {{ 'theme.' + mode | transloco }}
+            </button>
+          }
+        </div>
+      </ng-template>
+
+      <button
+        hlmBtn
+        variant="ghost"
+        type="button"
+        class="max-w-60"
+        [hlmDropdownMenuTrigger]="userMenu"
+        align="end"
+      >
+        <span class="material-symbols-outlined" aria-hidden="true">account_circle</span>
+        <span class="truncate">{{ userLabel() }}</span>
+      </button>
+      <ng-template #userMenu>
+        <div hlmDropdownMenu class="w-48">
+          <a hlmDropdownMenuItem routerLink="/settings">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">settings</span>
+            {{ 'nav.settings' | transloco }}
+          </a>
+          <button hlmDropdownMenuItem type="button" (triggered)="signOut()">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>
+            {{ 'auth.signOut' | transloco }}
           </button>
-        }
-      </mat-menu>
+        </div>
+      </ng-template>
+    </header>
 
-      <button mat-button [matMenuTriggerFor]="userMenu" class="user">
-        <mat-icon aria-hidden="true">account_circle</mat-icon>
-        <span class="user-label">{{ userLabel() }}</span>
-      </button>
-      <mat-menu #userMenu="matMenu">
-        <a mat-menu-item routerLink="/settings">
-          <mat-icon aria-hidden="true">settings</mat-icon>{{ 'nav.settings' | transloco }}
-        </a>
-        <button mat-menu-item (click)="signOut()">
-          <mat-icon aria-hidden="true">logout</mat-icon>{{ 'auth.signOut' | transloco }}
-        </button>
-      </mat-menu>
-    </mat-toolbar>
-
-    <main id="main" tabindex="-1" class="content">
+    <main id="main" tabindex="-1" class="flex-1 p-6 outline-none">
       <router-outlet />
     </main>
-  </mat-sidenav-content>
-</mat-sidenav-container>
+  </div>
+</div>

@@ -2,6 +2,7 @@ import { Component, inject, signal, type OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
+import { HlmDialogService } from '@spartan-ng/helm/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -104,6 +105,7 @@ import { confirm, prompt } from '../shared/dialogs';
 export class TagsPage implements OnInit {
   protected readonly store = inject(TagsStore);
   private readonly dialog = inject(MatDialog);
+  private readonly confirmDialog = inject(HlmDialogService);
   private readonly notify = inject(NotifyService);
   protected readonly name = signal('');
   protected readonly busy = signal(false);
@@ -135,7 +137,7 @@ export class TagsPage implements OnInit {
   }
 
   protected async remove(tag: Tag): Promise<void> {
-    const ok = await confirm(this.dialog, {
+    const ok = await confirm(this.confirmDialog, {
       titleKey: 'library.tags.deleteTitle',
       messageKey: 'library.tags.deleteBody',
       params: { name: tag.name },

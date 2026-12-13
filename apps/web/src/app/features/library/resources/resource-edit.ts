@@ -12,6 +12,7 @@ import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatDialog } from '@angular/material/dialog';
+import { HlmDialogService } from '@spartan-ng/helm/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -72,6 +73,7 @@ export class ResourceEditPage implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly notify = inject(NotifyService);
   private readonly dialog = inject(MatDialog);
+  private readonly confirmDialog = inject(HlmDialogService);
   private readonly uploads = inject(UploadService);
   private readonly sanitizer = inject(DomSanitizer);
   private readonly folders = inject(FoldersStore);
@@ -278,7 +280,7 @@ export class ResourceEditPage implements OnInit, OnDestroy {
   protected async remove(): Promise<void> {
     const r = this.resource();
     if (!r) return;
-    const ok = await confirm(this.dialog, {
+    const ok = await confirm(this.confirmDialog, {
       titleKey: 'library.resource.deleteTitle',
       messageKey: 'library.resource.deleteBody',
       params: { title: r.title },

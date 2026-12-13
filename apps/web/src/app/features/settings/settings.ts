@@ -1,3 +1,5 @@
+import { HlmFieldImports } from '@spartan-ng/helm/field';
+import { HlmSelectImports } from '@spartan-ng/helm/select';
 import { Component, inject, signal, type OnInit } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -32,6 +34,8 @@ export function zoneOptions(current: string | null, supported?: readonly string[
 @Component({
   selector: 'app-settings',
   imports: [
+    HlmFieldImports,
+    HlmSelectImports,
     ReactiveFormsModule,
     MatCardModule,
     MatFormFieldModule,

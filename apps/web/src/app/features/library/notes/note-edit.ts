@@ -6,6 +6,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatCardModule } from '@angular/material/card';
 import { MatDialog } from '@angular/material/dialog';
+import { HlmDialogService } from '@spartan-ng/helm/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -71,6 +72,7 @@ export class NoteEditPage implements OnInit {
   private readonly router = inject(Router);
   private readonly notify = inject(NotifyService);
   private readonly dialog = inject(MatDialog);
+  private readonly confirmDialog = inject(HlmDialogService);
   private readonly folders = inject(FoldersStore);
   private readonly tagsStore = inject(TagsStore);
   private readonly clozeArea = viewChild<ElementRef<HTMLTextAreaElement>>('clozeArea');
@@ -289,7 +291,7 @@ export class NoteEditPage implements OnInit {
   protected async remove(): Promise<void> {
     const note = this.note();
     if (!note) return;
-    const ok = await confirm(this.dialog, {
+    const ok = await confirm(this.confirmDialog, {
       titleKey: 'library.notes.deleteTitle',
       messageKey: 'library.notes.deleteBody',
       params: { count: note.cards.length },

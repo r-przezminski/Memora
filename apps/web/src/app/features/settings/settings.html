@@ -110,17 +110,26 @@
             <mat-error>{{ 'validation.range' | transloco: { min: 0, max: 120 } }}</mat-error>
           }
         </mat-form-field>
-        <mat-form-field>
-          <mat-label>{{ 'settings.study.newCardOrder' | transloco }}</mat-label>
-          <mat-select formControlName="newCardOrder">
-            <mat-select-trigger>{{
-              'settings.study.order.' + study.controls.newCardOrder.value | transloco
-            }}</mat-select-trigger>
-            @for (o of orders; track o) {
-              <mat-option [value]="o">{{ 'settings.study.order.' + o | transloco }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
+        <!-- Próba Spartana: select z brain/helm (pozostałe pola nadal Material). -->
+        <div hlmField class="mb-5">
+          <label hlmFieldLabel for="new-card-order">{{
+            'settings.study.newCardOrder' | transloco
+          }}</label>
+          <hlm-select formControlName="newCardOrder">
+            <hlm-select-trigger buttonId="new-card-order" class="w-full">
+              <span *hlmSelectValueTemplate="let value">{{
+                'settings.study.order.' + value | transloco
+              }}</span>
+            </hlm-select-trigger>
+            <hlm-select-content *hlmSelectPortal>
+              @for (o of orders; track o) {
+                <hlm-select-item [value]="o">{{
+                  'settings.study.order.' + o | transloco
+                }}</hlm-select-item>
+              }
+            </hlm-select-content>
+          </hlm-select>
+        </div>
         <mat-slide-toggle formControlName="burySiblings">{{
           'settings.study.burySiblings' | transloco
         }}</mat-slide-toggle>

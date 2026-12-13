@@ -76,9 +76,10 @@ describe('module registry', () => {
     });
     const fixture = TestBed.createComponent(Shell);
     await fixture.whenStable();
-    const links = [
-      ...(fixture.nativeElement as HTMLElement).querySelectorAll('mat-nav-list a'),
-    ].map((a) => [a.textContent?.trim(), a.getAttribute('href')]);
+    const links = [...(fixture.nativeElement as HTMLElement).querySelectorAll('nav a')].map((a) => [
+      a.textContent?.trim(),
+      a.getAttribute('href'),
+    ]);
     expect(links).toEqual([
       ['homeStart', '/'],
       ['schoolNauka', '/study'],
