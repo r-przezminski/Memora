@@ -576,3 +576,22 @@ Odpowiedzi właściciela na pytania planu fazy 2 (2026-12-12): zgoda na wszystki
   - Przyciski eksportu tylko na stronie zasobu, nie w panelu nauki.
 - **Wpis w rejestrze:** moduł `diagrams` z wkładem dla typu `diagram` (widok, podpowiedzi kotwic). Trasy i edytor w etapie 6c. Tłumaczenia w zakresie `i18n/diagrams`.
 - **Ostrzeżenia buildu:** zależności Mermaida w CommonJS (`elkjs`, `dayjs`, `@braintree/sanitize-url`) zostają; dopisanie ich do `allowedCommonJsDependencies` byłoby zmianą konfiguracji spoza modułu.
+
+**D-88: lista i edytor diagramów** (etap 6c, wdrożone; moduł `features/diagrams`).
+
+- **Moduł w menu** jednym wpisem rejestru: pozycja „Diagramy” (etykieta `diagrams.nav` z zakresu tłumaczeń modułu), trasy `/diagrams`, `/diagrams/new`, `/diagrams/:id`, własny edytor dla typu `diagram`. Biblioteka (wiersze, menu „Dodaj”, przycisk na stronie zasobu) prowadzi do edytora przez punkt rozszerzeń z D-86.
+- **Lista:**
+  - najnowsze na górze, znacznik „bez fiszek” (filtr `cardCount = 0`, do 200 diagramów w jednym zapytaniu);
+  - przełącznik „tylko bez fiszek”;
+  - link „ten sam filtr w bibliotece” (ten sam AST w adresie, D-78);
+  - kolejne strony po kursorze.
+- **Edytor:**
+  - tytuł, folder, źródło Mermaid (zwykłe pole tekstowe, czcionka stała);
+  - podgląd na żywo po 300 ms bez pisania, tym samym widokiem co w bibliotece i nauce (z eksportem); błąd składni zostawia ostatni poprawny rysunek;
+  - zapis przyciskiem albo Ctrl+S, znacznik „niezapisane zmiany”;
+  - opis, tagi i usuwanie zostają na stronie zasobu w bibliotece (link z edytora).
+- **„Nowa fiszka z węzła”:** wybór węzła z zapisanej wersji diagramu otwiera edytor notatki z diagramem jako źródłem i kotwicą węzła (`?source=…&anchor=…`).
+- **Dwie ogólne zmiany przed modułem** (osobne commity, poza modułem; żadna nie zna diagramów):
+  - zakres tłumaczeń modułu (`i18nScope` w rejestrze) wczytywany razem z głównym słownikiem, bo bez tego etykieta modułu w menu powłoki wymagałaby wpisu we wspólnym słowniku;
+  - edytor notatki czyta `?anchor=` obok `?source=` (ta sama walidacja co przy wpisaniu ręcznym).
+- **Granice modułu:** zmiany etapu poza tymi dwoma commitami obejmują wyłącznie `features/diagrams/`, `public/i18n/diagrams/` i wpis w `app.modules.ts` (sprawdzone na liście zmienionych plików).

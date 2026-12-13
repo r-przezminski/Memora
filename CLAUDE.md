@@ -357,4 +357,16 @@ Faza 6, etap 6b (renderowanie diagramów): **zamknięty** (stan na 2026-12-13):
 - ✅ Moduł `features/diagrams` (D-87): Mermaid 12 leniwie, `strict`, etykiety bez HTML, zablokowane klucze konfiguracji, DOMPurify (profil SVG), motyw jak w aplikacji, podświetlenie węzła z kotwicy, eksport SVG/PNG, podpowiedzi węzłów w notatce. Podpięty wyłącznie wpisem w rejestrze (widok i kotwice dla typu `diagram`).
 - ✅ Testy web: 75 (diagramy 7: oczyszczanie złośliwego SVG, sprawdzone mutacyjnie; węzły i podświetlenie; nazwy plików i rozmiar; klucze `secure`; węzły z Mermaida w jsdom). Testy rejestru nie wymieniają już listy modułów (każdy nowy moduł psuł je bez powodu).
 - ✅ Smoke w przeglądarce: diagram na stronie zasobu i w panelu nauki z podświetlonym węzłem „K”, ponowny render po zmianie motywu, eksport (SVG 14,7 kB, PNG 80 kB), podpowiedzi węzłów w edytorze notatki. Playwright: 4 testy przechodzą. Startowy bundle 455 kB (bez zmian).
-- ⏳ Etapy 6c (edytor i lista), 6d (XSS), 6e (akceptacja): nie rozpoczęte.
+
+Faza 6, etap 6c (edytor i lista diagramów): **zamknięty** (stan na 2026-12-13):
+
+- ✅ Moduł diagramów w menu (D-88): lista ze znacznikiem i przełącznikiem „bez fiszek” oraz linkiem do tego samego filtra w bibliotece; edytor z podglądem na żywo, zapisem (Ctrl+S) i eksportem; „Nowa fiszka z węzła”. Biblioteka prowadzi do edytora przez punkt rozszerzeń.
+- ✅ Ogólne zmiany przed modułem: zakresy tłumaczeń modułów w głównym słowniku (`i18nScope`), `?anchor=` w edytorze notatki (testy, w tym mutacyjny).
+- ✅ Testy web: 79. Playwright: 4 testy przechodzą.
+- ✅ Smoke w przeglądarce:
+  - menu „Diagramy”, lista ze znacznikiem „bez fiszek”;
+  - nowy diagram: błąd składni zostawia poprzedni rysunek, zapis Ctrl+S i przejście na `/diagrams/<id>`;
+  - wybór węzła „C” → edytor notatki z kotwicą `C` → notatka → diagram znika z listy „bez fiszek”; ten sam filtr w bibliotece daje 1 zasób;
+  - „Dodaj → Diagram” prowadzi do `/diagrams/new`.
+- Granice: zmiany modułu tylko w `features/diagrams/`, `public/i18n/diagrams/` i `app.modules.ts`.
+- ⏳ Etapy 6d (XSS), 6e (akceptacja): nie rozpoczęte.
