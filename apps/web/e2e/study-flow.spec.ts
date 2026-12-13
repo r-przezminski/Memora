@@ -144,6 +144,9 @@ test('lost connection and a lost HTTP response do not duplicate review logs', as
   const before = answers.length;
   await page.keyboard.press('Space');
   await page.keyboard.press('3');
+  // Najpierw zgubione żądanie i jego ponowienie (komunikat skrzynki może się nie pojawić, gdy
+  // ponowienie jest szybkie – samo „ukryty” nie znaczy wtedy „wysłane”).
+  await expect.poll(() => answers.length - before, { timeout: 20_000 }).toBeGreaterThanOrEqual(2);
   await expect(page.getByText(/odpowiedź czeka na wysłanie/)).toBeHidden({ timeout: 20_000 });
   await page.unroute('**/api/v1/study/answer');
   const retried = answers.slice(before);
