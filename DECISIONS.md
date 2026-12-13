@@ -659,3 +659,34 @@ Odpowiedzi właściciela na pytania planu fazy 2 (2026-12-12): zgoda na wszystki
   - kopie zapasowe zawierają usunięte konto do końca ich retencji (7d);
   - logi zawierają `userId` (pseudonim, bez maila); retencja logów w 7e;
   - skrzynka odpowiedzi w innych przeglądarkach i na innych urządzeniach zostaje do ich następnego zalogowania (wysyłka dostaje 401).
+
+**D-92: retencja i sprzątanie** (etap 7b).
+
+- **Terminy (zmienne środowiskowe):**
+  - miękko usunięte rekordy po `RETENTION_DELETED_DAYS` = 30 dniach;
+  - zakończone importy i eksporty (oraz importy porzucone przed zatwierdzeniem) po `RETENTION_TRANSFER_DAYS` = 7 dniach, wraz z plikami;
+  - pliki i obiekty bez odwołań po 24 h karencji (dłużej niż najdłuższy presigned URL; chroni upload w toku i zapis eksportu, w którym obiekt powstaje przed wierszem).
+- **Jedno przejście** (`RetentionService.run`), partiami po 1000, każdy krok powtarzalny:
+  1. zadania importu i eksportu;
+  2. karty (historia powtórek znika kaskadą), notatki, zasoby, tagi, zapisane filtry, foldery (tylko liście: bez dzieci, notatek i zasobów; kolejne poziomy w następnych partiach);
+  3. wygasłe sesje i tokeny weryfikacji;
+  4. pliki bez odwołań z zasobu, importu i eksportu, usunięte dawno albo starsze niż karencja (porzucone rezerwacje, pliki usuniętych zadań): najpierw wiersz, potem obiekt;
+  5. obiekty S3 o kluczu `<uuid>/(files|imports|exports)/…` bez wiersza `files`, starsze niż karencja. Obejmuje to prefiksy kont, których już nie ma (np. upload po usunięciu konta, ryzyko z D-91). Klucze spoza tego schematu zostają.
+- **Żywa notatka wskazująca usuwany zasób** traci źródło (`ON DELETE SET NULL`) i kotwicę (wyzwalacz z migracji 005). Pierwsza wersja odpinała to jawnie; mutacja pokazała, że schemat już to robi, więc krok usunięty, a test sprawdza wynik.
+- **Uruchamianie:** harmonogram BullMQ w kolejce `maintenance` (`RETENTION_CRON`, domyślnie `30 3 * * *` UTC; pusty wyłącza).
+  - Zgłasza go proces z workerami, bez czekania na Redisa (start przy awarii Redisa nie może się zawiesić: tak padły testy fail-open i health 503 w pierwszej wersji).
+  - Zadanie systemowe ma `userId = "system"`, więc blokada wyłączności działa jak globalna: najwyżej jedno przejście naraz.
+- **Skutki do świadomego przyjęcia:**
+  - po 30 dniach usunięcie jest ostateczne: karta usunięta zmianą treści notatki (np. luka) wraca już jako nowa, bez historii;
+  - ponowny import notatki usuniętej ponad 30 dni temu tworzy ją od nowa (wcześniej `external_id` usuniętej notatki ją blokował);
+  - optymalizator FSRS nie zobaczy historii usuniętych kart;
+  - klient synchronizacji offline dłużej niż 30 dni nie dostanie znacznika usunięcia (synchronizacji jeszcze nie ma);
+  - plik zasobu miękko usuniętego liczy się do limitu miejsca, dopóki retencja go nie usunie (do 30 dni).
+- **Test** (`test/e2e/retention.spec.ts`, PostgreSQL 17 i MinIO, zegar przesuwany parametrem `now`, osobny bucket):
+  - po 1 h nic nie znika;
+  - po 2 dniach znikają porzucona rezerwacja i obiekty bez wiersza (także konta, którego nie ma), a klucz spoza schematu zostaje;
+  - po 8 dniach znikają import i eksport z plikami, a dane z importu zostają;
+  - po 31 dniach: zero miękko usuniętych rekordów, żywe dane obu kont bez zmian (też historia żywych kart), notatka bez źródła i kotwicy, obiekt usuniętego pliku znika, żywy zostaje;
+  - drugie przejście nic nie robi; harmonogram zarejestrowany.
+  - Sprawdzone mutacyjnie: bez karencji, bez sprawdzania odwołań plików (zasób, import), z folderem-rodzicem przed dzieckiem i bez sprawdzania wiersza `files` dla obiektów S3 testy padają.
+- **Wydajność** (do 7g): kroki skanują tabele po `deleted_at` bez indeksu (raz dziennie), a sprawdzanie kluczy obcych przy usuwaniu folderów szuka notatek i zasobów bez pełnego indeksu `folder_id`. Przegląd S3 listuje cały bucket.

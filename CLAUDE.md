@@ -406,4 +406,16 @@ Faza 7, etap 7a (RODO: kopia i usunięcie konta): **zamknięty** (stan na 2026-1
   - usunięcie → logowanie z komunikatem;
   - przed usunięciem dane w 9 tabelach, 1 obiekt S3 i 1 klucz Redisa; po usunięciu 0/0/0; logowanie → 401; w `localStorage` tylko język i motyw.
   - Znalezione i poprawione: data kopii w formacie angielskim, przycisk potwierdzenia bez wariantu destrukcyjnego (nowa opcja `destructive` wspólnego dialogu).
-- ⚠️ Ryzyka resztkowe: plik wgrany presigned POST-em po sprzątaniu (sprzątanie osieroconych prefiksów: 7b), kopie zapasowe (7d), `userId` w logach (7e).
+- ⚠️ Ryzyka resztkowe: kopie zapasowe (7d), `userId` w logach (7e). Plik wgrany presigned POST-em po sprzątaniu usuwa retencja z 7b.
+
+Faza 7, etap 7b (retencja i sprzątanie): **zamknięty** (stan na 2026-12-13):
+
+- ✅ `RetentionService` (D-92), codziennie w workerze (harmonogram BullMQ w kolejce `maintenance`, `RETENTION_CRON` domyślnie `30 3 * * *` UTC):
+  - miękko usunięte rekordy po 30 dniach (karty z historią, notatki, zasoby, tagi, filtry, foldery od liści), z plikami w S3;
+  - zakończone importy i eksporty po 7 dniach, z plikami;
+  - wygasłe sesje i tokeny;
+  - porzucone rezerwacje i obiekty S3 bez wiersza (także konta, którego już nie ma) po 24 h karencji.
+- ✅ Cały `test:db`: **268/268**. Test `retention.spec.ts` (6 przypadków, zegar przesuwany o 1 h, 2, 8 i 31 dni; osobny bucket MinIO). Sprawdzony mutacyjnie (karencja, odwołania plików, kolejność folderów, wiersz `files` dla obiektów S3). Mutacja odpinania źródła pokazała, że robi to już wyzwalacz z migracji 005, więc ten krok usunięty.
+- ✅ Znalezione w pełnym przebiegu i poprawione: harmonogram zgłaszany z czekaniem blokował start bez Redisa (testy fail-open i health 503); test retencji na wspólnym buckecie kasował pliki innych plików testów (każdy ma własny klon bazy).
+- ✅ Smoke: `dist/worker.js` na stacku z compose startuje z kolejką `maintenance`, harmonogram w Redisie (najbliższe uruchomienie 2026-12-14 03:30 UTC). Odczyt na danych deweloperskich: przebieg nie usunąłby teraz żadnego wiersza.
+- ⚠️ Skutki retencji opisane w D-92: usunięcie po 30 dniach jest ostateczne (karta z przywróconej luki wraca bez historii, ponowny import tworzy usuniętą notatkę), plik usuniętego zasobu liczy się do limitu do czasu retencji.
