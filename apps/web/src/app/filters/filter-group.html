@@ -1,23 +1,27 @@
 <div class="group" role="group" [attr.aria-label]="'filters.group' | transloco">
   <div class="head">
-    <mat-button-toggle-group
+    <hlm-toggle-group
+      type="single"
+      variant="outline"
+      size="sm"
       [value]="group().op"
-      (change)="setOp($event.value)"
+      (valueChange)="pickOp($event)"
       [attr.aria-label]="'filters.combine' | transloco"
-      hideSingleSelectionIndicator
     >
-      <mat-button-toggle value="and">{{ 'filters.and' | transloco }}</mat-button-toggle>
-      <mat-button-toggle value="or">{{ 'filters.or' | transloco }}</mat-button-toggle>
-    </mat-button-toggle-group>
+      <button hlmToggleGroupItem type="button" value="and">{{ 'filters.and' | transloco }}</button>
+      <button hlmToggleGroupItem type="button" value="or">{{ 'filters.or' | transloco }}</button>
+    </hlm-toggle-group>
     <span class="spacer"></span>
     @if (path() !== 'where' && !path().endsWith('.value')) {
       <button
-        mat-icon-button
+        hlmBtn
+        variant="ghost"
+        size="icon-sm"
         type="button"
         (click)="remove.emit(true)"
         [attr.aria-label]="'filters.removeGroup' | transloco"
       >
-        <mat-icon aria-hidden="true">delete</mat-icon>
+        <app-icon name="delete" />
       </button>
     }
   </div>
@@ -33,7 +37,9 @@
       @let p = childPath(i, negated);
       <li [class.negated]="negated">
         <button
-          mat-stroked-button
+          hlmBtn
+          variant="outline"
+          size="sm"
           type="button"
           class="not"
           [class.on]="negated"
@@ -58,79 +64,72 @@
         } @else if (isCond(node)) {
           @let fd = def(node.field);
           <div class="cond">
-            <mat-form-field class="field">
-              <mat-label>{{ 'filters.fieldLabel' | transloco }}</mat-label>
-              <mat-select [value]="node.field" (selectionChange)="setField(i, $event.value)">
-                <mat-select-trigger>{{
-                  def(node.field)?.label ?? node.field | transloco
-                }}</mat-select-trigger>
-                @for (f of fields(); track f) {
-                  <mat-option [value]="f">{{ def(f)?.label ?? f | transloco }}</mat-option>
-                }
-              </mat-select>
-            </mat-form-field>
-
-            <mat-form-field class="op">
-              <mat-label>{{ 'filters.opLabel' | transloco }}</mat-label>
-              <mat-select [value]="node.cond" (selectionChange)="setCond(i, node, $event.value)">
-                <mat-select-trigger>{{ 'filters.op.' + node.cond | transloco }}</mat-select-trigger>
-                @for (op of ops(node.field); track op) {
-                  <mat-option [value]="op">{{ 'filters.op.' + op | transloco }}</mat-option>
-                }
-              </mat-select>
-            </mat-form-field>
+            <app-pick
+              class="field"
+              [label]="'filters.fieldLabel' | transloco"
+              [options]="fieldOptions()"
+              [value]="node.field"
+              (valueChange)="setField(i, $any($event))"
+            />
+            <app-pick
+              class="op"
+              [label]="'filters.opLabel' | transloco"
+              [options]="opOptions().get(node.field) ?? noOptions"
+              [value]="node.cond"
+              (valueChange)="setCond(i, node, $any($event))"
+            />
 
             @if (fd && !noValue(node.cond)) {
               @switch (fd.type) {
                 @case ('enum') {
-                  <mat-form-field class="value">
-                    <mat-label>{{ 'filters.values' | transloco }}</mat-label>
-                    <mat-select
-                      multiple
-                      [value]="asArray(node.value)"
-                      (selectionChange)="setValue(i, node, $event.value)"
-                    >
-                      <mat-select-trigger>{{
-                        enumLabels(node.field, node.value)
-                      }}</mat-select-trigger>
-                      @for (v of fd.values ?? []; track v) {
-                        <mat-option [value]="v">{{
-                          'filters.value.' + node.field + '.' + v | transloco
-                        }}</mat-option>
-                      }
-                    </mat-select>
-                  </mat-form-field>
+                  <app-pick
+                    class="value"
+                    multiple
+                    [label]="'filters.values' | transloco"
+                    [options]="enumOptions().get(node.field) ?? noOptions"
+                    [value]="asArray(node.value)"
+                    (valueChange)="setValue(i, node, $event)"
+                  />
                 }
                 @case ('number') {
                   @if (node.cond === 'between') {
-                    <mat-form-field class="num">
-                      <mat-label>{{ 'filters.from' | transloco }}</mat-label>
+                    <div class="labeled num">
+                      <label hlmLabel class="small-label" [for]="fieldId(p, 'from')">{{
+                        'filters.from' | transloco
+                      }}</label>
                       <input
-                        matInput
+                        hlmInput
                         type="number"
+                        [id]="fieldId(p, 'from')"
                         [ngModel]="pairPart(node.value, 0)"
                         (ngModelChange)="setNumber(i, node, $event, 0)"
                       />
-                    </mat-form-field>
-                    <mat-form-field class="num">
-                      <mat-label>{{ 'filters.to' | transloco }}</mat-label>
+                    </div>
+                    <div class="labeled num">
+                      <label hlmLabel class="small-label" [for]="fieldId(p, 'to')">{{
+                        'filters.to' | transloco
+                      }}</label>
                       <input
-                        matInput
+                        hlmInput
                         type="number"
+                        [id]="fieldId(p, 'to')"
                         [ngModel]="pairPart(node.value, 1)"
                         (ngModelChange)="setNumber(i, node, $event, 1)"
                       />
-                    </mat-form-field>
+                    </div>
                   } @else {
-                    <mat-form-field class="num">
-                      <mat-label>{{ 'filters.number' | transloco }}</mat-label>
+                    <div class="labeled num">
+                      <label hlmLabel class="small-label" [for]="fieldId(p, 'num')">{{
+                        'filters.number' | transloco
+                      }}</label>
                       <input
-                        matInput
+                        hlmInput
                         type="number"
+                        [id]="fieldId(p, 'num')"
                         [ngModel]="node.value"
                         (ngModelChange)="setNumber(i, node, $event)"
                       />
-                    </mat-form-field>
+                    </div>
                   }
                 }
                 @case ('date') {
@@ -153,90 +152,85 @@
                   }
                 }
                 @case ('text') {
-                  <mat-form-field class="value">
-                    <mat-label>{{ 'filters.text' | transloco }}</mat-label>
+                  <div class="labeled value">
+                    <label hlmLabel class="small-label" [for]="fieldId(p, 'text')">{{
+                      'filters.text' | transloco
+                    }}</label>
                     <input
-                      matInput
+                      hlmInput
                       maxlength="200"
+                      [id]="fieldId(p, 'text')"
                       [ngModel]="node.value"
                       (ngModelChange)="setValue(i, node, $event)"
                     />
-                  </mat-form-field>
+                  </div>
                 }
                 @case ('string') {
                   @if (node.cond === 'in') {
-                    <mat-form-field class="value">
-                      <mat-label>{{ 'filters.list' | transloco }}</mat-label>
+                    <div class="labeled value">
+                      <label hlmLabel class="small-label" [for]="fieldId(p, 'list')">{{
+                        'filters.list' | transloco
+                      }}</label>
                       <input
-                        matInput
+                        hlmInput
+                        [id]="fieldId(p, 'list')"
                         [ngModel]="asArray(node.value).join(', ')"
                         (ngModelChange)="setList(i, node, $event)"
                       />
-                    </mat-form-field>
+                    </div>
                   } @else {
-                    <mat-form-field class="value">
-                      <mat-label>{{ 'filters.text' | transloco }}</mat-label>
+                    <div class="labeled value">
+                      <label hlmLabel class="small-label" [for]="fieldId(p, 'str')">{{
+                        'filters.text' | transloco
+                      }}</label>
                       <input
-                        matInput
+                        hlmInput
                         maxlength="200"
+                        [id]="fieldId(p, 'str')"
                         [ngModel]="node.value"
                         (ngModelChange)="setValue(i, node, $event)"
                       />
-                    </mat-form-field>
+                    </div>
                   }
                 }
                 @case ('tags') {
-                  <mat-form-field class="value">
-                    <mat-label>{{ 'filters.tags' | transloco }}</mat-label>
-                    <mat-select
-                      multiple
-                      [value]="asArray(node.value)"
-                      (selectionChange)="setValue(i, node, $event.value)"
-                    >
-                      @for (tag of tags.tags(); track tag.id) {
-                        <mat-option [value]="tag.id">{{ tag.name }}</mat-option>
-                      }
-                    </mat-select>
-                  </mat-form-field>
+                  <app-pick
+                    class="value"
+                    multiple
+                    [label]="'filters.tags' | transloco"
+                    [options]="tagOptions()"
+                    [value]="asArray(node.value)"
+                    (valueChange)="setValue(i, node, $event)"
+                  />
                 }
                 @case ('bool') {
-                  <mat-form-field class="op">
-                    <mat-label>{{ 'filters.values' | transloco }}</mat-label>
-                    <mat-select
-                      [value]="node.value"
-                      (selectionChange)="setValue(i, node, $event.value)"
-                    >
-                      <mat-select-trigger>{{
-                        (node.value ? 'filters.yes' : 'filters.no') | transloco
-                      }}</mat-select-trigger>
-                      <mat-option [value]="true">{{ 'filters.yes' | transloco }}</mat-option>
-                      <mat-option [value]="false">{{ 'filters.no' | transloco }}</mat-option>
-                    </mat-select>
-                  </mat-form-field>
+                  <app-pick
+                    class="op"
+                    [label]="'filters.values' | transloco"
+                    [options]="boolOptions()"
+                    [value]="node.value"
+                    (valueChange)="setValue(i, node, $event)"
+                  />
                 }
                 @case ('folder') {
-                  <mat-form-field class="value">
-                    <mat-label>{{ 'filters.folders' | transloco }}</mat-label>
-                    <mat-select
-                      multiple
-                      [value]="asArray(node.value)"
-                      (selectionChange)="setValue(i, node, $event.value)"
-                    >
-                      @for (f of folderOptions(); track f.folder.id) {
-                        <mat-option [value]="f.folder.id">
-                          <span [style.padding-inline-start.px]="f.depth * 16">{{
-                            f.folder.name
-                          }}</span>
-                        </mat-option>
-                      }
-                    </mat-select>
-                  </mat-form-field>
-                  <mat-checkbox
-                    [checked]="node.includeDescendants ?? true"
-                    (change)="setDescendants(i, node, $event.checked)"
-                  >
-                    {{ 'filters.withSubfolders' | transloco }}
-                  </mat-checkbox>
+                  <app-pick
+                    class="value"
+                    multiple
+                    [label]="'filters.folders' | transloco"
+                    [options]="folderOptions()"
+                    [value]="asArray(node.value)"
+                    (valueChange)="setValue(i, node, $event)"
+                  />
+                  <div class="flex items-center gap-2 self-end pb-2">
+                    <hlm-checkbox
+                      [inputId]="fieldId(p, 'desc')"
+                      [checked]="node.includeDescendants ?? true"
+                      (checkedChange)="setDescendants(i, node, $event)"
+                    />
+                    <label hlmLabel [for]="fieldId(p, 'desc')">{{
+                      'filters.withSubfolders' | transloco
+                    }}</label>
+                  </div>
                 }
                 @case ('relation') {
                   <div class="relation">
@@ -257,12 +251,15 @@
             }
 
             <button
-              mat-icon-button
+              hlmBtn
+              variant="ghost"
+              size="icon-sm"
               type="button"
+              class="self-end"
               (click)="removeAt(i)"
               [attr.aria-label]="'filters.removeCondition' | transloco"
             >
-              <mat-icon aria-hidden="true">close</mat-icon>
+              <app-icon name="close" />
             </button>
           </div>
           @for (msg of messages(p); track msg) {
@@ -276,18 +273,20 @@
   </ul>
 
   <div class="add">
-    <button mat-stroked-button type="button" [matMenuTriggerFor]="fieldMenu">
-      <mat-icon aria-hidden="true">add</mat-icon>{{ 'filters.addCondition' | transloco }}
+    <button hlmBtn variant="outline" size="sm" type="button" [hlmDropdownMenuTrigger]="fieldMenu">
+      <app-icon name="add" />{{ 'filters.addCondition' | transloco }}
     </button>
-    <mat-menu #fieldMenu="matMenu">
-      @for (f of fields(); track f) {
-        <button mat-menu-item type="button" (click)="addCondition(f)">
-          {{ def(f)?.label ?? f | transloco }}
-        </button>
-      }
-    </mat-menu>
-    <button mat-button type="button" (click)="addGroup()">
-      <mat-icon aria-hidden="true">account_tree</mat-icon>{{ 'filters.addGroup' | transloco }}
+    <ng-template #fieldMenu>
+      <div hlmDropdownMenu class="max-h-80 w-56">
+        @for (f of fieldOptions(); track f.value) {
+          <button hlmDropdownMenuItem type="button" (triggered)="addCondition($any(f.value))">
+            {{ f.label }}
+          </button>
+        }
+      </div>
+    </ng-template>
+    <button hlmBtn variant="ghost" size="sm" type="button" (click)="addGroup()">
+      <app-icon name="account_tree" />{{ 'filters.addGroup' | transloco }}
     </button>
   </div>
 </div>

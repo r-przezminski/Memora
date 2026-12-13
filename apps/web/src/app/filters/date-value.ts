@@ -1,10 +1,13 @@
-import { Component, computed, input, output } from '@angular/core';
+import { Component, computed, inject, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { HlmInputImports } from '@spartan-ng/helm/input';
+import { HlmLabelImports } from '@spartan-ng/helm/label';
 import { RELATIVE_ANCHORS } from '@memora/filters';
+import { LanguageService } from '../core/i18n/i18n';
+import { AppPick, type PickOption } from '../core/ui/pick';
+
+let nextId = 0;
 
 // Wartość daty w filtrze (pkt 5): względna (kotwica + przesunięcie w dniach, rozwiązywana przy
 // wykonaniu w strefie użytkownika) albo bezwzględna (ISO z offsetem; z pola datetime-local).
@@ -31,53 +34,44 @@ export function isoToLocal(iso: string): string {
 
 @Component({
   selector: 'app-date-value',
-  imports: [FormsModule, MatFormFieldModule, MatSelectModule, MatInputModule, TranslocoPipe],
+  imports: [FormsModule, HlmInputImports, HlmLabelImports, AppPick, TranslocoPipe],
+  host: { class: 'inline-flex flex-wrap items-end gap-2' },
   template: `
-    <mat-form-field class="anchor">
-      <mat-label>{{ label() | transloco }}</mat-label>
-      <mat-select [value]="mode()" (selectionChange)="setMode($event.value)">
-        <mat-select-trigger>{{ 'filters.anchor.' + mode() | transloco }}</mat-select-trigger>
-        @for (a of anchors; track a) {
-          <mat-option [value]="a">{{ 'filters.anchor.' + a | transloco }}</mat-option>
-        }
-        <mat-option value="abs">{{ 'filters.anchor.abs' | transloco }}</mat-option>
-      </mat-select>
-    </mat-form-field>
+    <app-pick
+      class="w-44"
+      [label]="label() | transloco"
+      [options]="anchorOptions()"
+      [value]="mode()"
+      (valueChange)="setMode($any($event))"
+    />
     @if (value(); as v) {
       @if (v.kind === 'rel') {
-        <mat-form-field class="offset">
-          <mat-label>{{ 'filters.offsetDays' | transloco }}</mat-label>
+        <div class="grid w-28 gap-1.5">
+          <label hlmLabel class="text-xs text-muted-foreground" [for]="id + '-offset'">{{
+            'filters.offsetDays' | transloco
+          }}</label>
           <input
-            matInput
+            hlmInput
             type="number"
+            [id]="id + '-offset'"
             [ngModel]="v.offsetDays ?? 0"
             (ngModelChange)="setOffset($event)"
           />
-        </mat-form-field>
+        </div>
       } @else {
-        <mat-form-field>
-          <mat-label>{{ 'filters.dateTime' | transloco }}</mat-label>
+        <div class="grid gap-1.5">
+          <label hlmLabel class="text-xs text-muted-foreground" [for]="id + '-abs'">{{
+            'filters.dateTime' | transloco
+          }}</label>
           <input
-            matInput
+            hlmInput
             type="datetime-local"
+            [id]="id + '-abs'"
             [ngModel]="local()"
             (ngModelChange)="setAbs($event)"
           />
-        </mat-form-field>
+        </div>
       }
-    }
-  `,
-  styles: `
-    :host {
-      display: inline-flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .anchor {
-      width: 200px;
-    }
-    .offset {
-      width: 120px;
     }
   `,
 })
@@ -85,7 +79,14 @@ export class DateValueEditor {
   readonly value = input<DateValue | undefined>();
   readonly label = input('filters.date');
   readonly valueChange = output<DateValue>();
-  protected readonly anchors = RELATIVE_ANCHORS;
+  private readonly lang = inject(LanguageService);
+  protected readonly id = `date-value-${nextId++}`;
+  protected readonly anchorOptions = computed<PickOption[]>(() =>
+    [...RELATIVE_ANCHORS, 'abs'].map((a) => ({
+      value: a,
+      label: this.lang.t(`filters.anchor.${a}`),
+    })),
+  );
   protected readonly mode = computed(() => {
     const v = this.value();
     return !v || v.kind === 'rel' ? (v?.anchor ?? 'startOfToday') : 'abs';

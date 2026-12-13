@@ -1,15 +1,16 @@
 import { Component, computed, forwardRef, inject, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
-import { MatButtonToggleModule } from '@angular/material/button-toggle';
-import { MatCheckboxModule } from '@angular/material/checkbox';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
-import { MatMenuModule } from '@angular/material/menu';
-import { MatSelectModule } from '@angular/material/select';
-import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmCheckboxImports } from '@spartan-ng/helm/checkbox';
+import { HlmDropdownMenuImports } from '@spartan-ng/helm/dropdown-menu';
+import { HlmInputImports } from '@spartan-ng/helm/input';
+import { HlmLabelImports } from '@spartan-ng/helm/label';
+import { HlmToggleGroupImports } from '@spartan-ng/helm/toggle-group';
 import { operatorsFor, type FieldDef, type FilterIssue, type Target } from '@memora/filters';
+import { LanguageService } from '../core/i18n/i18n';
+import { AppIcon } from '../core/ui/icon';
+import { AppPick, type PickOption } from '../core/ui/pick';
 import { FoldersStore } from '../features/library/data/folders.store';
 import { TagsStore } from '../features/library/data/tags.store';
 import { buildTree, visibleNodes } from '../features/library/data/tree';
@@ -43,14 +44,14 @@ const MAX_RELATION_DEPTH = 2;
   selector: 'app-filter-group',
   imports: [
     FormsModule,
-    MatButtonModule,
-    MatButtonToggleModule,
-    MatCheckboxModule,
-    MatFormFieldModule,
-    MatIconModule,
-    MatInputModule,
-    MatMenuModule,
-    MatSelectModule,
+    HlmButtonImports,
+    HlmCheckboxImports,
+    HlmDropdownMenuImports,
+    HlmInputImports,
+    HlmLabelImports,
+    HlmToggleGroupImports,
+    AppIcon,
+    AppPick,
     TranslocoPipe,
     DateValueEditor,
     forwardRef(() => FilterGroupEditor),
@@ -71,7 +72,7 @@ export class FilterGroupEditor {
   private readonly registry = inject(FILTER_FIELDS);
   protected readonly tags = inject(TagsStore);
   private readonly folders = inject(FoldersStore);
-  private readonly t = inject(TranslocoService);
+  private readonly lang = inject(LanguageService);
 
   protected readonly fields = computed(() =>
     Object.keys(this.registry[this.target()]).filter((k) => {
@@ -79,10 +80,51 @@ export class FilterGroupEditor {
       return def && (def.type !== 'relation' || this.relationDepth() < MAX_RELATION_DEPTH);
     }),
   );
-  protected readonly folderOptions = computed(() => {
+  // Opcje list wyboru (stałe referencje, przeliczane przy zmianie danych albo języka).
+  protected readonly fieldOptions = computed<PickOption[]>(() =>
+    this.fields().map((f) => ({ value: f, label: this.lang.t(this.def(f)?.label ?? f) })),
+  );
+  protected readonly opOptions = computed(
+    () =>
+      new Map<string, PickOption[]>(
+        this.fields().map((f) => [
+          f,
+          this.ops(f).map((op) => ({ value: op, label: this.lang.t(`filters.op.${op}`) })),
+        ]),
+      ),
+  );
+  protected readonly enumOptions = computed(
+    () =>
+      new Map<string, PickOption[]>(
+        this.fields().map((f) => [
+          f,
+          (this.def(f)?.values ?? []).map((v) => ({
+            value: v,
+            label: this.lang.t(`filters.value.${f}.${v}`),
+          })),
+        ]),
+      ),
+  );
+  protected readonly tagOptions = computed<PickOption[]>(() =>
+    this.tags.tags().map((t) => ({ value: t.id, label: t.name })),
+  );
+  protected readonly folderOptions = computed<PickOption[]>(() => {
     const list = this.folders.folders();
-    return visibleNodes(buildTree(list), new Set(list.map((f) => f.id)));
+    return visibleNodes(buildTree(list), new Set(list.map((f) => f.id))).map((n) => ({
+      value: n.folder.id,
+      label: n.folder.name,
+      depth: n.depth,
+    }));
   });
+  protected readonly boolOptions = computed<PickOption[]>(() => [
+    { value: true, label: this.lang.t('filters.yes') },
+    { value: false, label: this.lang.t('filters.no') },
+  ]);
+  protected readonly noOptions: PickOption[] = [];
+  /** Identyfikator pola formularza z ścieżki węzła (unikalny w edytorze). */
+  protected fieldId(path: string, suffix: string): string {
+    return `flt-${path.replace(/[^a-zA-Z0-9]+/g, '-')}-${suffix}`;
+  }
 
   protected def(field: string): FieldDef | undefined {
     return fieldDef(this.registry, this.target(), field);
@@ -106,7 +148,7 @@ export class FilterGroupEditor {
   protected messages(path: string): string[] {
     return ownIssues(this.issues(), path).map((m) => {
       const key = issueKey(m);
-      return key ? this.t.translate(key) : m;
+      return key ? this.lang.t(key) : m;
     });
   }
 
@@ -114,6 +156,10 @@ export class FilterGroupEditor {
 
   private setItems(items: FilterNode[]): void {
     this.groupChange.emit({ ...this.group(), items });
+  }
+
+  protected pickOp(value: unknown): void {
+    if (value === 'and' || value === 'or') this.setOp(value);
   }
 
   protected setOp(op: 'and' | 'or'): void {
@@ -206,16 +252,5 @@ export class FilterGroupEditor {
 
   protected pairPart(value: unknown, part: 0 | 1): unknown {
     return Array.isArray(value) ? value[part] : undefined;
-  }
-  /** Etykiety wybranych wartości enuma (do <mat-select-trigger>, D-81). */
-  protected enumLabels(field: string, value: unknown): string {
-    const values = Array.isArray(value) ? (value as string[]) : [];
-    return values
-      .map((v) => {
-        const key = `filters.value.${field}.${v}`;
-        const text = this.t.translate(key);
-        return text === key ? v : text;
-      })
-      .join(', ');
   }
 }

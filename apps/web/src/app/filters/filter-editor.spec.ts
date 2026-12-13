@@ -59,9 +59,9 @@ describe('filter editor generated from the registry', () => {
     http.match('/api/v1/saved-filters').forEach((r) => r.flush([]));
     await fixture.whenStable();
     const root = fixture.nativeElement as HTMLElement;
-    const facetLabels = [...root.querySelectorAll('mat-form-field mat-label')].map(text);
+    const facetLabels = [...root.querySelectorAll('.facets label')].map(text);
     expect(facetLabels).toContain('Nastrój');
-    expect([...root.querySelectorAll('mat-chip-option')].map(text)).toContain('Przypięte');
+    expect([...root.querySelectorAll('.flags button')].map(text)).toContain('Przypięte');
     // bez fikcyjnych pól ich nie ma
     expect(facetLabels.filter((l) => l === 'Nastrój')).toHaveLength(1);
 
@@ -77,7 +77,7 @@ describe('filter editor generated from the registry', () => {
     ) as HTMLButtonElement;
     addButton.click();
     await fixture.whenStable();
-    const menuItems = [...document.querySelectorAll('.mat-mdc-menu-item')].map(text);
+    const menuItems = [...document.querySelectorAll('[data-slot="dropdown-menu-item"]')].map(text);
     expect(menuItems).toContain('Nastrój');
     expect((editor as unknown as { ops(f: string): readonly string[] }).ops('mood')).toEqual([
       'in',
@@ -93,7 +93,7 @@ describe('filter editor generated from the registry', () => {
     http.match('/api/v1/saved-filters').forEach((r) => r.flush([]));
     await fixture.whenStable();
     expect(
-      [...(fixture.nativeElement as HTMLElement).querySelectorAll('mat-label')].map(text),
+      [...(fixture.nativeElement as HTMLElement).querySelectorAll('label')].map(text),
     ).not.toContain('Nastrój');
   });
 

@@ -1,6 +1,6 @@
 .group {
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   padding: 8px 12px;
 }
 
@@ -36,7 +36,7 @@ li {
 }
 
 .not {
-  margin-top: 10px;
+  margin-top: 22px;
   min-width: 56px;
 
   &.on {
@@ -49,7 +49,17 @@ li {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  align-items: center;
+  align-items: flex-end;
+}
+
+.labeled {
+  display: grid;
+  gap: 6px;
+}
+
+.small-label {
+  font: 500 0.75rem/1rem var(--font-sans);
+  color: var(--muted-foreground);
 }
 
 .field {

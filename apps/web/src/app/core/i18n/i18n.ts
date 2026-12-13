@@ -68,10 +68,29 @@ export class LanguageService {
   private readonly transloco = inject(TranslocoService);
   private readonly current = signal<Lang>(this.transloco.getActiveLang() as Lang);
   readonly lang = this.current.asReadonly();
+  private readonly loaded = signal(0);
+  /**
+   * Zmienia się po każdym wczytaniu słownika. Odczyt w `computed` sprawia, że tłumaczenia
+   * liczone w kodzie (np. etykiety opcji list wyboru) odświeżą się po wczytaniu i zmianie języka.
+   */
+  readonly revision = this.loaded.asReadonly();
 
   constructor() {
     // Atrybut lang od startu zgodny z językiem interfejsu (czytniki ekranu, a11y).
     document.documentElement.lang = this.current();
+    // Słownik bywa wczytany synchronicznie w trakcie renderowania (pipe), a wtedy zapis do sygnału
+    // jest zabroniony (NG0600): licznik podbijamy w mikrozadaniu.
+    this.transloco.events$.subscribe((e) => {
+      if (e.type === 'translationLoadSuccess')
+        queueMicrotask(() => this.loaded.update((n) => n + 1));
+    });
+  }
+
+  /** Tłumaczenie do użycia w `computed` (zależy od języka i wczytania słownika). */
+  t(key: string, params?: Record<string, unknown>): string {
+    this.current();
+    this.loaded();
+    return this.transloco.translate(key, params);
   }
 
   set(lang: Lang): void {

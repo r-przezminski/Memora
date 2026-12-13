@@ -9,18 +9,18 @@ import {
   untracked,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
-import { MatChipsModule } from '@angular/material/chips';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmDialogService } from '@spartan-ng/helm/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
-import { MatMenuModule } from '@angular/material/menu';
-import { MatSelectModule } from '@angular/material/select';
-import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+import { HlmDropdownMenuImports } from '@spartan-ng/helm/dropdown-menu';
+import { HlmInputGroupImports } from '@spartan-ng/helm/input-group';
+import { HlmToggleImports } from '@spartan-ng/helm/toggle';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { FilterValidationError, parseFilter, type FilterIssue, type Target } from '@memora/filters';
 import { ApiClient, type ResponseOf } from '../core/api/api-client';
+import { LanguageService } from '../core/i18n/i18n';
+import { AppIcon } from '../core/ui/icon';
 import { NotifyService } from '../core/ui/notify.service';
+import { AppPick, type PickOption } from '../core/ui/pick';
 import { TagsStore } from '../features/library/data/tags.store';
 import { confirm, prompt } from '../features/library/shared/dialogs';
 import { FilterGroupEditor } from './filter-group';
@@ -61,13 +61,12 @@ const APPLY_DELAY_MS = 300;
   selector: 'app-filter-bar',
   imports: [
     FormsModule,
-    MatButtonModule,
-    MatChipsModule,
-    MatFormFieldModule,
-    MatIconModule,
-    MatInputModule,
-    MatMenuModule,
-    MatSelectModule,
+    HlmButtonImports,
+    HlmDropdownMenuImports,
+    HlmInputGroupImports,
+    HlmToggleImports,
+    AppIcon,
+    AppPick,
     TranslocoPipe,
     FilterGroupEditor,
   ],
@@ -86,7 +85,7 @@ export class FilterBar {
   private readonly notify = inject(NotifyService);
   private readonly dialog = inject(HlmDialogService);
   protected readonly tags = inject(TagsStore);
-  private readonly t = inject(TranslocoService);
+  private readonly lang = inject(LanguageService);
 
   protected readonly draft = signal<FilterDraft>(emptyDraft('resource'));
   protected readonly advanced = signal(false);
@@ -129,6 +128,31 @@ export class FilterBar {
     });
   });
   protected readonly sortFields = computed(() => sortableFields(this.registry, this.target()));
+  // Opcje list wyboru (stałe referencje; przeliczane przy zmianie danych albo języka).
+  protected readonly enumOptions = computed(
+    () =>
+      new Map<string, PickOption[]>(
+        this.facets().map((f) => [
+          f.field,
+          f.values.map((v) => ({ value: v, label: this.lang.t(`filters.value.${f.field}.${v}`) })),
+        ]),
+      ),
+  );
+  protected readonly tagOptions = computed<PickOption[]>(() =>
+    this.tags.tags().map((t) => ({ value: t.id, label: t.name })),
+  );
+  protected readonly sortOptions = computed<PickOption[]>(() =>
+    this.sortFields().map((f) => ({ value: f, label: this.lang.t(`filters.field.${f}`) })),
+  );
+  protected readonly dirOptions = computed<PickOption[]>(() => [
+    { value: 'asc', label: this.lang.t('filters.asc') },
+    { value: 'desc', label: this.lang.t('filters.desc') },
+  ]);
+  protected readonly noOptions: PickOption[] = [];
+  protected pickDir(value: unknown): void {
+    if (value === 'asc' || value === 'desc')
+      this.setSort(this.draft().sort[0]?.field ?? 'updatedAt', value);
+  }
 
   constructor() {
     // Wejście (adres, zapisany filtr) albo zmiana celu → nowy szkic.
@@ -267,16 +291,5 @@ export class FilterBar {
     } catch (err) {
       this.notify.error(err);
     }
-  }
-  /** Etykiety wybranych wartości enuma (do <mat-select-trigger>, D-81). */
-  protected enumLabels(field: string, value: unknown): string {
-    const values = Array.isArray(value) ? (value as string[]) : [];
-    return values
-      .map((v) => {
-        const key = `filters.value.${field}.${v}`;
-        const text = this.t.translate(key);
-        return text === key ? v : text;
-      })
-      .join(', ');
   }
 }
