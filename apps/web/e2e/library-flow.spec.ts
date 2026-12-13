@@ -34,7 +34,7 @@ test('rejestracja i logowanie → folder → notatki → filtr → lista (stan w
   }
 
   // Lista kart folderu
-  await page.getByRole('tab', { name: 'Karty' }).click();
+  await page.getByRole('link', { name: 'Karty' }).click();
   await expect(page.getByText('2 karty')).toBeVisible();
   await expect(page.getByRole('link', { name: /Gdzie zachodzi fotosynteza/ })).toBeVisible();
 

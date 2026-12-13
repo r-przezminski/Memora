@@ -10,7 +10,7 @@
   }}
 </h1>
 
-<form class="grid" (ngSubmit)="save()" novalidate>
+<form class="editor-form" (ngSubmit)="save()" novalidate>
   <div class="fields">
     @if (kind() === 'file' && isNew()) {
       <div hlmField>

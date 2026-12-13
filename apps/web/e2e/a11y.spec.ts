@@ -107,14 +107,10 @@ test('Lighthouse accessibility ≥ 90 on the main screens; axe finds no serious 
   await page.getByRole('button', { name: 'Nowy folder' }).click();
   // Skan po zakończeniu animacji otwarcia (w trakcie kolory są półprzezroczyste).
   await expect
-    .poll(() =>
-      page
-        .locator('.mat-mdc-dialog-surface')
-        .evaluate((el) => getComputedStyle(el.parentElement ?? el).opacity),
-    )
+    .poll(() => page.locator('hlm-dialog-content').evaluate((el) => getComputedStyle(el).opacity))
     .toBe('1');
   await page.waitForTimeout(300);
-  const dialogScan = await new AxeBuilder({ page }).include('mat-dialog-container').analyze();
+  const dialogScan = await new AxeBuilder({ page }).include('[role="dialog"]').analyze();
   await page.keyboard.press('Escape');
 
   // Ciemny motyw (Lighthouse sprawdza jasny): pełny skan axe głównych ekranów.

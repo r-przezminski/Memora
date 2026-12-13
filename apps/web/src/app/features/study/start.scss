@@ -1,4 +1,4 @@
-.grid {
+.cards {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
   gap: 24px;
@@ -7,8 +7,7 @@
 
 .sources {
   display: grid;
-  gap: 8px;
-  padding-top: 8px;
+  gap: 12px;
 }
 
 .counts {
@@ -42,6 +41,7 @@
 .hint {
   font: 400 0.875rem/1.25rem var(--font-sans);
   color: var(--muted-foreground);
+  margin: 0;
 }
 
 .cram {
@@ -49,7 +49,8 @@
 }
 
 .cram-fields {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr 120px;
   gap: 12px;
-  flex-wrap: wrap;
+  align-items: end;
 }

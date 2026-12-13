@@ -1,17 +1,18 @@
 import { Component, computed, effect, inject, signal, untracked, type OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatRadioModule } from '@angular/material/radio';
-import { MatSelectModule } from '@angular/material/select';
 import { Router } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmCardImports } from '@spartan-ng/helm/card';
+import { HlmInputImports } from '@spartan-ng/helm/input';
+import { HlmLabelImports } from '@spartan-ng/helm/label';
+import { HlmRadioGroupImports } from '@spartan-ng/helm/radio-group';
 import { ApiClient, type ResponseOf } from '../../core/api/api-client';
+import { LanguageService } from '../../core/i18n/i18n';
+import { AppIcon } from '../../core/ui/icon';
 import { NotifyService } from '../../core/ui/notify.service';
+import { AppPick, type PickOption } from '../../core/ui/pick';
+import { ProgressLine } from '../../core/ui/progress-line';
 import { FoldersStore } from '../library/data/folders.store';
 import { FolderSelect } from '../library/shared/folder-select';
 import {
@@ -31,14 +32,14 @@ type SavedFilter = ResponseOf<'/api/v1/saved-filters', 'get'>[number];
   selector: 'app-study-start',
   imports: [
     FormsModule,
-    MatButtonModule,
-    MatCardModule,
-    MatFormFieldModule,
-    MatIconModule,
-    MatInputModule,
-    MatProgressBarModule,
-    MatRadioModule,
-    MatSelectModule,
+    HlmButtonImports,
+    HlmCardImports,
+    HlmInputImports,
+    HlmLabelImports,
+    HlmRadioGroupImports,
+    AppIcon,
+    AppPick,
+    ProgressLine,
     FolderSelect,
     TranslocoPipe,
   ],
@@ -58,6 +59,19 @@ export class StudyStartPage implements OnInit {
   protected readonly counts = signal<StudyCounts | null>(null);
   protected readonly loading = signal(false);
   protected readonly cramOrder = signal<CramOrder>('random');
+  private readonly lang = inject(LanguageService);
+  protected readonly savedOptions = computed<PickOption[]>(() =>
+    this.saved().map((f) => ({ value: f.id, label: f.name })),
+  );
+  protected readonly cramOptions = computed<PickOption[]>(() =>
+    (['random', 'due', 'lapses'] as const).map((o) => ({
+      value: o,
+      label: this.lang.t(`study.cram.${o}`),
+    })),
+  );
+  protected pickCramOrder(value: unknown): void {
+    if (value === 'random' || value === 'due' || value === 'lapses') this.cramOrder.set(value);
+  }
   protected readonly cramLimit = signal<number>(50);
 
   protected readonly source = computed<StudySource | null>(() => {

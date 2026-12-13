@@ -7,7 +7,8 @@ import { HlmDialogImports } from '@spartan-ng/helm/dialog';
 import { firstValueFrom } from 'rxjs';
 
 // Dialog potwierdzenia (wspólny: biblioteka, filtry, wylogowanie z niewysłanymi odpowiedziami).
-// Próba Spartana: dialog z brain/helm (CDK Dialog pod spodem), rola alertdialog.
+// Dialog Spartana (D-83, CDK Dialog pod spodem), rola alertdialog; tytuł i opis podpina brain
+// (aria-labelledby, aria-describedby).
 
 export interface ConfirmData {
   readonly titleKey: string;
@@ -16,15 +17,12 @@ export interface ConfirmData {
   readonly confirmKey: string;
 }
 
-const TITLE_ID = 'confirm-dialog-title';
-const BODY_ID = 'confirm-dialog-body';
-
 @Component({
   imports: [HlmDialogImports, HlmButtonImports, TranslocoPipe],
   template: `
     <hlm-dialog-header>
-      <h2 hlmDialogTitle [id]="titleId">{{ data.titleKey | transloco }}</h2>
-      <p hlmDialogDescription [id]="bodyId">{{ data.messageKey | transloco: data.params }}</p>
+      <h2 hlmDialogTitle>{{ data.titleKey | transloco }}</h2>
+      <p hlmDialogDescription>{{ data.messageKey | transloco: data.params }}</p>
     </hlm-dialog-header>
     <hlm-dialog-footer>
       <button hlmBtn variant="outline" type="button" (click)="ref.close(false)">
@@ -39,16 +37,12 @@ const BODY_ID = 'confirm-dialog-body';
 export class ConfirmDialog {
   protected readonly data = injectBrnDialogContext<ConfirmData>();
   protected readonly ref = inject<BrnDialogRef<boolean>>(BrnDialogRef);
-  protected readonly titleId = TITLE_ID;
-  protected readonly bodyId = BODY_ID;
 }
 
 export async function confirm(dialog: HlmDialogService, data: ConfirmData): Promise<boolean> {
   const ref = dialog.open<boolean, ConfirmData>(ConfirmDialog, {
     context: data,
     role: 'alertdialog',
-    ariaLabelledBy: TITLE_ID,
-    ariaDescribedBy: BODY_ID,
     showCloseButton: false,
     contentClass: 'sm:max-w-md',
   });

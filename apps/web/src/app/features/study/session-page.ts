@@ -9,12 +9,12 @@ import {
   untracked,
   type OnInit,
 } from '@angular/core';
-import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
-import { MatIconModule } from '@angular/material/icon';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmCardImports } from '@spartan-ng/helm/card';
+import { AppIcon } from '../../core/ui/icon';
+import { ProgressLine } from '../../core/ui/progress-line';
 import { cardSides, type NoteFields } from '@memora/notes';
 import { ApiClient } from '../../core/api/api-client';
 import { ApiProblem } from '../../core/api/problem';
@@ -42,10 +42,10 @@ import {
 @Component({
   selector: 'app-study-session',
   imports: [
-    MatButtonModule,
-    MatCardModule,
-    MatIconModule,
-    MatProgressBarModule,
+    HlmButtonImports,
+    HlmCardImports,
+    AppIcon,
+    ProgressLine,
     RouterLink,
     MarkdownView,
     TranslocoPipe,

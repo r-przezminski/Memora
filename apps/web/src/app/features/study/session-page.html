@@ -1,26 +1,32 @@
-<h1 class="visually-hidden">{{ (cram() ? 'study.cram.title' : 'study.title') | transloco }}</h1>
+<h1 class="sr-only">{{ (cram() ? 'study.cram.title' : 'study.title') | transloco }}</h1>
 <div class="top">
-  <a mat-button routerLink="/study"
-    ><mat-icon aria-hidden="true">arrow_back</mat-icon>{{ 'study.title' | transloco }}</a
+  <a hlmBtn variant="ghost" size="sm" routerLink="/study"
+    ><app-icon name="arrow_back" />{{ 'study.title' | transloco }}</a
   >
   <span class="spacer"></span>
   @if (outbox.pendingCount() > 0 || outbox.failed().length > 0) {
     <p class="outbox" role="status">
-      <mat-icon aria-hidden="true">{{
-        outbox.failed().length > 0 ? 'cloud_off' : 'cloud_upload'
-      }}</mat-icon>
+      <app-icon [name]="outbox.failed().length > 0 ? 'cloud_off' : 'cloud_upload'" />
       {{ 'study.outbox.pending' | transloco: { n: outbox.pendingCount() } }}
       @if (outbox.failed().length > 0) {
         · {{ 'study.outbox.failed' | transloco: { n: outbox.failed().length } }}
       }
-      <button mat-button type="button" (click)="outbox.retryNow()">
+      <button hlmBtn variant="link" size="sm" type="button" (click)="outbox.retryNow()">
         {{ 'study.outbox.retry' | transloco }}
       </button>
     </p>
   }
   @if (session()?.lastAnswered()) {
-    <button mat-button type="button" (click)="undo()" [disabled]="undoing()" aria-keyshortcuts="z">
-      <mat-icon aria-hidden="true">undo</mat-icon>{{ 'study.undo' | transloco }} <kbd>z</kbd>
+    <button
+      hlmBtn
+      variant="ghost"
+      size="sm"
+      type="button"
+      (click)="undo()"
+      [disabled]="undoing()"
+      aria-keyshortcuts="z"
+    >
+      <app-icon name="undo" />{{ 'study.undo' | transloco }} <kbd>z</kbd>
     </button>
   }
   @if (counts(); as c) {
@@ -34,19 +40,19 @@
 
 @if (cram()) {
   <p class="cram-banner" role="note">
-    <mat-icon aria-hidden="true">bolt</mat-icon>{{ 'study.cram.banner' | transloco }}
+    <app-icon name="bolt" />{{ 'study.cram.banner' | transloco }}
   </p>
 }
 
 @if (session(); as s) {
   @if (s.loading() && !s.current()) {
-    <mat-progress-bar mode="indeterminate" [attr.aria-label]="'common.loading' | transloco" />
+    <app-progress-line class="study-progress" [label]="'common.loading' | transloco" />
   }
 
   @if (s.current(); as card) {
     <section class="study" [attr.aria-label]="'study.card' | transloco">
-      <mat-card appearance="outlined" class="card">
-        <mat-card-content>
+      <div hlmCard class="card">
+        <div hlmCardContent>
           <section [attr.aria-label]="'study.front' | transloco">
             <app-markdown [text]="sides()?.front ?? ''" />
           </section>
@@ -56,13 +62,14 @@
               <app-markdown [text]="sides()?.back ?? ''" />
             </section>
           }
-        </mat-card-content>
-      </mat-card>
+        </div>
+      </div>
 
       <div class="actions">
         @if (!s.revealed()) {
           <button
-            mat-flat-button
+            hlmBtn
+            size="lg"
             type="button"
             class="reveal"
             (click)="reveal()"
@@ -73,7 +80,8 @@
         } @else {
           @for (r of ratings; track r) {
             <button
-              mat-stroked-button
+              hlmBtn
+              variant="outline"
               type="button"
               class="rating r{{ r }}"
               (click)="rate(r)"
@@ -92,16 +100,16 @@
     </section>
   } @else if (s.done()) {
     <section class="done">
-      <mat-icon aria-hidden="true" class="big">task_alt</mat-icon>
+      <app-icon name="task_alt" size="48px" class="big" />
       <h2>{{ (cram() ? 'study.doneCram' : 'study.done') | transloco }}</h2>
       <p>{{ 'study.answered' | transloco: { n: s.answered().length } }}</p>
       @if (!cram() && (counts()?.learning ?? 0) > 0) {
         <p class="hint">{{ 'study.learningLater' | transloco: { n: counts()?.learning ?? 0 } }}</p>
-        <button mat-stroked-button type="button" (click)="checkAgain()">
-          <mat-icon aria-hidden="true">refresh</mat-icon>{{ 'study.checkAgain' | transloco }}
+        <button hlmBtn variant="outline" type="button" (click)="checkAgain()">
+          <app-icon name="refresh" />{{ 'study.checkAgain' | transloco }}
         </button>
       }
-      <a mat-button routerLink="/study">{{ 'study.backToStart' | transloco }}</a>
+      <a hlmBtn variant="ghost" routerLink="/study">{{ 'study.backToStart' | transloco }}</a>
     </section>
   }
 }

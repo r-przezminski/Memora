@@ -1,10 +1,8 @@
 import { DestroyRef, effect, inject, Injectable, signal } from '@angular/core';
 
-// Motyw (D-75, próba Spartana): 'system' podąża za prefers-color-scheme, 'light'/'dark' wymuszają
-// schemat. Na <html> ustawiamy oba mechanizmy naraz:
-// - `color-scheme` dla Material 3 (`theme-type: color-scheme`, kolory przez light-dark());
-// - klasę `dark` dla Spartana/Tailwinda (zmienne w `:root.dark`).
-// Schemat jest zawsze rozstrzygnięty do 'light' albo 'dark', żeby oba systemy pokazywały to samo.
+// Motyw (D-83): 'system' podąża za prefers-color-scheme, 'light'/'dark' wymuszają schemat.
+// Na <html> klasa `dark` przełącza zmienne Spartana (`:root.dark`), a `color-scheme` kontrolki
+// przeglądarki (paski przewijania, natywne listy, pola daty).
 
 export type ThemeMode = 'system' | 'light' | 'dark';
 const STORAGE_KEY = 'memora.theme';

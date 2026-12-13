@@ -16,8 +16,7 @@ export { confirm, ConfirmDialog } from '../../../core/ui/confirm-dialog';
 
 // Dialogi biblioteki (Spartan, D-83): nazwa (nowy folder, zmiana nazwy), wybór folderu docelowego
 // (klawiaturowy odpowiednik przeciągania) i usunięcie folderu z decyzją o zawartości.
-// Każdy dialog ma tytuł podpięty przez aria-labelledby (identyfikatory są stałe: naraz otwarty
-// jest najwyżej jeden dialog).
+// Tytuł i opis każdego dialogu podpina brain (aria-labelledby, aria-describedby).
 
 interface PromptData {
   readonly titleKey: string;
@@ -37,7 +36,7 @@ interface PromptData {
   template: `
     <form (ngSubmit)="save()" class="grid gap-4">
       <hlm-dialog-header>
-        <h2 hlmDialogTitle id="prompt-dialog-title">{{ data.titleKey | transloco }}</h2>
+        <h2 hlmDialogTitle>{{ data.titleKey | transloco }}</h2>
       </hlm-dialog-header>
       <div hlmField>
         <label hlmFieldLabel for="prompt-dialog-value">{{ data.labelKey | transloco }}</label>
@@ -83,7 +82,7 @@ interface PickerData {
   imports: [HlmDialogImports, HlmButtonImports, TranslocoPipe],
   template: `
     <hlm-dialog-header>
-      <h2 hlmDialogTitle id="picker-dialog-title">{{ 'library.folders.moveTo' | transloco }}</h2>
+      <h2 hlmDialogTitle>{{ 'library.folders.moveTo' | transloco }}</h2>
     </hlm-dialog-header>
     <ul class="m-0 grid max-h-[60vh] list-none gap-0.5 overflow-y-auto p-0">
       <li>
@@ -150,16 +149,16 @@ export class FolderPickerDialog {
   ],
   template: `
     <hlm-dialog-header>
-      <h2 hlmDialogTitle id="delete-folder-title">
+      <h2 hlmDialogTitle>
         {{ 'library.folders.deleteTitle' | transloco: { name: data.name } }}
       </h2>
-      <p hlmDialogDescription id="delete-folder-body">
+      <p hlmDialogDescription>
         {{ 'library.folders.deleteBody' | transloco }}
       </p>
     </hlm-dialog-header>
     <hlm-radio-group
       [(ngModel)]="contents"
-      aria-labelledby="delete-folder-title"
+      [attr.aria-label]="'library.folders.deleteTitle' | transloco: { name: data.name }"
       class="grid gap-3"
     >
       <div class="flex items-center gap-3">
@@ -195,16 +194,14 @@ export class DeleteFolderDialog {
   protected readonly contents = signal<'moveToRoot' | 'delete'>('moveToRoot');
 }
 
-/** Wspólne otwarcie: kontekst jako dane, tytuł podpięty, wynik jako Promise. */
+/** Wspólne otwarcie: kontekst jako dane, wynik jako Promise. */
 async function open<R, C>(
   dialog: HlmDialogService,
   component: Parameters<HlmDialogService['open']>[0],
   context: C,
-  labelledBy: string,
 ): Promise<R | undefined> {
   const ref = dialog.open<R, C>(component, {
     context,
-    ariaLabelledBy: labelledBy,
     showCloseButton: false,
     contentClass: 'sm:max-w-md',
   });
@@ -215,27 +212,17 @@ export async function prompt(
   dialog: HlmDialogService,
   data: PromptData,
 ): Promise<string | undefined> {
-  return open<string, PromptData>(dialog, PromptDialog, data, 'prompt-dialog-title');
+  return open<string, PromptData>(dialog, PromptDialog, data);
 }
 export async function pickFolder(
   dialog: HlmDialogService,
   data: PickerData,
 ): Promise<{ target: string | null } | undefined> {
-  return open<{ target: string | null }, PickerData>(
-    dialog,
-    FolderPickerDialog,
-    data,
-    'picker-dialog-title',
-  );
+  return open<{ target: string | null }, PickerData>(dialog, FolderPickerDialog, data);
 }
 export async function askDeleteFolder(
   dialog: HlmDialogService,
   name: string,
 ): Promise<'moveToRoot' | 'delete' | undefined> {
-  return open<'moveToRoot' | 'delete', { name: string }>(
-    dialog,
-    DeleteFolderDialog,
-    { name },
-    'delete-folder-title',
-  );
+  return open<'moveToRoot' | 'delete', { name: string }>(dialog, DeleteFolderDialog, { name });
 }

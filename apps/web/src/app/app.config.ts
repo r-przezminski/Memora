@@ -5,7 +5,6 @@ import {
   provideBrowserGlobalErrorListeners,
   type ApplicationConfig,
 } from '@angular/core';
-import { MatIconRegistry } from '@angular/material/icon';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { APP_MODULES } from './app.modules';
 import { routes } from './app.routes';
@@ -22,9 +21,7 @@ export const appConfig: ApplicationConfig = {
     ...provideI18n(),
     { provide: MODULE_REGISTRY, useValue: APP_MODULES },
     provideAppInitializer(() => {
-      // Ikony z lokalnego fontu Material Symbols (bez zapytań do zewnętrznych serwerów).
-      inject(MatIconRegistry).setDefaultFontSetClass('material-symbols-outlined');
-      inject(ThemeService); // ustawia color-scheme przed pierwszym renderem
+      inject(ThemeService); // ustawia motyw (klasa dark, color-scheme) przed pierwszym renderem
       inject(LanguageService); // ustawia <html lang> zgodnie z wybranym językiem
     }),
   ],

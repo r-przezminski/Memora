@@ -30,19 +30,15 @@
                 "input": "public"
               }
             ],
-            "styles": [
-              "@material-symbols/font-400/outlined.css",
-              "src/tailwind.css",
-              "src/styles.scss"
-            ]
+            "styles": ["src/tailwind.css", "src/styles.scss"]
           },
           "configurations": {
             "production": {
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "400kB",
-                  "maximumError": "500kB"
+                  "maximumWarning": "480kB",
+                  "maximumError": "560kB"
                 },
                 {
                   "type": "anyComponentStyle",

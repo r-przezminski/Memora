@@ -1,46 +1,57 @@
 <h1>{{ 'study.title' | transloco }}</h1>
 
-<div class="grid">
-  <mat-card appearance="outlined">
-    <mat-card-header
-      ><h2 mat-card-title>{{ 'study.source' | transloco }}</h2></mat-card-header
-    >
-    <mat-card-content>
-      <mat-radio-group
+<div class="cards">
+  <section hlmCard aria-labelledby="study-source-title">
+    <div hlmCardHeader>
+      <h2 hlmCardTitle id="study-source-title">{{ 'study.source' | transloco }}</h2>
+    </div>
+    <div hlmCardContent class="grid gap-4">
+      <hlm-radio-group
         [ngModel]="kind()"
         (ngModelChange)="kind.set($event)"
-        [attr.aria-label]="'study.source' | transloco"
+        aria-labelledby="study-source-title"
         class="sources"
       >
-        <mat-radio-button value="all">{{ 'study.sourceAll' | transloco }}</mat-radio-button>
-        <mat-radio-button value="folder">{{ 'study.sourceFolder' | transloco }}</mat-radio-button>
-        @if (kind() === 'folder') {
-          <app-folder-select [(value)]="folderId" />
-        }
-        <mat-radio-button value="saved" [disabled]="saved().length === 0">{{
-          'study.sourceSaved' | transloco
-        }}</mat-radio-button>
-        @if (kind() === 'saved') {
-          <mat-form-field>
-            <mat-label>{{ 'filters.saved.title' | transloco }}</mat-label>
-            <mat-select [value]="savedId()" (selectionChange)="savedId.set($event.value)">
-              @for (f of saved(); track f.id) {
-                <mat-option [value]="f.id">{{ f.name }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-        }
-      </mat-radio-group>
-    </mat-card-content>
-  </mat-card>
+        <div class="flex items-center gap-3">
+          <hlm-radio value="all" inputId="study-source-all">
+            <hlm-radio-indicator indicator />
+          </hlm-radio>
+          <label hlmLabel for="study-source-all">{{ 'study.sourceAll' | transloco }}</label>
+        </div>
+        <div class="flex items-center gap-3">
+          <hlm-radio value="folder" inputId="study-source-folder">
+            <hlm-radio-indicator indicator />
+          </hlm-radio>
+          <label hlmLabel for="study-source-folder">{{ 'study.sourceFolder' | transloco }}</label>
+        </div>
+        <div class="flex items-center gap-3">
+          <hlm-radio value="saved" inputId="study-source-saved" [disabled]="saved().length === 0">
+            <hlm-radio-indicator indicator />
+          </hlm-radio>
+          <label hlmLabel for="study-source-saved">{{ 'study.sourceSaved' | transloco }}</label>
+        </div>
+      </hlm-radio-group>
+      @if (kind() === 'folder') {
+        <app-folder-select [(value)]="folderId" />
+      }
+      @if (kind() === 'saved') {
+        <app-pick
+          [label]="'filters.saved.title' | transloco"
+          [options]="savedOptions()"
+          [value]="savedId()"
+          (valueChange)="savedId.set($any($event))"
+        />
+      }
+    </div>
+  </section>
 
-  <mat-card appearance="outlined">
-    <mat-card-header
-      ><h2 mat-card-title>{{ 'study.today' | transloco }}</h2></mat-card-header
-    >
-    <mat-card-content>
+  <section hlmCard aria-labelledby="study-today-title">
+    <div hlmCardHeader>
+      <h2 hlmCardTitle id="study-today-title">{{ 'study.today' | transloco }}</h2>
+    </div>
+    <div hlmCardContent>
       @if (loading()) {
-        <mat-progress-bar mode="indeterminate" [attr.aria-label]="'common.loading' | transloco" />
+        <app-progress-line [label]="'common.loading' | transloco" />
       }
       @if (counts(); as c) {
         <dl class="counts" aria-live="polite">
@@ -63,41 +74,39 @@
       } @else if (!loading()) {
         <p class="hint">{{ 'study.pickSource' | transloco }}</p>
       }
-    </mat-card-content>
-    <mat-card-actions>
-      <button mat-flat-button type="button" (click)="start()" [disabled]="!source() || due() === 0">
-        <mat-icon aria-hidden="true">play_arrow</mat-icon
-        >{{ 'study.start' | transloco: { n: due() } }}
+    </div>
+    <div hlmCardFooter>
+      <button hlmBtn type="button" (click)="start()" [disabled]="!source() || due() === 0">
+        <app-icon name="play_arrow" />{{ 'study.start' | transloco: { n: due() } }}
       </button>
-    </mat-card-actions>
-  </mat-card>
+    </div>
+  </section>
 
-  <mat-card appearance="outlined" class="cram">
-    <mat-card-header>
-      <h2 mat-card-title>{{ 'study.cram.title' | transloco }}</h2>
-    </mat-card-header>
-    <mat-card-content>
+  <section hlmCard class="cram" aria-labelledby="study-cram-title">
+    <div hlmCardHeader>
+      <h2 hlmCardTitle id="study-cram-title">{{ 'study.cram.title' | transloco }}</h2>
+    </div>
+    <div hlmCardContent class="grid gap-4">
       <p class="hint">{{ 'study.cram.hint' | transloco }}</p>
       <div class="cram-fields">
-        <mat-form-field>
-          <mat-label>{{ 'study.cram.order' | transloco }}</mat-label>
-          <mat-select [value]="cramOrder()" (selectionChange)="cramOrder.set($event.value)">
-            <mat-select-trigger>{{ 'study.cram.' + cramOrder() | transloco }}</mat-select-trigger>
-            <mat-option value="random">{{ 'study.cram.random' | transloco }}</mat-option>
-            <mat-option value="due">{{ 'study.cram.due' | transloco }}</mat-option>
-            <mat-option value="lapses">{{ 'study.cram.lapses' | transloco }}</mat-option>
-          </mat-select>
-        </mat-form-field>
-        <mat-form-field>
-          <mat-label>{{ 'study.cram.limit' | transloco }}</mat-label>
-          <input matInput type="number" min="1" max="200" [(ngModel)]="cramLimit" />
-        </mat-form-field>
+        <app-pick
+          [label]="'study.cram.order' | transloco"
+          [options]="cramOptions()"
+          [value]="cramOrder()"
+          (valueChange)="pickCramOrder($event)"
+        />
+        <div class="grid gap-1.5">
+          <label hlmLabel class="text-xs text-muted-foreground" for="cram-limit">{{
+            'study.cram.limit' | transloco
+          }}</label>
+          <input hlmInput id="cram-limit" type="number" min="1" max="200" [(ngModel)]="cramLimit" />
+        </div>
       </div>
-    </mat-card-content>
-    <mat-card-actions>
-      <button mat-stroked-button type="button" (click)="cram()" [disabled]="!source()">
-        <mat-icon aria-hidden="true">bolt</mat-icon>{{ 'study.cram.start' | transloco }}
+    </div>
+    <div hlmCardFooter>
+      <button hlmBtn variant="outline" type="button" (click)="cram()" [disabled]="!source()">
+        <app-icon name="bolt" />{{ 'study.cram.start' | transloco }}
       </button>
-    </mat-card-actions>
-  </mat-card>
+    </div>
+  </section>
 </div>

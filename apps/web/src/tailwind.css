@@ -4,14 +4,14 @@
 @import 'tailwindcss/utilities.css';
 
 @import '@spartan-ng/brain/hlm-tailwind-preset.css';
-/* Tailwind 4 + Spartan (próba, D-83 w przygotowaniu). Osobny plik CSS: Tailwind nie przechodzi przez Sass. */
+/* Tailwind 4 + Spartan UI (D-83). Osobny plik CSS: Tailwind nie przechodzi przez Sass. */
 
 :root {
   color-scheme: light;
 
   --font-sans:
-    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans',
-    sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    system-ui, 'Segoe UI', Roboto, 'Noto Sans', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+    'Noto Color Emoji';
 
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
@@ -87,7 +87,8 @@
   /* Linki w tekście: kolor i podkreślenie (preflight Tailwinda je zdejmuje, a WCAG wymaga
      odróżnienia linku nie tylko kolorem). Komponenty Spartana mają data-slot i własny wygląd. */
   a:not([data-slot]) {
-    color: var(--mat-sys-primary);
+    color: var(--primary);
+    font-weight: 500;
     text-decoration-line: underline;
     text-underline-offset: 2px;
   }

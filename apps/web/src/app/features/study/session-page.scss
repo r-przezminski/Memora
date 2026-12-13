@@ -33,7 +33,7 @@
   max-width: 820px;
   margin: 8px auto;
   padding: 8px 12px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--accent);
   color: var(--accent-foreground);
 }
@@ -68,7 +68,12 @@
   height: 48px;
 }
 
-// Treść przycisku we własnym kontenerze (Material owija ją w .mdc-button__label).
+.study-progress {
+  max-width: 820px;
+  margin: 16px auto;
+}
+
+// Treść przycisku ocen: nazwa ze skrótem i interwał pod spodem.
 .rating-body {
   display: grid;
   justify-items: center;
@@ -109,9 +114,6 @@ kbd {
 }
 
 .big {
-  font-size: 48px;
-  width: 48px;
-  height: 48px;
   color: var(--primary);
 }
 
