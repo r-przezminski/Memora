@@ -9,6 +9,7 @@ import { fromNodeHeaders } from 'better-auth/node';
 import type { Request } from 'express';
 import type { Database } from '../db/database.js';
 import { getEndpointSpec } from '../http/endpoint.js';
+import { dbUser } from '../db/context.js';
 import { ApiError } from '../http/problem.js';
 import { DATABASE } from '../infra/infra.module.js';
 import { AUTH, type Auth } from './auth.js';
@@ -42,6 +43,9 @@ export class SessionGuard implements CanActivate {
     const req = ctx.switchToHttp().getRequest<RequestWithUser>();
     const session = await this.auth.api.getSession({ headers: fromNodeHeaders(req.headers) });
     if (!session) throw new ApiError(401, 'UNAUTHENTICATED', 'Authentication required');
+    // RLS (D-96): od teraz zapytania tego żądania widzą tylko wiersze tego użytkownika.
+    const store = dbUser.getStore();
+    if (store) store.userId = session.user.id;
 
     const user = await this.db
       .selectFrom('users')

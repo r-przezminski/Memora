@@ -43,9 +43,10 @@ mkdir -m 700 "$work"
 trap 'rm -rf "$work"' ERR
 started=$(date +%s)
 
-# 1. Baza: pg_dump w formacie custom (kompresja, równoległe i wybiórcze odtwarzanie).
+# 1. Baza: pg_dump w formacie custom (kompresja, równoległe i wybiórcze odtwarzanie). Z uprawnieniami:
+#    rola memora_app i polityki RLS (D-96) muszą wrócić razem z danymi; rolę tworzy migracja 012.
 docker run --rm --network host "${PG_DOCKER_ENV[@]}" "$PG_IMAGE" \
-  pg_dump --format=custom --no-owner --no-privileges >"$work/db.dump"
+  pg_dump --format=custom --no-owner >"$work/db.dump"
 
 # Metryki do weryfikacji po odtworzeniu: wersje migracji i liczba wierszy każdej tabeli.
 docker run --rm --network host "${PG_DOCKER_ENV[@]}" "$PG_IMAGE" psql -Atqc "

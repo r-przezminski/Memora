@@ -4,6 +4,8 @@ import { parseFilter, type FilterIR } from '@memora/filters';
 import { Kysely, PostgresDialect } from 'kysely';
 import { v7 as uuidv7 } from 'uuid';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
+import { runAsUser } from '../../src/db/context.js';
+import { createDatabase } from '../../src/db/database.js';
 import type { DB } from '../../src/db/schema.js';
 import type { FilterContext } from '../../src/filters/compile.js';
 import { countByFilter, listCards, listResources } from '../../src/filters/query.js';
@@ -40,6 +42,8 @@ interface QueryResult {
 interface ScenarioResult {
   readonly name: string;
   readonly wallMedianMs: number;
+  /** Ta sama funkcja przez instancję z kontekstem RLS (rola memora_app, app.user_id; D-96). */
+  readonly rlsMedianMs: number | null;
   readonly wallRunsMs: readonly number[];
   readonly queries: readonly QueryResult[];
   readonly note?: string;
@@ -47,6 +51,8 @@ interface ScenarioResult {
 
 let db: TestDb;
 let kdb: Kysely<DB>;
+let kdbRls: Kysely<DB>;
+let serviceRls: StudyService;
 let sink: CapturedQuery[] | null = null;
 const results: ScenarioResult[] = [];
 const experiments: {
@@ -117,9 +123,28 @@ async function measure(
       }),
     );
   }
+  // D-96: narzut RLS – te same wywołania (tylko odczyty) w kontekście użytkownika.
+  let rlsMedianMs: number | null = null;
+  if (opts.explain !== false) {
+    const [plainDb, plainService] = [kdb, service];
+    [kdb, service] = [kdbRls, serviceRls];
+    try {
+      await runAsUser(ctx.userId, fn);
+      const rls: number[] = [];
+      for (let i = 0; i < RUNS; i++) {
+        const t0 = performance.now();
+        await runAsUser(ctx.userId, fn);
+        rls.push(performance.now() - t0);
+      }
+      rlsMedianMs = median(rls);
+    } finally {
+      [kdb, service] = [plainDb, plainService];
+    }
+  }
   results.push({
     name,
     wallMedianMs: median(wall),
+    rlsMedianMs,
     wallRunsMs: wall,
     queries,
     ...(opts.note !== undefined ? { note: opts.note } : {}),
@@ -146,6 +171,8 @@ beforeAll(async () => {
     },
   });
   service = new StudyService(kdb, { enableFuzz: false });
+  kdbRls = createDatabase(db.pool, 'context');
+  serviceRls = new StudyService(kdbRls, { enableFuzz: false });
 
   const main = await createUser(db);
   const noise = await createUser(db);
@@ -415,7 +442,28 @@ describe.skipIf(!onPostgres)('performance (100k cards)', () => {
   });
 });
 
+function writeRlsReport(): void {
+  const rows = results.filter((r) => r.rlsMedianMs !== null);
+  const lines = [
+    '# Faza 7f: narzut RLS (plik generowany)',
+    '',
+    `Wygenerowano: ${new Date().toISOString()} przez \`pnpm test:perf\`. Ten sam seed co \`phase0-results.md\`; analiza w D-96.`,
+    '',
+    `- mediana z ${RUNS} przebiegów po rozgrzaniu; „z RLS” = instancja Kysely w kontekście użytkownika (rola memora_app, app.user_id, jedno dodatkowe zapytanie przy pobraniu połączenia z puli)`,
+    '',
+    '| Scenariusz | Bez RLS | Z RLS | Różnica |',
+    '|---|---:|---:|---:|',
+    ...rows.map((r) => {
+      const d = (r.rlsMedianMs ?? 0) - r.wallMedianMs;
+      return `| ${r.name} | ${r.wallMedianMs.toFixed(1)} ms | ${(r.rlsMedianMs ?? 0).toFixed(1)} ms | ${d >= 0 ? '+' : ''}${d.toFixed(1)} ms |`;
+    }),
+    '',
+  ];
+  writeFileSync(resolve(REPO_ROOT, 'docs/perf/phase7-rls.md'), lines.join('\n'));
+}
+
 function writeReport(): void {
+  writeRlsReport();
   const fmt = (x: number | null) => (x === null ? '–' : x.toFixed(1));
   const slow = (x: number | null) => (x !== null && x >= SLOW_MS ? ' ⚠️' : '');
   const lines: string[] = [

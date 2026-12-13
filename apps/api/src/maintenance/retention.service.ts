@@ -2,10 +2,9 @@ import { Inject, Injectable, Logger, Module, type OnModuleInit } from '@nestjs/c
 import { sql, type RawBuilder } from 'kysely';
 import { ENV, type Env } from '../config/env.js';
 import type { Database } from '../db/database.js';
-import { DATABASE } from '../infra/infra.module.js';
 import { JobsService } from '../jobs/jobs.module.js';
 import { Metrics } from '../metrics/metrics.js';
-import { REDIS } from '../infra/infra.module.js';
+import { REDIS, SYSTEM_DATABASE } from '../infra/infra.module.js';
 import type { Redis } from 'ioredis';
 import { Gauge } from 'prom-client';
 import { StorageService } from '../storage/storage.service.js';
@@ -53,7 +52,7 @@ export class RetentionService implements OnModuleInit {
   private readonly logger = new Logger('Retention');
 
   constructor(
-    @Inject(DATABASE) private readonly db: Database,
+    @Inject(SYSTEM_DATABASE) private readonly db: Database,
     @Inject(ENV) private readonly env: Env,
     private readonly jobs: JobsService,
     private readonly storage: StorageService,

@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ENV, type Env } from '../config/env.js';
 import type { Database } from '../db/database.js';
-import { DATABASE } from '../infra/infra.module.js';
+import { SYSTEM_DATABASE } from '../infra/infra.module.js';
 import { MAILER, type Mailer } from '../mail/mailer.js';
 import { AccountDeletionService } from './account-deletion.service.js';
 import { AUTH, createAuth } from './auth.js';
@@ -17,7 +17,8 @@ import { SettingsService } from './settings.service.js';
   providers: [
     {
       provide: AUTH,
-      inject: [ENV, DATABASE, MAILER],
+      // Better Auth szuka kont i sesji przed poznaniem użytkownika: rola właściciela (D-96).
+      inject: [ENV, SYSTEM_DATABASE, MAILER],
       useFactory: (env: Env, db: Database, mailer: Mailer) => createAuth(env, db, mailer),
     },
     { provide: APP_GUARD, useClass: SessionGuard },

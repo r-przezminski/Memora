@@ -10,6 +10,8 @@ import { createDatabase, type Database } from '../db/database.js';
 
 export const PG_POOL = Symbol('PG_POOL');
 export const DATABASE = Symbol('DATABASE');
+/** Rola właściciela, bez RLS (D-96): tylko Better Auth, retencja i usuwanie konta. */
+export const SYSTEM_DATABASE = Symbol('SYSTEM_DATABASE');
 export const REDIS = Symbol('REDIS');
 
 @Global()
@@ -27,13 +29,18 @@ export const REDIS = Symbol('REDIS');
       useFactory: (pool: pg.Pool): Database => createDatabase(pool),
     },
     {
+      provide: SYSTEM_DATABASE,
+      inject: [PG_POOL],
+      useFactory: (pool: pg.Pool): Database => createDatabase(pool, 'system'),
+    },
+    {
       provide: REDIS,
       inject: [ENV],
       useFactory: (env: Env) =>
         new Redis(env.REDIS_URL, { lazyConnect: true, maxRetriesPerRequest: 2 }),
     },
   ],
-  exports: [PG_POOL, DATABASE, REDIS],
+  exports: [PG_POOL, DATABASE, SYSTEM_DATABASE, REDIS],
 })
 export class InfraModule implements OnApplicationShutdown {
   constructor(

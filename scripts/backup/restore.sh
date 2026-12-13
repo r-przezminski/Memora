@@ -55,7 +55,7 @@ done
 
 # Baza: jedna transakcja, przerwanie przy pierwszym błędzie.
 docker run --rm -i --network host "${PG_DOCKER_ENV[@]}" "$PG_IMAGE" \
-  pg_restore --no-owner --no-privileges --exit-on-error --single-transaction \
+  pg_restore --no-owner --exit-on-error --single-transaction \
   --dbname="$PGDATABASE" <"$work/db.dump"
 
 # Pliki.

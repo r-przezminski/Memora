@@ -12,6 +12,7 @@ import { randomUUID } from 'node:crypto';
 import { Redis } from 'ioredis';
 import { Gauge } from 'prom-client';
 import { ENV, type Env } from '../config/env.js';
+import { runAsUser } from '../db/context.js';
 import { Metrics } from '../metrics/metrics.js';
 
 // Kolejki zadań (BullMQ, D-64). Osobna kolejka na typ zadania (import, export). Każde zadanie
@@ -267,7 +268,9 @@ export class JobsService implements OnApplicationBootstrap, OnApplicationShutdow
     }, LOCK_TTL_MS / 3);
     const end = this.metrics.jobDuration.startTimer({ queue: name });
     try {
-      await handler(job.data, job);
+      // RLS (D-96): zadanie widzi tylko dane swojego użytkownika; zadania systemowe bez użytkownika.
+      const userId = job.data.userId === SYSTEM_SUBJECT ? null : job.data.userId;
+      await runAsUser(userId, () => handler(job.data, job));
       end();
       this.metrics.jobs.inc({ queue: name, result: 'completed' });
     } catch (err) {

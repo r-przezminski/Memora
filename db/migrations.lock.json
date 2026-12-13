@@ -9,5 +9,6 @@
   "008_cards_due_index.sql": "f162715bdc41da1cf52703c34bdca75e661266046d291e0060025b00f0cc9d5a",
   "009_auth.sql": "c1e19fbc162bcc71cbfb743489e26f569752a2ebee8ade86d89e95b07c8727b3",
   "010_export_jobs.sql": "c43c5ecddf88f9ed03c33f1766592acfca8d0edc22a61093f18c1bd20a6c8f54",
-  "011_resource_files.sql": "e1e89b09945600b823c54751bc39038a4490c7b1cd60272d4cfe5c2546c37a2c"
+  "011_resource_files.sql": "e1e89b09945600b823c54751bc39038a4490c7b1cd60272d4cfe5c2546c37a2c",
+  "012_row_level_security.sql": "1f55c2b271dafe0a0104a5c14bc9f31df91287bf3ba42dbcfaca030b282eb967"
 }

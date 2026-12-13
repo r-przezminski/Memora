@@ -8,6 +8,7 @@ import type { Env } from './config/env.js';
 import { ProblemFilter } from './http/problem.filter.js';
 import { API_PREFIX, DEFAULT_VERSION } from './http/openapi.js';
 import { originCheckMiddleware } from './http/origin-check.js';
+import { dbContextMiddleware } from './db/context.js';
 import { requestIdMiddleware } from './http/request-id.js';
 import { securityHeadersMiddleware } from './http/security-headers.js';
 import { httpMetricsMiddleware, Metrics } from './metrics/metrics.js';
@@ -42,6 +43,8 @@ export async function createApp(
   // Trasy Better Auth przed parserem JSON: handler biblioteki czyta surowe ciało (D-38).
   app.use(authMiddleware(app.get<Auth>(AUTH), env, app.get(RateLimiter)));
   app.useBodyParser('json', { limit: env.BODY_LIMIT });
+  // Kontekst RLS (D-96) dla tras Nesta: po parserze, żeby cały łańcuch handlera był w kontekście.
+  app.use(dbContextMiddleware);
   app.setGlobalPrefix(API_PREFIX);
   app.enableVersioning({ type: VersioningType.URI, defaultVersion: DEFAULT_VERSION });
   app.useGlobalFilters(new ProblemFilter());

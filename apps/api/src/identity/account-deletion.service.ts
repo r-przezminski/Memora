@@ -4,7 +4,7 @@ import { DelayedError } from 'bullmq';
 import { sql } from 'kysely';
 import type { Database } from '../db/database.js';
 import { ApiError } from '../http/problem.js';
-import { DATABASE } from '../infra/infra.module.js';
+import { DATABASE, SYSTEM_DATABASE } from '../infra/infra.module.js';
 import { JobsService, type UserJobData } from '../jobs/jobs.module.js';
 import { StorageService } from '../storage/storage.service.js';
 import { AUTH, type Auth } from './auth.js';
@@ -34,6 +34,8 @@ export class AccountDeletionService implements OnModuleInit {
 
   constructor(
     @Inject(DATABASE) private readonly db: Database,
+    // Tokeny weryfikacji (bez user_id, poza RLS) i wiersz users: rola właściciela (D-96).
+    @Inject(SYSTEM_DATABASE) private readonly system: Database,
     @Inject(AUTH) private readonly auth: Auth,
     private readonly jobs: JobsService,
     private readonly storage: StorageService,
@@ -72,7 +74,7 @@ export class AccountDeletionService implements OnModuleInit {
       { userId, requestedAt: new Date().toISOString() },
       { removeOnComplete: true },
     );
-    await this.db.transaction().execute(async (trx) => {
+    await this.system.transaction().execute(async (trx) => {
       await trx
         .deleteFrom('auth_verifications')
         .where((eb) => eb.or([eb('value', '=', userId), eb('identifier', '=', user.email)]))
