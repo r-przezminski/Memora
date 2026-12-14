@@ -41,6 +41,17 @@ export const envSchema = z.object({
   MAIL_TRANSPORT: z.enum(['smtp', 'memory']).default('smtp'),
   SMTP_HOST: z.string().min(1).default('localhost'),
   SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(1025),
+  /** true = TLS od początku (465); false = STARTTLS (w produkcji wymagany, D-99). */
+  SMTP_SECURE: bool.default(false),
+  // Puste = brak (compose podstawia pusty napis za nieustawioną zmienną).
+  SMTP_USER: z
+    .string()
+    .optional()
+    .transform((v) => v || undefined),
+  SMTP_PASSWORD: z
+    .string()
+    .optional()
+    .transform((v) => v || undefined),
   MAIL_FROM: z.string().min(3).default('Memora <no-reply@memora.local>'),
 
   // Rate limiting w Redisie (D-45, D-59): okno stałe, limity na okno.
