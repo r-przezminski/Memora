@@ -1,0 +1,175 @@
+# Compose produkcyjny Memora (D-99). Jedno publiczne wejście: web (port WEB_PORT), który serwuje
+# front i przekazuje /api do API. TLS kończy zewnętrzny terminator (PUBLIC_HTTPS=true, TRUST_PROXY=2).
+#   cp .env.prod.example .env.prod   # i uzupełnić sekrety
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
+# Profile: monitoring (Prometheus z regułami), local (Mailpit zamiast SMTP; tylko do prób).
+name: memora-prod
+
+x-hardening: &hardening
+  restart: unless-stopped
+  read_only: true
+  tmpfs: [/tmp]
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+  logging:
+    driver: json-file
+    # Retencja logów kontenera: ok. 50 MB na usługę (dłuższa w systemie logów platformy).
+    options: { max-size: 10m, max-file: '5' }
+
+x-app-env: &app-env
+  NODE_ENV: ${NODE_ENV:-production}
+  DATABASE_URL: postgres://${MEMORA_DB_USER}:${MEMORA_DB_PASSWORD}@postgres:5432/${MEMORA_DB_NAME}?sslmode=disable
+  REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
+  AUTH_SECRET: ${AUTH_SECRET}
+  APP_URL: ${PUBLIC_URL}
+  WEB_URL: ${PUBLIC_URL}
+  CORS_ORIGINS: ${PUBLIC_URL}
+  TRUST_PROXY: ${TRUST_PROXY:-1}
+  S3_ENDPOINT: http://minio:9000
+  S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_ENDPOINT}
+  S3_ACCESS_KEY: ${S3_ACCESS_KEY}
+  S3_SECRET_KEY: ${S3_SECRET_KEY}
+  S3_BUCKET: ${S3_BUCKET:-memora-files}
+  MAIL_TRANSPORT: smtp
+  SMTP_HOST: ${SMTP_HOST}
+  SMTP_PORT: ${SMTP_PORT:-587}
+  SMTP_SECURE: ${SMTP_SECURE:-false}
+  SMTP_USER: ${SMTP_USER:-}
+  SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+  MAIL_FROM: ${MAIL_FROM}
+  METRICS_PORT: '9464'
+  METRICS_HOST: 0.0.0.0
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+
+services:
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD}
+      MEMORA_DB_USER: ${MEMORA_DB_USER}
+      MEMORA_DB_PASSWORD: ${MEMORA_DB_PASSWORD}
+      MEMORA_DB_NAME: ${MEMORA_DB_NAME}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    logging: { driver: json-file, options: { max-size: 10m, max-file: '5' } }
+
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    command: ['redis-server', '--appendonly', 'yes', '--requirepass', '${REDIS_PASSWORD}']
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD}
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    logging: { driver: json-file, options: { max-size: 10m, max-file: '5' } }
+
+  minio:
+    image: chainguard/minio:latest
+    restart: unless-stopped
+    command: ['server', '/data']
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY}
+    ports:
+      # Presigned URL: przeglądarka łączy się z S3 bezpośrednio (S3_PUBLIC_ENDPOINT).
+      - '${S3_PUBLIC_PORT:-9100}:9000'
+    volumes: [miniodata:/data]
+    healthcheck:
+      test: ['CMD', 'mc', 'ready', 'local']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    logging: { driver: json-file, options: { max-size: 10m, max-file: '5' } }
+
+  minio-init:
+    image: chainguard/minio:latest
+    depends_on: { minio: { condition: service_healthy } }
+    environment:
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY}
+      S3_SECRET_KEY: ${S3_SECRET_KEY}
+      S3_BUCKET: ${S3_BUCKET:-memora-files}
+    entrypoint:
+      - /bin/sh
+      - -c
+      - >-
+        mc alias set local http://minio:9000 "$$S3_ACCESS_KEY" "$$S3_SECRET_KEY" &&
+        mc mb --ignore-existing "local/$$S3_BUCKET" && mc anonymous set none "local/$$S3_BUCKET"
+    restart: 'no'
+
+  migrate:
+    build: { context: ., dockerfile: docker/app.Dockerfile, target: migrate }
+    image: memora/migrate:${MEMORA_VERSION:-local}
+    depends_on: { postgres: { condition: service_healthy } }
+    environment:
+      DATABASE_URL: postgres://${MEMORA_DB_USER}:${MEMORA_DB_PASSWORD}@postgres:5432/${MEMORA_DB_NAME}?sslmode=disable
+    restart: 'no'
+
+  api:
+    <<: *hardening
+    build: { context: ., dockerfile: docker/app.Dockerfile, target: api }
+    image: memora/api:${MEMORA_VERSION:-local}
+    environment: *app-env
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+      minio-init: { condition: service_completed_successfully }
+
+  worker:
+    <<: *hardening
+    image: memora/api:${MEMORA_VERSION:-local}
+    command: ['node', '--enable-source-maps', 'dist/worker.js']
+    environment: *app-env
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:9464/metrics').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  web:
+    <<: *hardening
+    build: { context: ., dockerfile: docker/app.Dockerfile, target: web }
+    image: memora/web:${MEMORA_VERSION:-local}
+    environment:
+      API_UPSTREAM: http://api:3000
+      S3_PUBLIC_ORIGIN: ${S3_PUBLIC_ENDPOINT}
+      PUBLIC_HTTPS: ${PUBLIC_HTTPS:-true}
+    ports: ['${WEB_PORT:-8080}:8080']
+    depends_on: { api: { condition: service_healthy } }
+
+  prometheus:
+    profiles: [monitoring]
+    image: prom/prometheus:latest
+    restart: unless-stopped
+    volumes:
+      - ./ops/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./ops/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - promdata:/prometheus
+    ports: ['127.0.0.1:${PROMETHEUS_PORT:-9090}:9090']
+
+  mailpit:
+    profiles: [local]
+    image: axllent/mailpit:latest
+    ports: ['127.0.0.1:${MAILPIT_UI_PORT:-8125}:8025']
+
+volumes:
+  pgdata:
+  redisdata:
+  miniodata:
+  promdata:

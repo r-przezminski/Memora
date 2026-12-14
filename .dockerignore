@@ -1,5 +1,18 @@
-node_modules
-dist
+# Kontekst budowania obrazów (D-99): bez zależności, wyników, sekretów i danych lokalnych.
+**/node_modules
+**/dist
+**/.angular
+**/e2e-results
+**/coverage
 .nx
 .data
 .git
+.claude
+.env
+.env.*
+!.env.example
+!.env.prod.example
+backups
+tmp
+docs
+memora-prompt-claude-code.md

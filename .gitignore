@@ -5,6 +5,7 @@ coverage/
 .env
 .env.*
 !.env.example
+!.env.prod.example
 # pozostałości po wcześniejszej próbie (Nx/Angular cache, klaster PG16) – do usunięcia ręcznie
 .nx/
 .angular/
