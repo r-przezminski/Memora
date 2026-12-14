@@ -64,6 +64,8 @@ corepack pnpm --filter @memora/api start:worker:dev   # build + start workera ko
 corepack pnpm --filter @memora/web start             # ng serve :4200, /api → :3000 (proxy.conf.json)
 corepack pnpm --filter @memora/web api:types         # odśwież typy klienta z apps/api/openapi.json (test pilnuje)
 corepack pnpm --filter @memora/web e2e               # Playwright + Lighthouse/axe (wymaga compose i migracji; Chrome z systemu)
+docker build -f docker/app.Dockerfile --target api|migrate|web -t memora/<cel>:local .   # obrazy (D-99)
+docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --no-build --wait     # stos produkcyjny (docs/ops/deploy.md)
 ```
 
 ## Stan weryfikacji (aktualizuj po każdej zmianie)
@@ -511,3 +513,11 @@ Faza 7, etap 7h (odporność frontu): **zamknięty** (stan na 2026-12-14):
 - ✅ Testy web: 88 (skrzynka w dwóch kartach, migracja formatu, strażniki, ekran niedostępności). Playwright: 11 testów (nowy `resilience.spec.ts`; naprawiony wyścig w `study-flow.spec.ts`). Mutacje skrzynki i sesji wykrywane.
 - ✅ Build bez zone.js, startowy JS 349 kB.
 - ⚠️ Pierwszy pełny przebieg Playwright szedł przy średnim obciążeniu maszyny ok. 33 od procesów spoza projektu (m.in. inny agent z dostępem do katalogu Memora); test wydajności frontu wtedy padł, przy normalnym obciążeniu przechodzi. Pomiary wydajności frontu wymagają spokojnej maszyny.
+
+Faza 7, etap 7i (obrazy Docker): **zamknięty** (stan na 2026-12-14):
+
+- ✅ Obrazy `api` (też worker, 460 MB), `migrate`, `web` (350 MB) z jednego Dockerfile; serwer web w Node (nagłówki z `security-headers.mts`, brotli/gzip, cache, SPA, proxy `/api`; testy `node:test`). Compose produkcyjny: właściciel bazy bez superużytkownika, migracje przed API, Redis z hasłem, kontenery tylko do odczytu, limity logów, Prometheus z regułami (`promtool` SUCCESS) (D-99, `docs/ops/deploy.md`).
+- ✅ Próba całego stosu w kontenerach: front, rejestracja z mailem, logowanie, notatka, upload do MinIO i przetworzenie w workerze, RLS i role, cele Prometheusa.
+- ✅ Znalezione dzięki obrazom: brakujące zależności produkcyjne API (`uuid`, `pg`; nowy test `runtime-deps.spec.ts`), vitest w produkcyjnym drzewie przez peer `better-auth` (`.pnpmfile.cjs`), brak uwierzytelniania SMTP.
+- ⚠️ Otwarte (platforma): TLS i domena, Alertmanager, cron kopii i kopia poza serwerem, retencja logów, rejestr obrazów, skan obrazów; brak `buildx` na tej maszynie (`docker compose build` nie działa).
+- Wolumeny próby (`memora-prod_*`) zostały na maszynie; usunięcie: `docker compose -f docker-compose.prod.yml --env-file <plik> down -v`.

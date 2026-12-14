@@ -816,3 +816,31 @@ Odpowiedzi właściciela na pytania planu fazy 2 (2026-12-12): zgoda na wszystki
     - stara obsługa błędu sesji (wylogowanie) → testy strażników i ekranu padają.
 - **Po drodze:** wyścig w `study-flow.spec.ts`. Test czekał na zniknięcie komunikatu skrzynki, który przy szybkim ponowieniu w ogóle się nie pojawia, i liczył żądania za wcześnie. Pobranie blokady Web Locks wydłużyło start wysyłki o kilka ms i to ujawniło. Test czeka teraz na żądania.
 - **Granica:** cofnięcie odpowiedzi w jednej karcie rozwiązuje oczekujące potwierdzenie tej odpowiedzi w drugiej karcie tak samo jak wysłanie (wpis zniknął); wpływa to tylko na wskaźnik w tamtej karcie.
+
+**D-99: obrazy Docker i compose produkcyjny** (etap 7i). Opis wdrożenia: `docs/ops/deploy.md`.
+
+- **Obrazy** (`docker/app.Dockerfile`, `node:24-bookworm-slim`, użytkownik `node`, healthchecki):
+  - `api`: API i worker (ten sam obraz, inne polecenie), `pnpm deploy --prod`, 460 MB;
+  - `migrate`: dbmate i migracje;
+  - `web`: build frontu z prekompresją i własnym serwerem Node, 350 MB.
+  - Działa z klasycznym builderem; na tej maszynie brak `buildx`, więc `docker compose build` nie działa (obrazy budujemy `docker build`, compose z `--no-build`).
+- **Serwer web zamiast nginx:** nagłówki z tego samego `security-headers.mts` co testy (D-93), prekompresja brotli/gzip, cache dla plików z hashem, fallback SPA, proxy `/api`. Jedno publiczne wejście i jeden origin dla frontu i API. Testy `node:test` w `pnpm test` weba.
+- **Compose produkcyjny:**
+  - właściciel tabel bez superużytkownika (`CREATEROLE` na potrzeby migracji 012; zamyka otwarty punkt z D-96);
+  - migracje jako jednorazowe zadanie przed API;
+  - Redis z hasłem;
+  - kontenery aplikacji tylko do odczytu, bez uprawnień, z limitami logów;
+  - Prometheus z regułami z D-95 w profilu `monitoring` (`promtool`: SUCCESS, 12 reguł; zamyka punkt z D-95);
+  - Mailpit w profilu `local`.
+- **Uzupełnione w kodzie:** SMTP z `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_SECURE` i wymaganym STARTTLS w produkcji (wcześniej bez uwierzytelniania).
+- **Znalezione dzięki obrazom:**
+  - `uuid` i `pg` tylko w `devDependencies` API (obraz nie startował). Test `runtime-deps.spec.ts`: każdy import kodu w `src` musi być zależnością produkcyjną; sprawdzony na starym `package.json`.
+  - `better-auth` deklaruje opcjonalny peer `vitest`, który pnpm dopasowywał do vitest z workspace (vite, sass, rolldown, jsdom w produkcyjnym drzewie, ok. 120 MB). Hook `.pnpmfile.cjs` usuwa tę deklarację (lockfile: 10 linii).
+- **Próba lokalna całego stosu:** zdrowe usługi; przez `web:8080` front (CSP, brotli, cache), rejestracja z mailem, logowanie, notatka, upload presigned POST i przetworzenie w workerze; role i RLS; cele i reguły Prometheusa.
+- **Otwarte (zależne od platformy):**
+  - terminator TLS, domena i `S3_PUBLIC_ENDPOINT` po `https`;
+  - Alertmanager i odbiorcy alertów;
+  - harmonogram kopii (cron) i kopia poza serwerem (D-94);
+  - retencja logów w systemie platformy;
+  - rejestr obrazów i wersjonowanie (`MEMORA_VERSION`);
+  - skan obrazów pod kątem podatności (np. Trivy) przy CI.
