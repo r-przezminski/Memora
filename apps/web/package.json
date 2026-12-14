@@ -7,7 +7,7 @@
     "build": "ng build && node scripts/check-bundle.mjs",
     "watch": "ng build --watch --configuration development",
     "typecheck": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.spec.json --noEmit && tsc -p e2e/tsconfig.json",
-    "test": "node scripts/api-types.mjs --check && node scripts/check-i18n.mjs && node scripts/check-headers.mjs && ng test --watch=false",
+    "test": "node scripts/api-types.mjs --check && node scripts/check-i18n.mjs && node scripts/check-headers.mjs && node --test scripts/server.test.mjs && ng test --watch=false",
     "api:types": "node scripts/api-types.mjs",
     "e2e": "playwright test"
   },
