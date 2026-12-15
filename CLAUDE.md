@@ -535,3 +535,12 @@ Niezweryfikowane lub otwarte po fazie 7 (szczegóły: D-100):
 - `style-src 'unsafe-inline'`, brak Trusted Types; blokada logowania cudzego konta limitem na konto;
 - wydajność przy setkach tysięcy kart na użytkownika: filtr tekstowy pod RLS, sort zasobów po liczbie kart;
 - PWA i offline pominięte.
+
+Faza 8 (plan zaakceptowany 2026-12-15, bez etapów produkcyjnych: brak domeny i decyzji o serwerze; 8a CI, 8b pełne CI i obrazy, 8c UI importu, 8d akceptacja).
+
+Faza 8, etap 8a (repozytorium i CI): **zamknięty** (stan na 2026-12-15):
+
+- ✅ Repozytorium publiczne `github.com/r-przezminski/Memora` (SSH), skan historii przed pushem (D-101).
+- ✅ GitHub Actions na każdy push i PR: kontrole, `test`, `build`, `test:db` (Testcontainers na runnerze), audyt `--prod`, gitleaks z adnotacjami; Dependabot co tydzień.
+- ✅ CI zielone na `main`; celowo błędny test na tymczasowej gałęzi oblewa krok `pnpm test`.
+- ⚠️ Otwarte: PR-y Dependabota do przeglądu (duże wersje pnpm i `@types/node`); akcje na Node 20 (ostrzeżenia).

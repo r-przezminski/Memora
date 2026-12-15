@@ -876,3 +876,16 @@ Ponadto: retencja i sprzątanie (D-92), odporność frontu (D-98), obrazy i comp
   - wydajność: filtr tekstowy pod RLS przy setkach tysięcy kart, sort zasobów po liczbie kart przy dziesiątkach tysięcy zasobów, pomiary na laptopie;
   - testy przeglądarkowe i próba odtworzenia poza CI (CI jeszcze nie istnieje); tylko Chrome;
   - PWA i offline pominięte.
+
+**D-101: zdalne repozytorium i podstawowe CI** (etap 8a). Plan fazy 8 zaakceptowany 2026-12-15 bez etapów produkcyjnych (brak domeny i decyzji o serwerze): 8a CI, 8b pełne CI i obrazy, 8c UI importu, 8d akceptacja.
+
+- **Repozytorium:** `github.com/r-przezminski/Memora`, **publiczne** (decyzja właściciela po ostrzeżeniu, że plan zakładał prywatne). Dostęp przez klucz SSH ed25519 utworzony przez właściciela na tej maszynie. Przed pierwszym pushem skan całej historii: tylko jawne wartości deweloperskie i testowe.
+- **GitHub Actions** (`.github/workflows/ci.yml`, każdy push i PR, `permissions: contents: read`, anulowanie poprzednich przebiegów tej samej gałęzi):
+  - `checks`: `install --frozen-lockfile`, `typecheck`, `lint`, `format:check`, `test`, `build`;
+  - `test-db`: PostgreSQL 17, Redis i MinIO przez Testcontainers (Docker na runnerze, bez usług w workflow);
+  - `audit`: `pnpm audit --prod`;
+  - `secrets`: gitleaks na całej historii; znaleziska jako adnotacje (plik, linia, reguła, commit, wartość zredagowana), bo logi zadań wymagają zalogowania.
+- **Wyjątki gitleaks** (`.gitleaks.toml`): wartości deweloperskie i testowe, sumy SHA-256 migracji (`db/migrations.lock.json`); odwołania `env.ZMIENNA` jako wartość tylko dla reguły `generic-api-key`, żeby nie wyłączać reguł konkretnych kluczy na takich liniach. Pierwszy przebieg wykazał 3 fałszywe alarmy tej heurystyki.
+- **Dependabot** (`.github/dependabot.yml`): co tydzień npm (drobne wersje zgrupowane), akcje i obrazy bazowe. Pierwsze PR-y czekają na przegląd (w tym duże wersje pnpm i `@types/node`).
+- **Akceptacja 8a:** na `main` (`a832f60`) wszystkie 4 zadania zielone; tymczasowa gałąź z celowo błędnym testem oblała dokładnie krok `pnpm test` (pozostałe zadania zielone), potem usunięta.
+- **Do 8b:** akcje `checkout`, `setup-node`, `cache` w wersjach z Node 20 (ostrzeżenia o przestarzałym środowisku; Dependabot proponuje nowsze).
