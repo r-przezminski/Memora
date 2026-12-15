@@ -889,3 +889,20 @@ Ponadto: retencja i sprzątanie (D-92), odporność frontu (D-98), obrazy i comp
 - **Dependabot** (`.github/dependabot.yml`): co tydzień npm (drobne wersje zgrupowane), akcje i obrazy bazowe. Pierwsze PR-y czekają na przegląd (w tym duże wersje pnpm i `@types/node`).
 - **Akceptacja 8a:** na `main` (`a832f60`) wszystkie 4 zadania zielone; tymczasowa gałąź z celowo błędnym testem oblała dokładnie krok `pnpm test` (pozostałe zadania zielone), potem usunięta.
 - **Do 8b:** akcje `checkout`, `setup-node`, `cache` w wersjach z Node 20 (ostrzeżenia o przestarzałym środowisku; Dependabot proponuje nowsze).
+
+**D-102: pełne CI, obrazy w GHCR** (etap 8b).
+
+- **Workflow „Full CI”** (`.github/workflows/full.yml`): na `main`, tagach `v*` i ręcznie; zwykłe CI (D-101) dalej na każdym pushu.
+  - `e2e`: stos z compose deweloperskiego (`.env.example`), migracje, Playwright w Chrome z runnera; bez testu wydajności Lighthouse (zmienne maszyny). Wyniki jako artefakt przy błędzie.
+  - `backup-drill`: konto smoke z danymi (nowy `scripts/dev/create-smoke-account.mjs`: rejestracja przez API, weryfikacja z Mailpita, idempotentny) i pełna próba odtworzenia (D-94).
+  - `images`: `api`, `migrate`, `web` przez `buildx` z cache GitHub; skan Trivy blokuje krytyczne podatności z dostępną poprawką (pozostałe HIGH/CRITICAL w raporcie). Na tagu publikacja do `ghcr.io/r-przezminski/memora-{api,migrate,web}` z tagami `X.Y.Z`, `X.Y` i `sha-…`.
+- **Akcje** na wersjach z Node 24 (`checkout@v7`, `setup-node@v7`, `cache@v6`; PR-y Dependabota dla nich stają się zbędne).
+- **Znalezione:** `docker compose up -d --wait` w compose deweloperskim kończy się kodem 1, bo jednorazowy `minio-init` się kończy, a nic od niego nie zależy (w compose produkcyjnym zależy od niego API, więc problemu nie ma). CI podnosi usługi z jawną listą, a `minio-init` uruchamia przez `run`.
+- **Akceptacja 8b:**
+  - na `main` (`1a2cd2f`) wszystkie zadania CI i Full CI zielone;
+  - tag `v0.1.0`: Playwright, próba odtworzenia, 3 obrazy zbudowane, przeskanowane i opublikowane;
+  - obrazy dostępne bez logowania (publiczne jak repozytorium); `memora-api:0.1.0` pobrany: użytkownik `node`, etykiety źródła i wersji.
+- **Otwarte:**
+  - Trivy przez obraz `aquasec/trivy:latest` (bez przypięcia wersji; Dependabot go nie aktualizuje);
+  - test wydajności frontu tylko lokalnie;
+  - testy przeglądarkowe tylko w Chrome.

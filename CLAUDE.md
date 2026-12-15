@@ -544,3 +544,10 @@ Faza 8, etap 8a (repozytorium i CI): **zamknięty** (stan na 2026-12-15):
 - ✅ GitHub Actions na każdy push i PR: kontrole, `test`, `build`, `test:db` (Testcontainers na runnerze), audyt `--prod`, gitleaks z adnotacjami; Dependabot co tydzień.
 - ✅ CI zielone na `main`; celowo błędny test na tymczasowej gałęzi oblewa krok `pnpm test`.
 - ⚠️ Otwarte: PR-y Dependabota do przeglądu (duże wersje pnpm i `@types/node`); akcje na Node 20 (ostrzeżenia).
+
+Faza 8, etap 8b (pełne CI i obrazy): **zamknięty** (stan na 2026-12-15):
+
+- ✅ „Full CI” na `main` i tagach: Playwright na stosie z compose (bez testu wydajności), próba odtworzenia kopii (konto smoke ze `scripts/dev/create-smoke-account.mjs`), obrazy `api`/`migrate`/`web` ze skanem Trivy; publikacja do GHCR z tagu (D-102).
+- ✅ Tag `v0.1.0`: wszystko zielone, obrazy `ghcr.io/r-przezminski/memora-{api,migrate,web}:0.1.0` publiczne; pobrany obraz API działa.
+- ✅ Akcje GitHub na Node 24; znaleziony i obejściony problem `compose up --wait` z jednorazowym `minio-init` w compose deweloperskim.
+- ⚠️ Otwarte: Trivy bez przypiętej wersji; test wydajności frontu tylko lokalnie; tylko Chrome; PR-y Dependabota do przeglądu.
