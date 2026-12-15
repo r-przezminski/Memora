@@ -35,6 +35,10 @@
               <app-icon [name]="icons[type]" />{{ 'library.type.' + type | transloco }}
             </a>
           }
+          <hlm-dropdown-menu-separator />
+          <a hlmDropdownMenuItem routerLink="/library/import">
+            <app-icon name="cloud_upload" />{{ 'library.import.menu' | transloco }}
+          </a>
         </div>
       </ng-template>
     </div>

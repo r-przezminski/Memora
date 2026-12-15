@@ -298,7 +298,136 @@
         "invalid": "Invalid anchor"
       }
     },
-    "noMatches": "Nothing matches the filter."
+    "noMatches": "Nothing matches the filter.",
+    "import": {
+      "menu": "Import from a file…",
+      "title": "Import",
+      "new": "New import",
+      "intro": "Notes from a CSV/TSV file, an Anki text export, Markdown or a Memora backup. You will see a preview and can change the settings before anything is saved.",
+      "file": "File",
+      "format": "Format",
+      "read": "Read the file",
+      "uploading": "Uploading the file",
+      "targetFolder": "Target folder",
+      "tooLarge": "The file is too large (limit: {mb} MB).",
+      "formats": {
+        "csv": "CSV",
+        "tsv": "TSV (tabs)",
+        "anki_text": "Anki (text export)",
+        "markdown": "Markdown",
+        "native_json": "Memora backup (JSON)"
+      },
+      "formatHint": {
+        "csv": "Columns separated by commas or semicolons; a header helps to match the fields.",
+        "tsv": "Columns separated by tabs.",
+        "anki_text": "In Anki: File → Export → “Notes in Plain Text”.",
+        "markdown": "Obsidian-style flashcards (question::answer, sections as folders).",
+        "native_json": "A backup from the settings (“Your data”); keeps review state and history."
+      },
+      "history": "Recent imports",
+      "noHistory": "Nothing imported yet.",
+      "jobTitle": "Import: {format}",
+      "status": {
+        "uploaded": "File uploaded, waiting to be read",
+        "parsing": "Reading the file…",
+        "preview_ready": "Preview ready – check and confirm",
+        "confirmed": "Confirmed, waiting to be saved",
+        "importing": "Saving…",
+        "done": "Finished",
+        "failed": "Failed",
+        "cancelled": "Cancelled"
+      },
+      "progress": "Saved {processed} of {total} notes.",
+      "preview": "Preview",
+      "notes": "Notes in the file",
+      "plan": {
+        "create": "To create",
+        "update": "To update",
+        "skip": "To skip",
+        "cards": "Cards"
+      },
+      "rowErrors": "Row errors",
+      "rowError": "Row {row}: {message}",
+      "moreErrors": "…and {n, plural, one {# more error} other {# more errors}}.",
+      "skipReason": {
+        "duplicate": "Duplicates of existing notes: {n}",
+        "duplicate_in_file": "Repeated in the file: {n}",
+        "external_id_exists": "Already imported before: {n}",
+        "template_mismatch": "Different template than the existing note: {n}"
+      },
+      "extras": "New tags: {tags}, folders from the file: {folders}.",
+      "sample": "First notes from the file",
+      "row": "Row",
+      "fields": "Fields",
+      "native": {
+        "folders": "Folders",
+        "tags": "Tags",
+        "resources": "Resources",
+        "notes": "Notes",
+        "cards": "Cards",
+        "reviewLogs": "Reviews in history",
+        "savedFilters": "Saved filters",
+        "existing": "{n, plural, one {# note or card already exists and will be skipped} other {# notes or cards already exist and will be skipped}}.",
+        "filesSkipped": "Resource files are not part of the backup: {n} file resources will be skipped."
+      },
+      "options": "Settings",
+      "optionsHint": "After a change click “Refresh preview”; confirming always uses the current preview.",
+      "restoreSettings": "Restore the time zone and study settings from the backup",
+      "duplicates": "Duplicates",
+      "policy": {
+        "skip": "Skip existing",
+        "update": "Update existing",
+        "create": "Create anyway"
+      },
+      "encoding": "Encoding",
+      "auto": "Automatic",
+      "delimiter": "Delimiter",
+      "delimiters": {
+        "auto": "Automatic",
+        "comma": "Comma",
+        "semicolon": "Semicolon",
+        "tab": "Tab",
+        "pipe": "Vertical bar"
+      },
+      "templateLabel": "Note template",
+      "hasHeader": "The first row is a header",
+      "columns": "Columns",
+      "column": {
+        "front": "Front",
+        "back": "Back",
+        "text": "Text (cloze)",
+        "extra": "Extra",
+        "tags": "Tags",
+        "folder": "Folder",
+        "externalId": "Identifier",
+        "template": "Template (per row)",
+        "none": "None",
+        "detected": "Detected: {column}"
+      },
+      "apply": "Refresh preview",
+      "confirm": "Import ({n, plural, one {# note} other {# notes}})",
+      "cancel": "Cancel import",
+      "done": "Import finished",
+      "result": {
+        "create": "Created",
+        "update": "Updated",
+        "skip": "Skipped",
+        "cards": "Cards",
+        "foldersCreated": "New folders",
+        "tagsCreated": "New tags",
+        "folders": "Folders",
+        "tags": "Tags",
+        "resources": "Resources",
+        "notes": "Notes",
+        "reviewLogs": "Reviews",
+        "savedFilters": "Saved filters",
+        "skipped": "Skipped"
+      },
+      "toLibrary": "Go to the library",
+      "failed": "Import failed",
+      "again": "New import",
+      "cancelledInfo": "Import cancelled; nothing was saved."
+    }
   },
   "filters": {
     "title": "Filter",

@@ -298,7 +298,136 @@
         "invalid": "Nieprawidłowa kotwica"
       }
     },
-    "noMatches": "Nic nie pasuje do filtra."
+    "noMatches": "Nic nie pasuje do filtra.",
+    "import": {
+      "menu": "Importuj z pliku…",
+      "title": "Import",
+      "new": "Nowy import",
+      "intro": "Notatki z pliku CSV/TSV, eksportu tekstowego Anki, Markdowna albo kopii Memory. Przed zapisem zobaczysz podgląd i możesz zmienić ustawienia.",
+      "file": "Plik",
+      "format": "Format",
+      "read": "Wczytaj plik",
+      "uploading": "Wysyłanie pliku",
+      "targetFolder": "Folder docelowy",
+      "tooLarge": "Plik jest za duży (limit: {mb} MB).",
+      "formats": {
+        "csv": "CSV",
+        "tsv": "TSV (tabulatory)",
+        "anki_text": "Anki (eksport tekstowy)",
+        "markdown": "Markdown",
+        "native_json": "Kopia Memory (JSON)"
+      },
+      "formatHint": {
+        "csv": "Kolumny rozdzielone przecinkiem lub średnikiem; nagłówek pomaga dopasować pola.",
+        "tsv": "Kolumny rozdzielone tabulatorem.",
+        "anki_text": "W Anki: Plik → Eksportuj → „Notatki w zwykłym tekście”.",
+        "markdown": "Fiszki w stylu Obsidian (pytanie::odpowiedź, sekcje jako foldery).",
+        "native_json": "Kopia z ustawień („Twoje dane”); zachowuje stan powtórek i historię."
+      },
+      "history": "Ostatnie importy",
+      "noHistory": "Jeszcze nic nie importowano.",
+      "jobTitle": "Import: {format}",
+      "status": {
+        "uploaded": "Plik wgrany, czeka na odczyt",
+        "parsing": "Odczytywanie pliku…",
+        "preview_ready": "Podgląd gotowy – sprawdź i zatwierdź",
+        "confirmed": "Zatwierdzony, czeka na zapis",
+        "importing": "Zapisywanie…",
+        "done": "Zakończony",
+        "failed": "Nieudany",
+        "cancelled": "Anulowany"
+      },
+      "progress": "Zapisano {processed} z {total} notatek.",
+      "preview": "Podgląd",
+      "notes": "Notatki w pliku",
+      "plan": {
+        "create": "Do utworzenia",
+        "update": "Do aktualizacji",
+        "skip": "Do pominięcia",
+        "cards": "Karty"
+      },
+      "rowErrors": "Błędy wierszy",
+      "rowError": "Wiersz {row}: {message}",
+      "moreErrors": "…i {n, plural, one {# kolejny błąd} few {# kolejne błędy} many {# kolejnych błędów} other {# kolejnego błędu}}.",
+      "skipReason": {
+        "duplicate": "Duplikaty istniejących notatek: {n}",
+        "duplicate_in_file": "Powtórzone w pliku: {n}",
+        "external_id_exists": "Już zaimportowane wcześniej: {n}",
+        "template_mismatch": "Inny szablon niż istniejąca notatka: {n}"
+      },
+      "extras": "Nowe tagi: {tags}, foldery z pliku: {folders}.",
+      "sample": "Pierwsze notatki z pliku",
+      "row": "Wiersz",
+      "fields": "Pola",
+      "native": {
+        "folders": "Foldery",
+        "tags": "Tagi",
+        "resources": "Zasoby",
+        "notes": "Notatki",
+        "cards": "Karty",
+        "reviewLogs": "Powtórki w historii",
+        "savedFilters": "Zapisane filtry",
+        "existing": "{n, plural, one {# notatka lub karta już istnieje i zostanie pominięta} few {# notatki lub karty już istnieją i zostaną pominięte} many {# notatek lub kart już istnieje i zostanie pominiętych} other {# notatki lub karty już istnieją i zostaną pominięte}}.",
+        "filesSkipped": "Pliki zasobów nie są częścią kopii: {n} zasobów-plików zostanie pominiętych."
+      },
+      "options": "Ustawienia",
+      "optionsHint": "Po zmianie kliknij „Odśwież podgląd”; zatwierdzenie dotyczy zawsze aktualnego podglądu.",
+      "restoreSettings": "Odtwórz strefę czasową i ustawienia nauki z kopii",
+      "duplicates": "Duplikaty",
+      "policy": {
+        "skip": "Pomiń istniejące",
+        "update": "Zaktualizuj istniejące",
+        "create": "Utwórz mimo to"
+      },
+      "encoding": "Kodowanie",
+      "auto": "Automatycznie",
+      "delimiter": "Separator",
+      "delimiters": {
+        "auto": "Automatycznie",
+        "comma": "Przecinek",
+        "semicolon": "Średnik",
+        "tab": "Tabulator",
+        "pipe": "Pionowa kreska"
+      },
+      "templateLabel": "Szablon notatek",
+      "hasHeader": "Pierwszy wiersz to nagłówek",
+      "columns": "Kolumny",
+      "column": {
+        "front": "Przód",
+        "back": "Tył",
+        "text": "Tekst (cloze)",
+        "extra": "Dodatkowe",
+        "tags": "Tagi",
+        "folder": "Folder",
+        "externalId": "Identyfikator",
+        "template": "Szablon (w wierszu)",
+        "none": "Brak",
+        "detected": "Wykryta: {column}"
+      },
+      "apply": "Odśwież podgląd",
+      "confirm": "Importuj ({n, plural, one {# notatka} few {# notatki} many {# notatek} other {# notatki}})",
+      "cancel": "Anuluj import",
+      "done": "Import zakończony",
+      "result": {
+        "create": "Utworzone",
+        "update": "Zaktualizowane",
+        "skip": "Pominięte",
+        "cards": "Karty",
+        "foldersCreated": "Nowe foldery",
+        "tagsCreated": "Nowe tagi",
+        "folders": "Foldery",
+        "tags": "Tagi",
+        "resources": "Zasoby",
+        "notes": "Notatki",
+        "reviewLogs": "Powtórki",
+        "savedFilters": "Zapisane filtry",
+        "skipped": "Pominięte"
+      },
+      "toLibrary": "Przejdź do biblioteki",
+      "failed": "Import nieudany",
+      "again": "Nowy import",
+      "cancelledInfo": "Import anulowany; nic nie zapisano."
+    }
   },
   "filters": {
     "title": "Filtr",
