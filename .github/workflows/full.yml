@@ -39,7 +39,9 @@ jobs:
       - name: Development stack (compose) and migrations
         run: |
           cp .env.example .env
-          docker compose up -d --wait
+          # --wait z jawną listą: jednorazowy minio-init kończy pracę, co --wait uznałby za błąd.
+          docker compose up -d --wait postgres redis minio mailpit
+          docker compose run --rm minio-init
           pnpm db:migrate
       - run: pnpm build:packages
       # Test wydajności (Lighthouse performance) pominięty: maszyny CI są zbyt zmienne (D-102).
@@ -72,7 +74,9 @@ jobs:
       - name: Development stack, migrations, API build
         run: |
           cp .env.example .env
-          docker compose up -d --wait
+          # --wait z jawną listą: jednorazowy minio-init kończy pracę, co --wait uznałby za błąd.
+          docker compose up -d --wait postgres redis minio mailpit
+          docker compose run --rm minio-init
           pnpm db:migrate
           pnpm build:packages
           pnpm --filter @memora/api run build
