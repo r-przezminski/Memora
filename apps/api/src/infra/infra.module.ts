@@ -3,6 +3,7 @@ import { Redis } from 'ioredis';
 import pg from 'pg';
 import { ENV, type Env } from '../config/env.js';
 import { createDatabase, type Database } from '../db/database.js';
+import { watchRedisErrors } from './redis-errors.js';
 
 // Infrastruktura współdzielona przez moduły: pula Postgresa + Kysely, klient Redisa.
 // Połączenia są leniwe (pg łączy przy pierwszym zapytaniu, ioredis z lazyConnect), dzięki czemu
@@ -37,7 +38,10 @@ export const REDIS = Symbol('REDIS');
       provide: REDIS,
       inject: [ENV],
       useFactory: (env: Env) =>
-        new Redis(env.REDIS_URL, { lazyConnect: true, maxRetriesPerRequest: 2 }),
+        watchRedisErrors(
+          new Redis(env.REDIS_URL, { lazyConnect: true, maxRetriesPerRequest: 2 }),
+          'app',
+        ),
     },
   ],
   exports: [PG_POOL, DATABASE, SYSTEM_DATABASE, REDIS],

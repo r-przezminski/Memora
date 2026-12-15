@@ -13,6 +13,7 @@ import { Redis } from 'ioredis';
 import { Gauge } from 'prom-client';
 import { ENV, type Env } from '../config/env.js';
 import { runAsUser } from '../db/context.js';
+import { watchRedisErrors } from '../infra/redis-errors.js';
 import { Metrics } from '../metrics/metrics.js';
 
 // Kolejki zadań (BullMQ, D-64). Osobna kolejka na typ zadania (import, export). Każde zadanie
@@ -67,7 +68,10 @@ export class JobsService implements OnApplicationBootstrap, OnApplicationShutdow
     private readonly metrics: Metrics,
   ) {
     // BullMQ wymaga maxRetriesPerRequest: null dla połączeń blokujących (workery).
-    this.connection = new Redis(env.REDIS_URL, { maxRetriesPerRequest: null, lazyConnect: true });
+    this.connection = watchRedisErrors(
+      new Redis(env.REDIS_URL, { maxRetriesPerRequest: null, lazyConnect: true }),
+      'jobs',
+    );
   }
 
   /**
