@@ -51,7 +51,8 @@ echo "kopia: ${backup_s} s, $(du -sh "$dir" | cut -f1), obiekty: $(node -e 'cons
 echo "== odtworzenie do $drill_db / $drill_bucket"
 psql_at "$src_url" -c "CREATE DATABASE $drill_db" >/dev/null
 t0=$(t)
-DATABASE_URL="$dst_url" S3_BUCKET="$drill_bucket" BACKUP_PASSPHRASE="$passphrase" "$here/restore.sh" "$dir"
+DATABASE_URL="$dst_url" S3_BUCKET="$drill_bucket" BACKUP_PASSPHRASE="$passphrase" \
+  RESTORE_SKIP_INTERRUPTED=1 "$here/restore.sh" "$dir"
 restore_s=$(since "$t0")
 
 echo "== porównanie treści"
@@ -74,6 +75,14 @@ src_list="$(list "$S3_BUCKET")"
 dst_list="$(list "$drill_bucket")"
 [[ "$src_list" == "$dst_list" ]] || { diff <(echo "$src_list") <(echo "$dst_list") >&2; echo "objects differ" >&2; exit 1; }
 echo "pliki: $(echo "$src_list" | grep -c . || true) obiektów identycznych (klucz, rozmiar, ETag)"
+
+# Krok odtworzenia pominięty wyżej: oznacza dokładnie to, co w źródle było w toku.
+expected=$(psql_at "$src_url" -c "SELECT (SELECT count(*) FROM export_jobs WHERE status IN ('queued', 'running'))
+  || ' ' || (SELECT count(*) FROM import_jobs WHERE status IN ('parsing', 'confirmed', 'importing'))
+  || ' ' || (SELECT count(*) FROM resources WHERE processing_status IN ('pending', 'processing'))")
+marked=$(psql_at "$dst_url" <"$here/mark-interrupted.sql" | tail -1)
+echo "przerwane zadania (eksporty importy zasoby): oznaczone $marked, w źródle w toku $expected"
+[[ "$marked" == "$expected" ]] || { echo "interrupted jobs mismatch" >&2; exit 1; }
 
 echo "== API na odtworzonych danych"
 t0=$(t)

@@ -79,16 +79,12 @@ node -e '
 expected=$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1])).objects)' "$src/manifest.json")
 [[ "$objects" == "$expected" ]] || { echo "object count $objects != $expected" >&2; exit 1; }
 
-# Zadania w toku w chwili kopii: ich zadania w Redisie nie istnieją, więc kończymy je błędem
-# (użytkownik widzi przyczynę i może powtórzyć import albo eksport).
-psql_ <<'SQL'
-UPDATE export_jobs SET status = 'failed', error = 'interrupted by a restore from backup',
-       finished_at = now() WHERE status IN ('queued', 'running');
-UPDATE import_jobs SET status = 'failed', error = 'interrupted by a restore from backup',
-       finished_at = now() WHERE status IN ('parsing', 'confirmed', 'importing');
-UPDATE resources SET processing_status = 'failed',
-       processing_error = 'interrupted by a restore from backup'
- WHERE processing_status IN ('pending', 'processing');
-SQL
+# Zadania w toku w chwili kopii → nieudane (mark-interrupted.sql). RESTORE_SKIP_INTERRUPTED=1
+# pomija ten krok (próba odtworzenia porównuje najpierw treść 1:1, potem wykonuje go sama).
+interrupted="0 0 0"
+if [[ "${RESTORE_SKIP_INTERRUPTED:-}" != 1 ]]; then
+  interrupted=$(psql_ <"$(dirname "$0")/mark-interrupted.sql" | tail -1)
+fi
+echo "interrupted (exports imports resources): $interrupted"
 
 echo "restored $(basename "$src"): $objects objects, $(($(date +%s) - started)) s"
