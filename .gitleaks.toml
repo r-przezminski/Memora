@@ -1,0 +1,24 @@
+# Skan sekretów (D-101): reguły domyślne gitleaks oraz wyjątki dla wartości jawnie deweloperskich
+# i testowych, przejrzanych w etapie 7c (D-93): przykładowe hasła z .env.example i compose,
+# sekrety w testach. Prawdziwe sekrety nigdy nie trafiają do repozytorium (.env, .env.prod).
+title = "memora"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "development and test values"
+regexes = [
+  '''dev-only-secret-change-me-0123456789abcdef''',
+  '''memora_dev_secret''',
+  '''memora_secret''',
+  '''smoke-[0-9a-f]{12}''',
+  '''unit-test-secret-0123456789abcdef-0123''',
+  '''test-secret-0123456789abcdef-0123456789''',
+  '''openapi-generation-only-not-a-real-secret''',
+  '''correct horse battery''',
+]
+paths = [
+  '''(^|/)pnpm-lock\.yaml$''',
+  '''^docs/perf/phase.*\.md$''',
+]
