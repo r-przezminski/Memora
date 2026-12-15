@@ -83,6 +83,18 @@ jobs:
         with:
           fetch-depth: 0
       - name: gitleaks
+        # Znaleziska jako adnotacje (plik, linia, reguła, commit; wartość zredagowana), widoczne bez
+        # dostępu do logów; zadanie pada, gdy jest choć jedno.
         run: |
           docker run --rm -v "$PWD:/repo" -w /repo zricethezav/gitleaks:v8.24.3 \
-            git --config .gitleaks.toml --redact --verbose /repo
+            git --config .gitleaks.toml --redact --exit-code 0 \
+            --report-format json --report-path /repo/gitleaks-report.json /repo
+          python3 - <<'PY'
+          import json, sys
+          findings = json.load(open('gitleaks-report.json'))
+          for f in findings:
+              print(f"::error file={f['File']},line={f['StartLine']},title={f['RuleID']}::"
+                    f"{f['RuleID']} in commit {f['Commit'][:7]}: {f.get('Description', '')}")
+          print(f"{len(findings)} finding(s)")
+          sys.exit(1 if findings else 0)
+          PY
