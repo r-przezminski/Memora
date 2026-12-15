@@ -23,7 +23,7 @@
     "@codemirror/lang-markdown": "^6.5.3",
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.3",
-    "@jsverse/transloco": "^8.4.0",
+    "@jsverse/transloco": "^8.4.1",
     "@memora/filters": "workspace:*",
     "@memora/notes": "workspace:*",
     "@memora/scheduling": "workspace:*",
