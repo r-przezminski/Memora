@@ -918,3 +918,13 @@ Ponadto: retencja i sprzątanie (D-92), odporność frontu (D-98), obrazy i comp
 - **Raport czytany defensywnie** (`import-model.ts`): API opisuje go w OpenAPI jako dowolny obiekt; brakujące pola dają puste wartości zamiast błędu ekranu.
 - **Testy:** unit 6 (`import-model.spec.ts`: format z rozszerzenia, odczyt podglądu tekstowego i natywnego, postęp, wynik, kolumny, opcje tylko dozwolone dla formatu); Playwright `import.spec.ts` (osobny proces workera): CSV z błędem wiersza, zmiana nagłówka z odświeżeniem podglądu (4 ↔ 3), blokada zatwierdzenia przy nieaktualnym podglądzie, wynik = podgląd = karty na serwerze; eksport tekstowy Anki, ponowny import tego pliku (2 pominięte jako zaimportowane wcześniej), anulowanie, historia; axe bez poważnych naruszeń na podglądzie. Lighthouse a11y 100 także na ekranie importu (14 ekranów, `docs/a11y/phase8-lighthouse.md`).
 - **Otwarte:** komunikaty błędów wierszy pochodzą z API po angielsku (np. `fields.front: must not be empty`); podgląd nie pokazuje wszystkich błędów (pierwsze 20 i licznik).
+
+**D-104: akceptacja fazy 8** (etap 8d; zakres ograniczony bez etapów produkcyjnych, decyzja właściciela z 2026-12-15).
+
+- **Kryteria i dowody:**
+  - repozytorium i CI na każdy push (D-101): na `main` (`f488fdd`) zielone `checks`, `test-db`, `audit`, `secrets`;
+  - pełne CI i obrazy (D-102): na tym samym commicie zielone Playwright na stosie z compose (z nowym testem importu), próba odtworzenia kopii, 3 obrazy zbudowane i przeskanowane; obrazy `0.1.0` w GHCR z tagu;
+  - UI importu (D-103): CSV, Anki, Markdown i kopia natywna przez interfejs, podgląd = zapis, test przeglądarkowy, a11y 100.
+- **Czysty klon** (`f488fdd`): `install --frozen-lockfile`, `typecheck`, `lint`, `format:check`, `test` (notes 16, filters 31, scheduling 17, api 62, web 94 + typy API + i18n), `build` (bez zone.js, startowy JS 349 kB), `test:db` **280/280**.
+- **Poza zakresem (czeka na decyzję o serwerze i domenie):** TLS i domena, wdrożenie, Alertmanager i odbiorcy, cron kopii i kopia poza serwerem, retencja logów.
+- **Otwarte:** PR-y Dependabota do przeglądu, Trivy bez przypiętej wersji, test wydajności frontu tylko lokalnie, tylko Chrome, komunikaty błędów wierszy importu po angielsku.

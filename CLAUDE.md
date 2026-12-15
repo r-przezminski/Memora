@@ -558,3 +558,15 @@ Faza 8, etap 8c (UI importu): **zamknięty** (stan na 2026-12-15):
 - ✅ Testy web: 94 (w tym 6 dla modelu importu), lint, build (bez zone.js, startowy JS 349 kB). Playwright: 12 testów (nowy `import.spec.ts`: CSV, Anki, ponowny import bez duplikatów, anulowanie; axe na podglądzie). Lighthouse a11y **100 na 14 ekranach** (`docs/a11y/phase8-lighthouse.md`).
 - ✅ Smoke w przeglądarce na lokalnym stacku: CSV z błędnym wierszem → podgląd z próbką i wykrytymi kolumnami → import → wynik 2/2. Poprawione po smoke: surowe nazwy i kolejność pól w próbce, kolejność liczb w wyniku.
 - ⚠️ Komunikaty błędów wierszy z API po angielsku.
+
+Faza 8, etap 8d (akceptacja): **zamknięty**. **Faza 8 zamknięta** w zakresie bez produkcji (stan na 2026-12-15):
+
+- ✅ Na `main` (`f488fdd`) zielone CI i Full CI (Playwright z importem, próba odtworzenia, obrazy ze skanem); zestawienie kryteriów w D-104.
+- ✅ Czysty klon: `install --frozen-lockfile`, `typecheck`, `lint`, `format:check`, `test` (notes 16, filters 31, scheduling 17, api 62, web 94), `build`, `test:db` **280/280**.
+
+Niezweryfikowane lub otwarte po fazie 8 (szczegóły: D-104):
+
+- wdrożenie produkcyjne (TLS, domena, Alertmanager, cron i kopia poza serwerem, retencja logów) czeka na decyzję o serwerze;
+- PR-y Dependabota do przeglądu; Trivy bez przypiętej wersji;
+- test wydajności frontu tylko lokalnie; tylko Chrome;
+- komunikaty błędów wierszy importu po angielsku.
