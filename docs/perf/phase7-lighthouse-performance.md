@@ -1,0 +1,12 @@
+| Ekran      | Urządzenie | Wynik |    FCP |     LCP |    TBT |   CLS | Transfer | Największe szanse              | Przesunięcia                                                                              |
+| ---------- | ---------- | ----: | -----: | ------: | -----: | ----: | -------: | ------------------------------ | ----------------------------------------------------------------------------------------- |
+| Logowanie  | desktop    |   100 | 327 ms |  327 ms |   0 ms | 0.005 |  3644 kB | unused-css-rules (120 ms)      | app-root > app-login > main.form-page > section.ring-foreground/10 (0.005)                |
+| Logowanie  | mobile     |    99 | 752 ms |  752 ms | 115 ms | 0.019 |    20 kB | –                              | app-login > main.form-page > section.ring-foreground/10 > div.px-(--card-spacing) (0.019) |
+| Start      | desktop    |   100 | 259 ms |  543 ms |   0 ms | 0.004 |    27 kB | –                              | div.relative > main#main > app-home > section.ring-foreground/10 (0.004)                  |
+| Start      | mobile     |    97 | 752 ms | 1911 ms | 185 ms | 0.020 |    27 kB | –                              | div.relative > main#main > app-home > section.ring-foreground/10 (0.020)                  |
+| Biblioteka | desktop    |    94 | 206 ms | 1629 ms |   0 ms | 0.018 |  1035 kB | unminified-javascript (800 ms) | app-library > div.layout > section.main > div.panel (0.018)                               |
+| Biblioteka | mobile     |    92 | 752 ms | 2412 ms | 262 ms | 0.063 |    43 kB | –                              | app-library > div.layout > section.main > div.panel (0.063)                               |
+| Nauka      | desktop    |   100 | 256 ms |  762 ms |   0 ms | 0.015 |   133 kB | –                              | div.relative > main#main > app-study-start > div.cards (0.015)                            |
+| Nauka      | mobile     |    95 | 752 ms | 2250 ms | 170 ms | 0.076 |    40 kB | –                              | div.relative > main#main > app-study-start > div.cards (0.076)                            |
+| Diagramy   | desktop    |   100 | 204 ms |  706 ms |   0 ms | 0.000 |   117 kB | unminified-javascript (120 ms) | main#main > app-diagram-list > div.flex > a.focus-visible:border-ring (0.000)             |
+| Diagramy   | mobile     |    96 | 752 ms | 2186 ms | 188 ms | 0.002 |    32 kB | –                              | main#main > app-diagram-list > div.flex > a.focus-visible:border-ring (0.002)             |

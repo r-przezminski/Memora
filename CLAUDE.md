@@ -521,3 +521,17 @@ Faza 7, etap 7i (obrazy Docker): **zamknięty** (stan na 2026-12-14):
 - ✅ Znalezione dzięki obrazom: brakujące zależności produkcyjne API (`uuid`, `pg`; nowy test `runtime-deps.spec.ts`), vitest w produkcyjnym drzewie przez peer `better-auth` (`.pnpmfile.cjs`), brak uwierzytelniania SMTP.
 - ⚠️ Otwarte (platforma): TLS i domena, Alertmanager, cron kopii i kopia poza serwerem, retencja logów, rejestr obrazów, skan obrazów; brak `buildx` na tej maszynie (`docker compose build` nie działa).
 - Wolumeny próby (`memora-prod_*`) zostały na maszynie; usunięcie: `docker compose -f docker-compose.prod.yml --env-file <plik> down -v`.
+
+Faza 7, etap 7j (akceptacja): **zamknięty**. **Faza 7 zamknięta** (stan na 2026-12-15):
+
+- ✅ Kryteria fazy 7 ze specyfikacji spełnione, zestawienie z dowodami w D-100: RLS (D-96), RODO z testem braku pozostałości (D-91), kopie z próbą odtworzenia (D-94), obserwowalność (D-95), benchmarki do 1 mln kart i ocena wyszukiwarek (D-97), OWASP, skan zależności i sekretów (D-93); PWA pominięte zgodnie z planem.
+- ✅ Czysty klon: `install --frozen-lockfile`, `typecheck`, `lint`, `test` (notes 16, filters 31, scheduling 17, api 62, serwer web 5, web 88), `build` (bez zone.js, startowy JS 349 kB), `test:db` **280/280**. Playwright **11/11** (a11y 100 na 13 ekranach, `docs/a11y/phase7-lighthouse.md`). Próba odtworzenia kopii i obraz API przechodzą.
+- ✅ Poprawione w akceptacji: limit auth na IP w API uruchamianym przez Playwright, ponowienie błędu przebiegu Lighthouse, porównanie w próbie odtworzenia przed oznaczeniem przerwanych zadań (`mark-interrupted.sql`), dławione logowanie błędów Redisa (bez „Unhandled error event”).
+
+Niezweryfikowane lub otwarte po fazie 7 (szczegóły: D-100):
+
+- zależne od platformy: TLS i domena, Alertmanager i odbiorcy, cron kopii i kopia poza serwerem, retencja logów, rejestr i skan obrazów;
+- brak CI: testy przeglądarkowe, próba odtworzenia i obrazy uruchamiane ręcznie; tylko Chrome;
+- `style-src 'unsafe-inline'`, brak Trusted Types; blokada logowania cudzego konta limitem na konto;
+- wydajność przy setkach tysięcy kart na użytkownika: filtr tekstowy pod RLS, sort zasobów po liczbie kart;
+- PWA i offline pominięte.

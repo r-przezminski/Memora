@@ -844,3 +844,35 @@ Odpowiedzi właściciela na pytania planu fazy 2 (2026-12-12): zgoda na wszystki
   - retencja logów w systemie platformy;
   - rejestr obrazów i wersjonowanie (`MEMORA_VERSION`);
   - skan obrazów pod kątem podatności (np. Trivy) przy CI.
+
+**D-100: akceptacja fazy 7** (etap 7j, 2026-12-15).
+
+Kryteria ze specyfikacji (faza 7: hartowanie) i dowody:
+
+| Kryterium                                                                             | Stan      | Dowód                                                                                                                                                   |
+| ------------------------------------------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| RLS jako druga linia obrony: pominięty warunek nie wycieka, pomiar narzutu            | ✅        | D-96: `rls.spec.ts` (sonda bez `user_id`), mutacja z fazy 1 zatrzymana przez RLS (macierz 65/65); narzut zmierzony i skorygowany (D-97)                 |
+| RODO: eksport i twarde usunięcie konta z S3 i kolejkami, test braku pozostałości      | ✅        | D-91: `account-deletion.spec.ts` (tabele z `information_schema`, S3, kolejki, Redis; mutacje)                                                           |
+| Kopie z przetestowanym odtwarzaniem                                                   | ✅        | D-94: `pnpm backup:drill` (treść tabel i obiektów 1:1, API na odtworzonych danych)                                                                      |
+| Obserwowalność: logi z `requestId`/`userId`, metryki filtrów i kolejek, alerty        | ✅        | D-95: metryki, alerty (`promtool` SUCCESS w D-99), logi auth bez tokenów                                                                                |
+| Benchmarki 100 tys.–1 mln kart i ocena Meilisearch/Typesense                          | ✅        | D-97: `test:perf:1m`, migracja 013, decyzja o pg_trgm i o wyszukiwaniu pod RLS                                                                          |
+| OWASP (autoryzacja obiektów, nagłówki, CSP, CORS), skan zależności, sekrety poza repo | ✅        | D-93: przejęcie konta przez `redirectTo` naprawione, `security.spec.ts`, CSP w testach przeglądarkowych, `pnpm audit --prod` czysty, skan historii gita |
+| PWA i offline (opcjonalne)                                                            | pominięte | decyzja z planu fazy 7; odporność na brak sieci w nauce zapewnia skrzynka (D-82, D-98)                                                                  |
+
+Ponadto: retencja i sprzątanie (D-92), odporność frontu (D-98), obrazy i compose produkcyjny (D-99).
+
+- **Weryfikacja końcowa:**
+  - czysty klon: `install --frozen-lockfile`, `typecheck`, `lint`, `test` (notes 16, filters 31, scheduling 17, api 62, serwer web 5, web 88; 13 migracji zamrożonych), `build` (bez zone.js, startowy JS 349 kB), `test:db` **280/280**;
+  - Playwright 11/11 (Lighthouse a11y 100 na 13 ekranach: `docs/a11y/phase7-lighthouse.md`; wydajność: `docs/perf/phase7-lighthouse-performance.md`);
+  - próba odtworzenia kopii; obraz API zbudowany i uruchomiony.
+- **Poprawione w akceptacji:**
+  - **Limit auth na IP (10/min) w Playwright.** Pełny zestaw zakłada już kilkanaście kont w kilka minut, więc rejestracja dostawała 429. API uruchamiane przez Playwright ma podniesiony limit; limity sprawdza e2e API.
+  - **Błąd przebiegu Lighthouse** (`NO_NAVSTART`) dawał wynik 0 i metryki `NaN`. Teraz jedno ponowienie, a kod błędu trafia do komunikatu.
+  - **Fałszywa różnica w próbie odtworzenia.** Próba porównywała źródło z bazą już po oznaczeniu przerwanych zadań (na dev były 2 zasoby czekające na workera). Krok wydzielony do `mark-interrupted.sql`: próba porównuje treść 1:1, potem wykonuje krok i sprawdza, że oznaczył dokładnie wiersze w toku w źródle.
+  - **Log przy niedostępnym Redisie.** `ioredis` bez nasłuchu `error` wypisywał „Unhandled error event” kilka razy na sekundę poza loggerem. Teraz jedno ostrzeżenie JSON na 30 s i informacja o powrocie połączenia (oba klienty).
+- **Ryzyka resztkowe po fazie 7** (szczegóły w D-91–D-99):
+  - zależne od platformy: TLS i domena, Alertmanager, cron kopii i kopia poza serwerem, retencja logów, rejestr i skan obrazów, brak `buildx` na tej maszynie;
+  - bezpieczeństwo: `style-src 'unsafe-inline'`, brak Trusted Types, blokada logowania cudzego konta limitem na konto (15 min);
+  - wydajność: filtr tekstowy pod RLS przy setkach tysięcy kart, sort zasobów po liczbie kart przy dziesiątkach tysięcy zasobów, pomiary na laptopie;
+  - testy przeglądarkowe i próba odtworzenia poza CI (CI jeszcze nie istnieje); tylko Chrome;
+  - PWA i offline pominięte.
