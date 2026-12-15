@@ -25,6 +25,9 @@ export default defineConfig({
     {
       command: 'corepack pnpm --filter @memora/api start:dev',
       cwd: '../..',
+      // Zestaw zakłada kilkanaście kont z jednego IP w kilka minut; limit auth na IP (10/min) testuje
+      // e2e API (limits.spec.ts), tutaj tylko by przeszkadzał (D-100).
+      env: { RATE_LIMIT_AUTH: '1000' },
       url: 'http://localhost:3000/api/health',
       reuseExistingServer: true,
       timeout: 180_000,

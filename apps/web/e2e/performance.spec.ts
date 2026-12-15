@@ -49,7 +49,7 @@ interface Result {
   shifts: string[];
 }
 
-async function audit(screen: string, path: string, form: FormFactor): Promise<Result> {
+async function auditOnce(screen: string, path: string, form: FormFactor): Promise<Result> {
   const result = await lighthouse(`${BASE}${path}`, {
     port: PORT,
     output: 'json',
@@ -68,6 +68,9 @@ async function audit(screen: string, path: string, form: FormFactor): Promise<Re
     locale: 'pl',
   });
   if (!result) throw new Error(`no Lighthouse result for ${path}`);
+  // Błąd przebiegu (np. NO_FCP, przerwana nawigacja): wynik 0 i metryki NaN, to nie jest pomiar.
+  if (result.lhr.runtimeError)
+    throw new Error(`Lighthouse runtime error on ${path}: ${result.lhr.runtimeError.code}`);
   const a = result.lhr.audits;
   const num = (id: string) => a[id]?.numericValue ?? Number.NaN;
   return {
@@ -94,6 +97,16 @@ async function audit(screen: string, path: string, form: FormFactor): Promise<Re
       .slice(0, 3)
       .map((i) => `${i.node?.selector ?? i.node?.snippet ?? '?'} (${(i.score ?? 0).toFixed(3)})`),
   };
+}
+
+/** Pomiar z jednym ponowieniem przy błędzie przebiegu Lighthouse (D-100); drugi błąd oblewa test. */
+async function audit(screen: string, path: string, form: FormFactor): Promise<Result> {
+  try {
+    return await auditOnce(screen, path, form);
+  } catch (err) {
+    console.warn(`retrying ${screen} (${form}): ${(err as Error).message}`);
+    return auditOnce(screen, path, form);
+  }
 }
 
 test('Lighthouse performance on the main screens (desktop and mobile)', async () => {
