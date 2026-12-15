@@ -27,7 +27,7 @@
     "@memora/filters": "workspace:*",
     "@memora/notes": "workspace:*",
     "@memora/scheduling": "workspace:*",
-    "@ng-icons/core": "^32.2.0",
+    "@ng-icons/core": "^36.2.0",
     "@ng-icons/lucide": "^32.2.0",
     "@spartan-ng/brain": "^1.11.3",
     "@tailwindcss/postcss": "^4.3.5",
