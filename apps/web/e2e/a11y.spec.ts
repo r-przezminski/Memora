@@ -105,6 +105,7 @@ test('Lighthouse accessibility ≥ 90 on the main screens; axe finds no serious 
     ['Edycja notatki', '/library/notes/new'],
     ['Edycja dokumentu', '/library/resources/new?type=document'],
     ['Tagi', '/library/tags'],
+    ['Import', '/library/import'],
     ['Ustawienia', '/settings'],
     ['Nauka', '/study'],
     ['Diagramy', '/diagrams'],
