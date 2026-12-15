@@ -20,5 +20,16 @@ regexes = [
 ]
 paths = [
   '''(^|/)pnpm-lock\.yaml$''',
+  # Sumy SHA-256 plików migracji (niezmiennik 11), nie klucze.
+  '''^db/migrations\.lock\.json$''',
   '''^docs/perf/phase.*\.md$''',
 ]
+
+# Reguła generic-api-key (heurystyka: słowo „key/secret/auth” obok długiego ciągu): odwołanie do
+# zmiennej środowiskowej to nie wartość (np. secretAccessKey: env.S3_SECRET_KEY). Wyjątek tylko
+# dla tej reguły, żeby nie wyłączać reguł konkretnych kluczy (AWS, GitHub…) na takich liniach.
+[[rules]]
+id = "generic-api-key"
+[[rules.allowlists]]
+regexTarget = "line"
+regexes = ['''[:=]\s*env\.[A-Z][A-Z0-9_]*\s*[,})\]]*\s*$''']
