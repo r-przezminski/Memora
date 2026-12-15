@@ -1,0 +1,147 @@
+# Pełne CI Memora (D-102, etap 8b): na main, tagach v* i ręcznie (oszczędność minut i czasu na
+# każdym pushu). Testy przeglądarkowe na prawdziwym stosie z compose, próba odtworzenia kopii,
+# obrazy ze skanem podatności; publikacja do GHCR tylko z tagu wersji.
+name: Full CI
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: full-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: '24'
+
+jobs:
+  e2e:
+    name: Playwright (Chrome, compose stack)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - run: corepack enable
+      - uses: actions/cache@v6
+        with:
+          path: ~/.local/share/pnpm/store
+          key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-${{ runner.os }}-
+      - run: pnpm install --frozen-lockfile
+      - name: Development stack (compose) and migrations
+        run: |
+          cp .env.example .env
+          docker compose up -d --wait
+          pnpm db:migrate
+      - run: pnpm build:packages
+      # Test wydajności (Lighthouse performance) pominięty: maszyny CI są zbyt zmienne (D-102).
+      - name: Playwright
+        run: pnpm --filter @memora/web exec playwright test --grep-invert "Lighthouse performance"
+      - name: Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          path: apps/web/e2e-results
+          retention-days: 7
+
+  backup-drill:
+    name: backup restore drill
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - run: corepack enable
+      - uses: actions/cache@v6
+        with:
+          path: ~/.local/share/pnpm/store
+          key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-${{ runner.os }}-
+      - run: pnpm install --frozen-lockfile
+      - name: Development stack, migrations, API build
+        run: |
+          cp .env.example .env
+          docker compose up -d --wait
+          pnpm db:migrate
+          pnpm build:packages
+          pnpm --filter @memora/api run build
+      - name: Smoke account with data
+        run: |
+          (cd apps/api && node --env-file=../../.env dist/main.js > ../../api.log 2>&1 &)
+          for i in $(seq 1 60); do curl -sf localhost:3000/api/health >/dev/null && break; sleep 1; done
+          node --env-file=.env scripts/dev/create-smoke-account.mjs
+          pkill -f "dist/main.js" || true
+      - name: Restore drill
+        run: scripts/backup/drill.sh
+
+  images:
+    name: images (build, scan${{ startsWith(github.ref, 'refs/tags/v') && ', publish' || '' }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [api, migrate, web]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v3
+      - name: Image name and tags
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/memora-${{ matrix.target }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha,format=short
+      - name: Build (local, for the scan)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/app.Dockerfile
+          target: ${{ matrix.target }}
+          load: true
+          tags: memora-${{ matrix.target }}:scan
+          cache-from: type=gha,scope=${{ matrix.target }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.target }}
+      # Krytyczne podatności z dostępną poprawką blokują (bez poprawki: raport, bez blokady).
+      - name: Trivy scan
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest \
+            image --no-progress --severity CRITICAL --ignore-unfixed --exit-code 1 \
+            memora-${{ matrix.target }}:scan
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest \
+            image --no-progress --severity HIGH,CRITICAL --exit-code 0 --format table \
+            memora-${{ matrix.target }}:scan | tail -40
+      - name: Log in to GHCR
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/app.Dockerfile
+          target: ${{ matrix.target }}
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=${{ matrix.target }}
