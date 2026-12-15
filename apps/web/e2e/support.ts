@@ -1,5 +1,7 @@
 import { expect, type Page } from '@playwright/test';
+import { spawn, type ChildProcess } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
+import { resolve } from 'node:path';
 
 // Konto testowe zakładane przez interfejs (każdy przebieg osobne), link weryfikacyjny z Mailpita.
 
@@ -58,4 +60,16 @@ export async function registerAndSignIn(page: Page, account: Account): Promise<v
   await page.getByLabel('Hasło').fill(account.password);
   await page.getByRole('button', { name: 'Zaloguj się' }).click();
   await expect(page.getByRole('heading', { name: /Witaj/ })).toBeVisible();
+}
+
+/**
+ * Proces workera kolejek (pliki, import): Playwright uruchamia tylko API. Bez pobierania linków
+ * (testy nie wychodzą do internetu). Uruchamiany z apps/web (testy ładowane jako CommonJS).
+ */
+export function startWorker(): ChildProcess {
+  return spawn(process.execPath, ['--env-file-if-exists=../../.env', 'dist/worker.js'], {
+    cwd: resolve(process.cwd(), '../api'),
+    env: { ...process.env, LINK_FETCH_ENABLED: 'false', LOG_LEVEL: 'warn' },
+    stdio: 'ignore',
+  });
 }

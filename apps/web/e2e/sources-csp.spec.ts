@@ -1,8 +1,7 @@
-import { spawn, type ChildProcess } from 'node:child_process';
-import { resolve } from 'node:path';
+import type { ChildProcess } from 'node:child_process';
 import type { Page } from '@playwright/test';
 import { expect, guardSharedPage, test } from './csp';
-import { newAccount, registerAndSignIn } from './support';
+import { newAccount, registerAndSignIn, startWorker } from './support';
 
 // D-93: ścieżki, od których zależą dyrektywy CSP dla S3 i odtwarzaczy, przez prawdziwy interfejs
 // pod fikstura `test` z ./csp (każde naruszenie oblewa test):
@@ -13,8 +12,6 @@ import { newAccount, registerAndSignIn } from './support';
 
 test.describe.configure({ mode: 'serial' });
 
-// Playwright uruchamia się w apps/web (testy ładowane jako CommonJS: bez import.meta).
-const API_DIR = resolve(process.cwd(), '../api');
 let worker: ChildProcess | undefined;
 let page: Page;
 
@@ -49,11 +46,7 @@ const PNG = Buffer.from(
 const csp = guardSharedPage();
 
 test.beforeAll(async ({ browser }) => {
-  worker = spawn(process.execPath, ['--env-file-if-exists=../../.env', 'dist/worker.js'], {
-    cwd: API_DIR,
-    env: { ...process.env, LINK_FETCH_ENABLED: 'false', LOG_LEVEL: 'warn' },
-    stdio: 'ignore',
-  });
+  worker = startWorker();
   page = await browser.newPage();
   await csp.attach(page);
   await registerAndSignIn(page, newAccount('sources'));
