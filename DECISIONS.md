@@ -906,3 +906,15 @@ Ponadto: retencja i sprzątanie (D-92), odporność frontu (D-98), obrazy i comp
   - Trivy przez obraz `aquasec/trivy:latest` (bez przypięcia wersji; Dependabot go nie aktualizuje);
   - test wydajności frontu tylko lokalnie;
   - testy przeglądarkowe tylko w Chrome.
+
+**D-103: interfejs importu** (etap 8c).
+
+- **Trasy** w module biblioteki (bez nowego modułu w rejestrze): `/library/import` (plik, format z podpowiedzią z rozszerzenia, folder docelowy, historia ostatnich importów) i `/library/import/:id` (zadanie). Wejście z menu „Dodaj” biblioteki.
+- **Start:** rezerwacja `POST /imports/uploads` → plik prosto do S3 (presigned POST, pasek postępu) → `POST /imports` z kluczem idempotencji UUIDv7. Plik większy niż `maxBytes` odrzucany przed wysyłką.
+- **Zadanie:** stan odpytywany co sekundę, dopóki pracuje worker (`uploaded`, `parsing`, `confirmed`, `importing`).
+  - Podgląd z raportu workera: liczba notatek, plan (utworzenie, aktualizacja, pominięcie z powodami, karty), błędy wierszy (pierwsze 20), próbka 5 notatek; dla kopii natywnej liczności, istniejące id i pominięte pliki zasobów.
+  - Ustawienia: polityka duplikatów, folder, kodowanie; dla CSV/TSV separator, nagłówek, szablon i mapowanie kolumn (domyślnie wykryte przez serwer, opisane w liście); dla kopii natywnej odtworzenie ustawień. Zmiana → „Odśwież podgląd” (`PATCH /options`, ponowne parsowanie bez uploadu). **Zatwierdzenie zablokowane, dopóki podgląd nie uwzględnia zmian**, więc zapis zawsze odpowiada temu, co użytkownik widział.
+  - Zatwierdzenie z postępem (przetworzone/wszystkie), wynik w stałej kolejności, anulowanie, błąd z listą problemów pliku.
+- **Raport czytany defensywnie** (`import-model.ts`): API opisuje go w OpenAPI jako dowolny obiekt; brakujące pola dają puste wartości zamiast błędu ekranu.
+- **Testy:** unit 6 (`import-model.spec.ts`: format z rozszerzenia, odczyt podglądu tekstowego i natywnego, postęp, wynik, kolumny, opcje tylko dozwolone dla formatu); Playwright `import.spec.ts` (osobny proces workera): CSV z błędem wiersza, zmiana nagłówka z odświeżeniem podglądu (4 ↔ 3), blokada zatwierdzenia przy nieaktualnym podglądzie, wynik = podgląd = karty na serwerze; eksport tekstowy Anki, ponowny import tego pliku (2 pominięte jako zaimportowane wcześniej), anulowanie, historia; axe bez poważnych naruszeń na podglądzie. Lighthouse a11y 100 także na ekranie importu (14 ekranów, `docs/a11y/phase8-lighthouse.md`).
+- **Otwarte:** komunikaty błędów wierszy pochodzą z API po angielsku (np. `fields.front: must not be empty`); podgląd nie pokazuje wszystkich błędów (pierwsze 20 i licznik).
