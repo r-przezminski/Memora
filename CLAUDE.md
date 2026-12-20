@@ -48,6 +48,7 @@ Wymagania: Node `^22.22.3 || ^24.15` (Angular 22), Docker z compose (użytkownik
 
 ```
 corepack pnpm install
+corepack pnpm dev                    # wszystko lokalnie: compose, migracje, build, API + worker + web (Ctrl+C zatrzymuje)
 docker compose up -d                 # postgres:17, redis, minio (+ bucket), mailpit
 corepack pnpm db:migrate             # dbmate; DATABASE_URL z .env (lokalnie z ?sslmode=disable)
 corepack pnpm typecheck              # build paczek + tsc we wszystkich projektach
