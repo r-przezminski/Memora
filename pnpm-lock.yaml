@@ -213,8 +213,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/scheduling
       '@ng-icons/core':
-        specifier: ^32.2.0
-        version: 32.5.0(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2)
+        specifier: ^36.2.0
+        version: 36.2.0(@angular-devkit/schematics@22.3.1(chokidar@6.0.0))(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(@schematics/angular@22.3.1(chokidar@6.0.0))(rxjs@7.8.2)
       '@ng-icons/lucide':
         specifier: ^32.2.0
         version: 32.5.0
@@ -2156,11 +2156,13 @@ packages:
       '@nestjs/core': ^12.0.0
       rxjs: ^7.1.0
 
-  '@ng-icons/core@32.5.0':
-    resolution: {integrity: sha512-6zAXQ5vryaclOWEVzprFJjJAW6NSOl0eBm+I6BwmcMk+vR+1vHU82DNpNTbUE9Wn4CGXEP1yd+S+pTKIaRTXjg==}
+  '@ng-icons/core@36.2.0':
+    resolution: {integrity: sha512-FGz1HUvcS3/t5snOvjN8bLjsCw3i+BuqJn/FoeM608PXgh/rCWc2kFGMf5JL1BhbP74A8pC5we9S6tU3Y77rag==}
     peerDependencies:
-      '@angular/common': '>=20.0.0'
-      '@angular/core': '>=20.0.0'
+      '@angular-devkit/schematics': '>=22.0.0'
+      '@angular/common': '>=22.0.0'
+      '@angular/core': '>=22.0.0'
+      '@schematics/angular': '>=22.0.0'
       rxjs: ^6.5.3 || ^7.4.0
 
   '@ng-icons/lucide@32.5.0':
@@ -9273,10 +9275,12 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@ng-icons/core@32.5.0(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2)':
+  '@ng-icons/core@36.2.0(@angular-devkit/schematics@22.3.1(chokidar@6.0.0))(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(@schematics/angular@22.3.1(chokidar@6.0.0))(rxjs@7.8.2)':
     dependencies:
+      '@angular-devkit/schematics': 22.3.1(chokidar@6.0.0)
       '@angular/common': 22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2)
       '@angular/core': 22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2)
+      '@schematics/angular': 22.3.1(chokidar@6.0.0)
       rxjs: 7.8.2
       tslib: 2.9.1
 
