@@ -49,7 +49,7 @@ jobs:
         run: pnpm --filter @memora/web exec playwright test --grep-invert "Lighthouse performance"
       - name: Playwright report
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-results
           path: apps/web/e2e-results
