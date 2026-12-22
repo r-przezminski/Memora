@@ -102,7 +102,7 @@ jobs:
         target: [api, migrate, web]
     steps:
       - uses: actions/checkout@v7
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@v4
       - name: Image name and tags
         id: meta
         uses: docker/metadata-action@v5
